@@ -36,6 +36,8 @@ final class NotificationDetectionTest extends TestCase {
 		$this->mail = array();
 		aafm_notify_outbox( 'take' ); // Drop anything an earlier test left queued.
 		add_filter( 'pre_wp_mail', array( $this, 'capture_mail' ), 10, 2 );
+		// WordPress 7.2 emails the user when an application password is created. These tests count this plugin's alerts only.
+		remove_action( 'wp_create_application_password', 'wp_application_password_created_notification', 10 );
 		aafm_update_option_verified(
 			'aafm_notifications',
 			array(

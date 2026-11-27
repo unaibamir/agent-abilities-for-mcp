@@ -199,6 +199,85 @@ final class AdapterEarlyValidationTest extends TestCase {
 		$this->assertInstanceOf( \WP_Post::class, get_post( $post_id ) );
 	}
 
+	/**
+	 * WordPress 7.2 sanitizes input inside prepare_input() after validating it, and sanitizing can
+	 * refuse input validation passed: ["1","01"] is two distinct items for uniqueItems, and the same
+	 * integer once cast. The adapter stops on that error before the permission callback, so it is
+	 * governed like a normalize or validate refusal: a caller the gate refuses is denied, anyone else
+	 * gets the input error and an 'error' row naming the stage.
+	 */
+	public function test_a_sanitize_refusal_is_governed_like_a_validation_refusal(): void {
+		if ( ! method_exists( 'WP_Ability', 'prepare_input' ) ) {
+			$this->markTestSkipped( 'Ability input is sanitized from WordPress 7.2.' );
+		}
+		$allow = false;
+		$this->in_action( 'wp_abilities_api_categories_init', 'aafm_register_categories' );
+		$this->in_action(
+			'wp_abilities_api_categories_init',
+			static function (): void {
+				wp_register_ability_category(
+					'collide-fixture',
+					array(
+						'label'       => 'Collide fixture',
+						'description' => 'Throwaway fixture.',
+					)
+				);
+			}
+		);
+		$this->in_action(
+			'wp_abilities_api_init',
+			static function () use ( &$allow ): void {
+				wp_register_ability(
+					'collidefix/tag-posts',
+					array(
+						'label'               => 'Tag posts',
+						'description'         => 'Fixture.',
+						'category'            => 'collide-fixture',
+						'input_schema'        => array(
+							'type'       => 'object',
+							'properties' => array(
+								'ids' => array(
+									'type'        => 'array',
+									'items'       => array( 'type' => 'integer' ),
+									'uniqueItems' => true,
+								),
+							),
+						),
+						'execute_callback'    => static fn() => array(),
+						'permission_callback' => static function () use ( &$allow ): bool {
+							return $allow;
+						},
+						'meta'                => array( 'annotations' => array( 'readonly' => true ) ),
+					)
+				);
+			}
+		);
+		update_option( 'aafm_enabled_bridged_abilities', array( 'collidefix/tag-posts' ) );
+		$this->in_action( 'wp_abilities_api_init', 'aafm_register_enabled_bridged_abilities' );
+		$wrapper = aafm_bridge_tool_name( 'collidefix/tag-posts' );
+		$this->acting_as( 'administrator' );
+		$handler = $this->handler( array( $wrapper ) );
+		$tool    = str_replace( '/', '-', $wrapper );
+
+		$denied = $this->call( $handler, $tool, array( 'ids' => array( '1', '01' ) ) );
+		$allow  = true;
+		$error  = $this->call( $handler, $tool, array( 'ids' => array( '1', '01' ) ) );
+		wp_unregister_ability( $wrapper );
+		wp_unregister_ability( 'collidefix/tag-posts' );
+		wp_unregister_ability_category( 'collide-fixture' );
+		delete_option( 'aafm_enabled_bridged_abilities' );
+
+		$this->assertTrue( $denied->getIsError() );
+		$this->assertStringNotContainsString( 'invalid input', $denied->getContent()[0]->getText(), 'A caller the gate refuses is denied, not shown the input error.' );
+		$this->assertTrue( $error->getIsError() );
+		$this->assertStringContainsString( 'invalid input', $error->getContent()[0]->getText() );
+		$rows = $this->rows( $wrapper );
+		$this->assertCount( 2, $rows, 'Each refused call has its own row.' );
+		$this->assertSame( 'denied', $rows[0]['status'] );
+		$this->assertSame( 'error', $rows[1]['status'] );
+		$this->assertStringContainsString( 'rejected by WP_Ability::sanitize_input(): ability_invalid_input', (string) $rows[1]['detail'] );
+	}
+
 	public function test_a_missing_argument_is_a_denied_row_with_our_message(): void {
 		$this->register_enabled( array( 'aafm/delete-post' ) );
 		$this->acting_as( 'administrator' );

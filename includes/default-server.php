@@ -83,6 +83,25 @@ function aafm_is_own_ability_name( string $name ): bool {
 }
 
 /**
+ * Whether an ability's namespace is a theme that ships with WordPress, such as Ipsum, the 7.2
+ * default theme, whose public ipsum/get-design-guide would otherwise start the default server on
+ * every fresh site. Such a theme counts as WordPress, the same as core/. A bundled theme is
+ * recognised by its author header, "the WordPress team"; a theme that copies it can only keep the
+ * default server off, never start it.
+ *
+ * @param string $name Ability name.
+ * @return bool
+ */
+function aafm_is_bundled_theme_ability_name( string $name ): bool {
+	$slash = strpos( $name, '/' );
+	if ( false === $slash ) {
+		return false;
+	}
+	$theme = wp_get_theme( substr( $name, 0, $slash ) );
+	return $theme->exists() && 'the WordPress team' === $theme->get( 'Author' );
+}
+
+/**
  * Whether the loaded adapter has the exposure resolver the publisher scan calls.
  *
  * Another plugin's older adapter copy can win the class-declaration race, and the adapter's own
@@ -97,7 +116,7 @@ function aafm_adapter_exposure_resolver_available(): bool {
 
 /**
  * Names of the abilities that publish themselves to the default server and are not ours,
- * WordPress core's or the adapter's own.
+ * WordPress core's (core/ and a bundled theme's) or the adapter's own.
  *
  * Exposure is decided by the adapter's own resolver, so an explicit `meta.mcp.public` wins, an
  * absent one inherits `meta.public`, and a malformed `meta.mcp` fails closed.
@@ -117,7 +136,7 @@ function aafm_default_server_publishers( iterable $abilities ): array {
 		if ( aafm_is_own_ability_name( $name ) || str_starts_with( $name, 'core/' ) || str_starts_with( $name, 'mcp-adapter/' ) ) {
 			continue;
 		}
-		if ( \WP\MCP\Abilities\McpAbilityExposure::is_meta_public( $ability->get_meta() ) ) {
+		if ( \WP\MCP\Abilities\McpAbilityExposure::is_meta_public( $ability->get_meta() ) && ! aafm_is_bundled_theme_ability_name( $name ) ) {
 			$names[] = $name;
 		}
 	}

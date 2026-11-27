@@ -112,6 +112,23 @@ final class DefaultServerModeTest extends TestCase {
 		$this->assertSame( array(), aafm_default_server_publishers( $abilities ) );
 	}
 
+	/**
+	 * WordPress 7.2's default theme, Ipsum, registers a public ipsum/get-design-guide ability. A theme
+	 * that ships with WordPress counts as WordPress, the same as core/, so a fresh site on its default
+	 * theme does not start the default server in Automatic. A theme of the same name from anyone else,
+	 * or a plugin, still publishes.
+	 */
+	public function test_an_ability_of_a_theme_bundled_with_wordpress_is_not_a_publisher(): void {
+		$this->assertTrue( wp_get_theme( 'twentytwentyfive' )->exists(), 'Fixture: a bundled theme is installed.' );
+		$abilities = array(
+			$this->ability( 'twentytwentyfive/design-guide', array( 'public' => true ) ),
+			$this->ability( 'acme/explicit', array( 'mcp' => array( 'public' => true ) ) ),
+			$this->ability( 'no-such-theme/explicit', array( 'mcp' => array( 'public' => true ) ) ),
+		);
+
+		$this->assertSame( array( 'acme/explicit', 'no-such-theme/explicit' ), aafm_default_server_publishers( $abilities ) );
+	}
+
 	public function test_a_foreign_ability_publishes_only_when_its_effective_exposure_is_public(): void {
 		$abilities = array(
 			$this->ability( 'acme/explicit', array( 'mcp' => array( 'public' => true ) ) ),

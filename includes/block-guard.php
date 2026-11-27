@@ -752,10 +752,13 @@ function aafm_restore_block_attrs( array $sent, array $kept ): ?array {
  * Restore one attribute value (recursively through arrays, by identical key path).
  *
  * A string comes back as sent only when it cannot open an HTML tag (no "<" followed by a letter,
- * "/", "!" or "?") and kses changed it by entity encoding alone, so decoding the kses value gives
- * the sent value back. A value kses emptied or rewrote for any other reason (a template-part
- * tagName that is not an allowed element, for one) keeps the kses side, as do keys present in
- * only one tree.
+ * "/", "!" or "?") and kses changed only how its characters are written. The legacy kses
+ * entity-encodes (& becomes &amp;), so decoding the kses value gives the sent value back. The HTML
+ * API kses of WordPress 7.2 also decodes a character reference the agent wrote (&#9 becomes a tab,
+ * &copy; the symbol), so decoding the kses value gives the same text as decoding the sent value.
+ * Either way the value is put back exactly as sent. A value kses emptied or rewrote for any other
+ * reason (a template-part tagName that is not an allowed element, for one) keeps the kses side, as
+ * do keys present in only one tree.
  *
  * @param mixed $sent Value as sent.
  * @param mixed $kept Value after kses.
@@ -763,7 +766,11 @@ function aafm_restore_block_attrs( array $sent, array $kept ): ?array {
  */
 function aafm_restore_attr_values( $sent, $kept ) {
 	if ( is_string( $sent ) && is_string( $kept ) ) {
-		if ( 1 !== preg_match( '#<[a-zA-Z/!?]#', $sent ) && html_entity_decode( $kept, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) === $sent ) {
+		if ( 1 === preg_match( '#<[a-zA-Z/!?]#', $sent ) ) {
+			return $kept;
+		}
+		$decoded = WP_HTML_Decoder::decode_text_node( $kept );
+		if ( $sent === $decoded || WP_HTML_Decoder::decode_text_node( $sent ) === $decoded ) {
 			return $sent;
 		}
 		return $kept;

@@ -269,7 +269,7 @@ With Avada Core active, an agent can change an Avada Slider's settings, and Avad
 
 The Avada Studio tools start switched off. The import has its own switch, which no Enable all button ticks, and the list tool is refused until the import is on. When an agent uses them, Avada downloads the catalogue and items from avada.studio under your site's Avada registration; this plugin sends nothing in that exchange and only checks with Avada that Studio is available. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
 
-Refused on both builders: an element type the builder's own element map doesn't list, and a stale element index or page fingerprint. A global Avada Library element is edited in the Library, not on the page that shows it. Adding an element to a WPBakery flexbox or grid container item, or moving one into it, isn't supported yet, though elements already inside one can be reordered, updated and removed.
+Refused on both builders: an element type the builder's own element map doesn't list, a stale element index or fingerprint, and, for an insert, move or removal, a stale page fingerprint. A global Avada Library element is edited in the Library, not on the page that shows it. Adding an element to a WPBakery flexbox or grid container item, or moving one into it, isn't supported yet, though elements already inside one can be reordered, updated and removed.
 
 = Can an AI agent manage my WooCommerce store? =
 

@@ -911,7 +911,7 @@ function aafm_avada_address_schema(): array {
 			),
 			'required'             => array( 'tag', 'fingerprint' ),
 			'additionalProperties' => false,
-			'description'          => __( 'The tag and fingerprint the outline returned for that index. A page that changed since is refused.', 'agent-abilities-for-mcp' ),
+			'description'          => __( 'The tag and fingerprint the outline returned for that index. Refused when that element has changed since.', 'agent-abilities-for-mcp' ),
 		),
 	);
 }

@@ -113,20 +113,35 @@ final class DefaultServerModeTest extends TestCase {
 	}
 
 	/**
-	 * WordPress 7.2's default theme, Ipsum, registers a public ipsum/get-design-guide ability. A theme
-	 * that ships with WordPress counts as WordPress, the same as core/, so a fresh site on its default
-	 * theme does not start the default server in Automatic. A theme of the same name from anyone else,
-	 * or a plugin, still publishes.
+	 * WordPress 7.2's default theme, Ipsum, registers a public ipsum/get-design-guide ability. That one
+	 * ability counts as WordPress, the same as core/, only while Ipsum is the active theme, so a fresh
+	 * site on its default theme does not start the default server in Automatic. Nothing else is
+	 * exempt: another bundled theme's namespace, an inactive theme with the same author header, and a
+	 * plugin registering under ipsum/ all still publish.
 	 */
-	public function test_an_ability_of_a_theme_bundled_with_wordpress_is_not_a_publisher(): void {
+	public function test_only_the_active_default_theme_s_own_ability_is_not_a_publisher(): void {
 		$this->assertTrue( wp_get_theme( 'twentytwentyfive' )->exists(), 'Fixture: a bundled theme is installed.' );
+		$this->assertNotSame( 'ipsum', get_stylesheet(), 'Fixture: Ipsum is not the active theme.' );
 		$abilities = array(
 			$this->ability( 'twentytwentyfive/design-guide', array( 'public' => true ) ),
-			$this->ability( 'acme/explicit', array( 'mcp' => array( 'public' => true ) ) ),
-			$this->ability( 'no-such-theme/explicit', array( 'mcp' => array( 'public' => true ) ) ),
+			$this->ability( 'ipsum/get-design-guide', array( 'public' => true ) ),
+			$this->ability( 'ipsum/plugin-tool', array( 'public' => true ) ),
 		);
 
-		$this->assertSame( array( 'acme/explicit', 'no-such-theme/explicit' ), aafm_default_server_publishers( $abilities ) );
+		$this->assertSame( array( 'twentytwentyfive/design-guide', 'ipsum/get-design-guide', 'ipsum/plugin-tool' ), aafm_default_server_publishers( $abilities ) );
+	}
+
+	public function test_the_active_ipsum_theme_s_design_guide_is_not_a_publisher(): void {
+		if ( ! wp_get_theme( 'ipsum' )->exists() ) {
+			$this->markTestSkipped( 'Ipsum ships with WordPress 7.2.' );
+		}
+		switch_theme( 'ipsum' );
+		$abilities = array(
+			$this->ability( 'ipsum/get-design-guide', array( 'public' => true ) ),
+			$this->ability( 'ipsum/plugin-tool', array( 'public' => true ) ),
+		);
+
+		$this->assertSame( array( 'ipsum/plugin-tool' ), aafm_default_server_publishers( $abilities ) );
 	}
 
 	public function test_a_foreign_ability_publishes_only_when_its_effective_exposure_is_public(): void {

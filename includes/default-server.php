@@ -83,22 +83,27 @@ function aafm_is_own_ability_name( string $name ): bool {
 }
 
 /**
- * Whether an ability's namespace is a theme that ships with WordPress, such as Ipsum, the 7.2
- * default theme, whose public ipsum/get-design-guide would otherwise start the default server on
- * every fresh site. Such a theme counts as WordPress, the same as core/. A bundled theme is
- * recognised by its author header, "the WordPress team"; a theme that copies it can only keep the
- * default server off, never start it.
+ * Whether an ability is one a theme that ships with WordPress registers, while that theme is active.
+ *
+ * Ipsum, the WordPress 7.2 default theme, registers a public ipsum/get-design-guide, which would
+ * otherwise start the default server on every fresh site; it counts as WordPress, the same as core/.
+ * Only the listed names are exempt, and only while their theme is the active theme (or its parent)
+ * and still carries WordPress's author header, so an inactive copy of the theme or a plugin
+ * registering another name under its namespace cannot keep Automatic from starting the server.
  *
  * @param string $name Ability name.
  * @return bool
  */
 function aafm_is_bundled_theme_ability_name( string $name ): bool {
-	$slash = strpos( $name, '/' );
-	if ( false === $slash ) {
+	$bundled = array( 'ipsum/get-design-guide' => 'ipsum' );
+	if ( ! isset( $bundled[ $name ] ) ) {
 		return false;
 	}
-	$theme = wp_get_theme( substr( $name, 0, $slash ) );
-	return $theme->exists() && 'the WordPress team' === $theme->get( 'Author' );
+	$slug = $bundled[ $name ];
+	if ( get_stylesheet() !== $slug && get_template() !== $slug ) {
+		return false;
+	}
+	return 'the WordPress team' === wp_get_theme( $slug )->get( 'Author' );
 }
 
 /**
@@ -116,7 +121,7 @@ function aafm_adapter_exposure_resolver_available(): bool {
 
 /**
  * Names of the abilities that publish themselves to the default server and are not ours,
- * WordPress core's (core/ and a bundled theme's) or the adapter's own.
+ * WordPress core's (core/ and the active default theme's own) or the adapter's own.
  *
  * Exposure is decided by the adapter's own resolver, so an explicit `meta.mcp.public` wins, an
  * absent one inherits `meta.public`, and a malformed `meta.mcp` fails closed.

@@ -207,11 +207,18 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 20
+    # The beta leg runs the newest WordPress beta or RC (the latest release when none is in
+    # testing), so a core change shows up before it ships. It reports but does not gate: a
+    # defect in a pre-release core must not block a release of this plugin.
+    continue-on-error: ${{ matrix.wp == 'beta' }}
     strategy:
       fail-fast: false
       matrix:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
         wp: ['6.9', 'latest']
+        include:
+          - php: '8.3'
+            wp: 'beta'
     services:
       mysql:
         image: mysql:8.0
@@ -278,11 +285,18 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 20
+    # The beta leg runs the newest WordPress beta or RC (the latest release when none is in
+    # testing), so a core change shows up before it ships. It reports but does not gate: a
+    # defect in a pre-release core must not block a release of this plugin.
+    continue-on-error: ${{ matrix.wp == 'beta' }}
     strategy:
       fail-fast: false
       matrix:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
         wp: ['6.9', 'latest']
+        include:
+          - php: '8.3'
+            wp: 'beta'
     services:
       mysql:
         image: mysql:8.0

@@ -4,8 +4,9 @@
 #
 # Mirrors .github/workflows/test.yml's provisioning step so a local run and CI can never
 # silently diverge: "latest" resolves to a concrete version (so core and the test library stay
-# in lockstep), "trunk" pulls the nightly build, everything else pulls that exact tagged
-# release. Never point WP_CORE_DIR at this repo's own wp/ - that tree is a full site clone with
+# in lockstep), "trunk" pulls the nightly build, "beta" pulls the newest beta or RC from the
+# beta channel (its test library from the release branch), everything else pulls that exact
+# tagged release. Never point WP_CORE_DIR at this repo's own wp/ - that tree is a full site clone with
 # third-party mu-plugins that fatal during the WP test bootstrap; this script always provisions
 # clean core under /tmp.
 set -euo pipefail
@@ -24,8 +25,22 @@ if [ "$WP_VERSION" = "latest" ]; then
 		| grep -o '"version":"[0-9.]*"' | head -1 | grep -o '[0-9.]*')"
 	echo "resolved \"latest\" to WordPress ${WP_VERSION}"
 fi
+if [ "$WP_VERSION" = "beta" ]; then
+	# The newest beta or release candidate, or the latest release when none is in testing.
+	WP_VERSION="$(curl -fsSL 'https://api.wordpress.org/core/version-check/1.7/?channel=beta' \
+		| grep -o '"version":"[^"]*"' | head -1 | cut -d'"' -f4)"
+	echo "resolved \"beta\" to WordPress ${WP_VERSION}"
+fi
 if [ "$WP_VERSION" = "trunk" ]; then
 	TAG="trunk"
+elif [[ "$WP_VERSION" == *-* ]]; then
+	# A beta or RC has no tag. Its test library is the release branch once one exists, else trunk.
+	BRANCH="${WP_VERSION%%-*}"
+	if svn ls "https://develop.svn.wordpress.org/branches/${BRANCH}/" >/dev/null 2>&1; then
+		TAG="branches/${BRANCH}"
+	else
+		TAG="trunk"
+	fi
 else
 	TAG="tags/${WP_VERSION}"
 fi

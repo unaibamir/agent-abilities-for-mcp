@@ -64,6 +64,16 @@ final class BlockMarkupFidelityTest extends TestCase {
 		return parse_blocks( $this->stored( $res ) );
 	}
 
+	/**
+	 * The attributes of the first block once its normalized markup has been through wp_kses_post().
+	 *
+	 * @param string $raw Block markup.
+	 * @return array<string,mixed>
+	 */
+	private function kses_attrs( string $raw ): array {
+		return (array) parse_blocks( wp_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) )[0]['attrs'];
+	}
+
 	public function test_ampersand_in_block_data_round_trips_for_an_admin(): void {
 		$this->admin();
 		$res = $this->create( '<!-- wp:rosh/contact-card {"name":"rosh/contact-card","data":{"lead":"Saturday & Sunday: closed"},"mode":"preview"} /-->' );
@@ -143,7 +153,9 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$this->assertSame( 'S & S', $data['a'] ?? null );
 		$this->assertSame( 'a > b < c', $data['b'] ?? null );
 		$this->assertSame( 'javascript:alert(1)', $data['e'] ?? null );
-		$this->assertSame( 'alert(1)ok', $data['c'] ?? null );
+		// The kses value, whichever parser ran: the legacy one keeps the script text, 7.2's drops it.
+		$this->assertSame( $this->kses_attrs( '<!-- wp:rosh/x {"c":"<script>alert(1)</script>ok"} /-->' )['c'], $data['c'] ?? null );
+		$this->assertStringNotContainsString( '<', (string) ( $data['c'] ?? '' ) );
 		$this->assertSame( 'var(--wp--x)', $data['d'] ?? null );
 		$this->assertStringNotContainsString( '<script', $out );
 		$this->assertSame( 1, substr_count( $out, '<!-- wp:rosh/x' ) );
@@ -176,7 +188,8 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 		$this->assertSame( array( 'b', 'c' ), array_keys( $attrs ) );
 		$this->assertSame( 'a > b < c', $attrs['b'] );
-		$this->assertSame( 'alert(1)ok', $attrs['c'] );
+		$this->assertSame( $this->kses_attrs( '<!-- wp:rosh/x {"c":"<script>alert(1)</script>ok"} /-->' )['c'], $attrs['c'] );
+		$this->assertStringNotContainsString( '<', $attrs['c'] );
 	}
 
 	/**
@@ -255,7 +268,9 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 	public function test_a_value_that_can_open_a_tag_is_still_cleaned(): void {
 		$this->admin();
-		$raw    = '<!-- wp:rosh/x {"plain":"A & B","img":"<img src=x onerror=alert(1)>hi","comment":"<!-- x -->y","closer":"</p>z"} /-->';
+		// The comment value is JSON-escaped, as serialize_blocks() writes it: a raw "-->" ends the block comment for
+		// the block parser of WordPress 7.2, as it does for a browser.
+		$raw    = '<!-- wp:rosh/x {"plain":"A & B","img":"<img src=x onerror=alert(1)>hi","comment":"\u003c!\u002d\u002d x \u002d\u002d\u003ey","closer":"</p>z"} /-->';
 		$result = aafm_kses_block_markup( $raw );
 		$attrs  = parse_blocks( $result['content'] )[0]['attrs'] ?? array();
 		$kses   = parse_blocks( wp_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) )[0]['attrs'];
@@ -283,7 +298,9 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 	public function test_a_restored_value_cannot_close_the_block_comment(): void {
 		$this->admin();
-		$raw    = '<!-- wp:rosh/x {"t":"a --> b"} /--><!-- wp:paragraph --><p>after</p><!-- /wp:paragraph -->';
+		// JSON-escaped, as serialize_blocks() writes it: a raw "-->" ends the block comment for the block parser of
+		// WordPress 7.2. The restored value is the decoded "a --> b".
+		$raw    = '<!-- wp:rosh/x {"t":"a \u002d\u002d\u003e b"} /--><!-- wp:paragraph --><p>after</p><!-- /wp:paragraph -->';
 		$result = aafm_kses_block_markup( $raw );
 		$blocks = array_values(
 			array_filter(
@@ -356,6 +373,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 	 * name with a double dash (valid for the block parser) comes back renamed.
 	 */
 	public function test_a_tree_mismatch_falls_back_to_kses_output(): void {
+		$this->use_legacy_kses(); // The legacy parser renames the block; the HTML API kses of WordPress 7.2 keeps its name.
 		$this->admin();
 		$raw = '<!-- wp:rosh/x {"t":"S & S"} /--><!-- wp:acme--x/y --><p>x</p><!-- /wp:acme--x/y -->';
 
@@ -418,7 +436,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		// kses of the raw markup breaks the comment, so the normalized kses tree is stored.
 		$this->assertSame( array(), $result['warnings'] );
 		$this->assertSame( parse_blocks( wp_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) ), parse_blocks( $result['content'] ) );
-		$this->assertSame( 'alert(1)ok', parse_blocks( $result['content'] )[0]['attrs']['c'] ?? null );
+		$this->assertStringEndsWith( 'ok', (string) ( parse_blocks( $result['content'] )[0]['attrs']['c'] ?? '' ) );
 		$this->assertStringNotContainsString( '&lt;!--', $result['content'] );
 		$this->assertStringNotContainsString( '<script', $result['content'] );
 	}

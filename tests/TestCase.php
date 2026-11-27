@@ -373,6 +373,29 @@ abstract class TestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Create a post whose content is stored exactly as given, the way a builder page saved by a user who
+	 * may post unfiltered HTML is stored.
+	 *
+	 * The factory saves as the current user, and with no user kses filters the content. WordPress 7.2's
+	 * kses rewrites markup its legacy parser kept (quote entities in text, attribute order), which would
+	 * change a fixture before the test reads it.
+	 *
+	 * @param array<string,mixed> $args Post fields.
+	 * @return int Post ID.
+	 */
+	protected function create_unfiltered_post( array $args ): int {
+		$filtered = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		kses_remove_filters();
+		try {
+			return (int) self::factory()->post->create( $args );
+		} finally {
+			if ( $filtered ) {
+				kses_init_filters();
+			}
+		}
+	}
+
+	/**
 	 * Create a user with a single explicit role and switch to it.
 	 *
 	 * @param string $role WordPress role slug.

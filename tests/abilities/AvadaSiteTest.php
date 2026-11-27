@@ -1338,6 +1338,7 @@ final class AvadaSiteTest extends TestCase {
 	 * administrator's value is stored as sent, as Avada's own save keeps it.
 	 */
 	public function test_a_text_value_kses_would_change_is_refused_for_a_restricted_user_and_kept_for_an_admin(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$this->force_avada_theme( true );
 		$option = $this->option_of( 'text' );
 		$author = self::factory()->user->create( array( 'role' => 'author' ) );
@@ -1366,6 +1367,7 @@ final class AvadaSiteTest extends TestCase {
 	 * CR-11: a named entity kses keeps, such as &copy;, is accepted in a text area for a restricted editor.
 	 */
 	public function test_a_textarea_entity_kses_keeps_is_accepted_for_a_restricted_editor(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$this->force_avada_theme( true );
 		$option = $this->option_of( 'textarea' );
 		$this->act_as_restricted_editor();

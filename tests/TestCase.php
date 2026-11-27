@@ -17,6 +17,13 @@ use WP_UnitTestCase;
 abstract class TestCase extends WP_UnitTestCase {
 
 	/**
+	 * Whether this class runs under WordPress's legacy kses parser; see use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = false;
+
+	/**
 	 * Ignore the adapter's bundled-copy deprecation notice.
 	 *
 	 * From 0.7.0 the adapter reports every request that runs it as a library instead of as the
@@ -42,6 +49,9 @@ abstract class TestCase extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		if ( $this->legacy_kses ) {
+			$this->use_legacy_kses();
+		}
 		// The wire tests host this plugin's tools on throwaway servers whose ids start with "aafm-";
 		// the default-server guards must treat those like the governed server. WP_UnitTestCase
 		// restores the hook table after each test, so nothing here leaks.
@@ -345,6 +355,21 @@ abstract class TestCase extends WP_UnitTestCase {
 		$error = $wpdb->last_error;
 		$wpdb->suppress_errors( $suppressed );
 		return '' === $error;
+	}
+
+	/**
+	 * Run the rest of this test under WordPress's legacy kses parser.
+	 *
+	 * WordPress 7.2 reimplements wp_kses() with the HTML API and turns it on by default. It serializes the
+	 * same markup differently: attributes in another order, quote and named entities in text decoded, no
+	 * self-closing slash on a void element. A test whose expected string is the legacy serialization
+	 * uses this, so it keeps testing this plugin's logic rather than core's serializer. What the HTML API
+	 * parser does to this plugin's output is pinned separately (KsesParserParityTest for admin markup,
+	 * Wp72KsesBuilderTest for builder pages). Below 7.2 the filter does not exist and this does nothing.
+	 * The hook is removed with every other hook at tear-down.
+	 */
+	protected function use_legacy_kses(): void {
+		add_filter( 'wp_kses_force_legacy_parser', '__return_true', PHP_INT_MAX );
 	}
 
 	/**

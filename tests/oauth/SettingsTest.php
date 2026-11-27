@@ -22,6 +22,13 @@ use AAFM\Tests\TestCase;
 class SettingsTest extends TestCase {
 
 	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
+	/**
 	 * With no stored rows, OAuth reads OFF (the public surface is an explicit opt-in) and
 	 * DCR reads ON (registration is on by default so ChatGPT and Claude can connect once
 	 * OAuth is switched on). The two toggles are independent.

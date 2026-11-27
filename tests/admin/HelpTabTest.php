@@ -13,6 +13,13 @@ use AAFM\Tests\TestCase;
 
 final class HelpTabTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function test_help_tab_renders_section_headings(): void {
 		$this->acting_as( 'administrator' );
 

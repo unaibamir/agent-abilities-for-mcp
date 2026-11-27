@@ -15,6 +15,13 @@ use AAFM\Tests\TestCase;
 final class QuickConnectTest extends TestCase {
 
 	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
+	/**
 	 * Reset the wizard flags and OAuth toggle before each case so gating is deterministic.
 	 */
 	public function set_up(): void {

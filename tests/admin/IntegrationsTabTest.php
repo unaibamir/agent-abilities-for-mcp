@@ -15,6 +15,13 @@ use AAFM\Tests\TestCase;
 
 final class IntegrationsTabTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function test_tab_is_registered(): void {
 		$this->assertArrayHasKey( 'integrations', aafm_admin_tabs() );
 	}

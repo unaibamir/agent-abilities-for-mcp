@@ -15,6 +15,13 @@ use AAFM\Tests\TestCase;
 
 final class BackupGateSettingsTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	use AjaxHarness;
 
 	private const OPTIONS = array( 'aafm_backup_gate', 'aafm_backup_gate_abilities', 'aafm_backup_gate_accept_remote', 'aafm_backup_gate_accept_size' );

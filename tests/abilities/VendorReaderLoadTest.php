@@ -18,6 +18,7 @@ namespace AAFM\Tests\Abilities;
 
 use AAFM\Tests\IntegrationStubs;
 use AAFM\Tests\Support\QueryFaultInjector;
+use AAFM\Tests\Support\SuspendedPostCache;
 use AAFM\Tests\TestCase;
 use AAFM\Tests\WcCouponStubStore;
 use AAFM\Tests\WcCustomerStubStore;
@@ -804,10 +805,12 @@ final class VendorReaderLoadTest extends TestCase {
 
 		$suspended = wp_suspend_cache_addition();
 		wp_suspend_cache_addition( true );
+		SuspendedPostCache::wrap();
 		try {
 			$out = $this->armed( $this->fault_post_load_at( $a, $b, 2 ), static fn() => aafm_exec_wc_delete_product( array( 'product_id' => $a ) ) );
 		} finally {
 			wp_suspend_cache_addition( $suspended );
+			SuspendedPostCache::unwrap();
 		}
 
 		$this->assertSame( 1, QueryFaultInjector::fired_count(), 'the re-read was faulted' );
@@ -1282,12 +1285,14 @@ final class VendorReaderLoadTest extends TestCase {
 			wp_cache_delete( $product, 'posts' );
 			$suspended = wp_suspend_cache_addition();
 			wp_suspend_cache_addition( true );
+			SuspendedPostCache::wrap();
 			add_filter( 'query', $remove );
 			try {
 				$out = aafm_exec_wc_delete_product( array( 'product_id' => $product ) );
 			} finally {
 				remove_filter( 'query', $remove );
 				wp_suspend_cache_addition( $suspended );
+				SuspendedPostCache::unwrap();
 			}
 			$this->assertSame(
 				array(

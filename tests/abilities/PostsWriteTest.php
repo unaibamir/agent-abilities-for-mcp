@@ -361,7 +361,7 @@ final class PostsWriteTest extends TestCase {
 		// meta: object of scalar values.
 		$this->assertSame( 'object', $props['meta']['type'] );
 		$this->assertSame(
-			array( 'string', 'number', 'boolean', 'integer' ),
+			array( 'string', 'integer', 'number', 'boolean' ),
 			$props['meta']['additionalProperties']['type']
 		);
 

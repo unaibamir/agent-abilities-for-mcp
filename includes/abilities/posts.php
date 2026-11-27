@@ -698,7 +698,7 @@ function aafm_write_content_schema( bool $require_title ): array {
 				'type'                 => 'object',
 				'description'          => __( 'Post meta to write as key/value pairs. Only keys on the operator\'s meta allowlist are accepted (protected and internal keys are always blocked regardless of the allowlist); values must be scalar (string, number, boolean, or integer).', 'agent-abilities-for-mcp' ),
 				'additionalProperties' => array(
-					'type' => array( 'string', 'number', 'boolean', 'integer' ),
+					'type' => array( 'string', 'integer', 'number', 'boolean' ),
 				),
 			),
 		),

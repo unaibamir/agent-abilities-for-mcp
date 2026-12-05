@@ -7,7 +7,9 @@
  * proves the new parser keeps every element, attribute and text node this plugin's admin output
  * relies on. Each tab is rendered once; every wp_kses() input it produced is filtered by both parsers
  * and the two results are compared as tokens: tag names, attribute names with decoded values in any
- * order, and decoded text. Only serialization may differ.
+ * order, and decoded text. Only serialization may differ. Each tab renders its empty state here;
+ * the classes that pin the legacy parser run the same comparison on the markup they render with
+ * data in it (TestCase::use_legacy_kses()).
  *
  * @package AgentAbilitiesForMCP
  */
@@ -17,7 +19,6 @@ declare( strict_types=1 );
 namespace AAFM\Tests\Admin;
 
 use AAFM\Tests\TestCase;
-use WP_HTML_Tag_Processor;
 
 final class KsesParserParityTest extends TestCase {
 
@@ -61,80 +62,14 @@ final class KsesParserParityTest extends TestCase {
 		$diffs = array();
 		foreach ( $inputs as $row ) {
 			list( $content, $allowed, $protocols ) = $row;
-			$legacy                                = $this->filtered( $content, $allowed, $protocols, true );
-			$modern                                = $this->filtered( $content, $allowed, $protocols, false );
-			if ( $this->tokens( $legacy ) !== $this->tokens( $modern ) ) {
+			$legacy                                = $this->kses_with_parser( $content, $allowed, $protocols, true );
+			$modern                                = $this->kses_with_parser( $content, $allowed, $protocols, false );
+			if ( $this->kses_tokens( $legacy ) !== $this->kses_tokens( $modern ) ) {
 				$diffs[] = substr( $content, 0, 200 );
 			}
 		}
 
 		$this->assertGreaterThanOrEqual( self::INPUT_FLOOR, count( $inputs ), 'Too few kses inputs were captured to mean anything.' );
 		$this->assertSame( array(), $diffs, 'The two kses parsers disagree on what this admin markup means.' );
-	}
-
-	/**
-	 * Run wp_kses() with one parser forced.
-	 *
-	 * @param string         $content   Markup.
-	 * @param array[]|string $allowed   Allowed HTML.
-	 * @param string[]       $protocols Allowed protocols.
-	 * @param bool           $legacy    Whether to force the legacy parser.
-	 * @return string
-	 */
-	private function filtered( string $content, $allowed, $protocols, bool $legacy ): string {
-		$force = $legacy ? '__return_true' : '__return_false';
-		add_filter( 'wp_kses_force_legacy_parser', $force, PHP_INT_MAX );
-		try {
-			return wp_kses( $content, $allowed, $protocols );
-		} finally {
-			remove_filter( 'wp_kses_force_legacy_parser', $force, PHP_INT_MAX );
-		}
-	}
-
-	/**
-	 * Markup as a serialization-free token list.
-	 *
-	 * @param string $html Markup.
-	 * @return list<string>
-	 */
-	private function tokens( string $html ): array {
-		$processor = new WP_HTML_Tag_Processor( $html );
-		$out       = array();
-		$text      = '';
-		while ( $processor->next_token() ) {
-			$type = $processor->get_token_type();
-			if ( '#text' === $type ) {
-				$text .= $processor->get_modifiable_text();
-				continue;
-			}
-			if ( '' !== trim( $text ) ) {
-				$out[] = 'text:' . (string) preg_replace( '/\s+/', ' ', trim( $text ) );
-			}
-			$text = '';
-			if ( '#tag' !== $type ) {
-				$out[] = $type . ':' . $processor->get_modifiable_text();
-				continue;
-			}
-			$name = strtolower( (string) $processor->get_tag() );
-			if ( $processor->is_tag_closer() ) {
-				$out[] = '/' . $name;
-				continue;
-			}
-			$attributes = array();
-			foreach ( (array) $processor->get_attribute_names_with_prefix( '' ) as $attribute ) {
-				$value                    = $processor->get_attribute( $attribute );
-				$attributes[ $attribute ] = true === $value ? '' : (string) $value;
-			}
-			ksort( $attributes );
-			$out[] = '<' . $name . ' ' . (string) wp_json_encode( $attributes );
-			$inner = trim( $processor->get_modifiable_text() );
-			if ( '' !== $inner ) {
-				$out[] = 'raw:' . (string) preg_replace( '/\s+/', ' ', $inner );
-			}
-		}
-		if ( '' !== trim( $text ) ) {
-			$out[] = 'text:' . (string) preg_replace( '/\s+/', ' ', trim( $text ) );
-		}
-		return $out;
 	}
 }

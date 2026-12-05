@@ -791,6 +791,71 @@ class ValidatorTest extends TestCase {
 	}
 
 	/**
+	 * WPML with languages in directories rewrites rest_url() into the current language's directory
+	 * (WPML 5.3.0, WPML_URL_Converter_Subdir_Strategy::convertRestUrl()) unless its own
+	 * wpml_skip_convert_url_string filter says to leave the URL alone. wpml_rest_url_stand_in()
+	 * does the same. The endpoint address must not follow it: /en/wp-json/... has no OAuth discovery
+	 * documents, so a client given that address cannot sign in.
+	 */
+	public function test_endpoint_url_ignores_a_wpml_language_directory(): void {
+		$canonical = aafm_endpoint_url();
+		$wpml      = self::wpml_rest_url_stand_in();
+		add_filter( 'rest_url', $wpml );
+		try {
+			$this->assertStringContainsString( '/en/wp-json/', rest_url( 'x/y' ), 'Fixture: the stand-in rewrites rest_url() the way WPML does.' );
+			$this->assertSame( $canonical, aafm_endpoint_url() );
+			$this->assertStringNotContainsString( '/en/', aafm_endpoint_url() );
+			$this->assertFalse( has_filter( 'wpml_skip_convert_url_string' ), 'The skip lasts for the one call.' );
+		} finally {
+			remove_filter( 'rest_url', $wpml );
+		}
+	}
+
+	/**
+	 * With index.php permalinks WPML does not move the address into a directory. It adds ?lang= and
+	 * never asks the skip filter (convertRestUrl(), the branch before convert_url_string()). The
+	 * endpoint address must not carry that argument either.
+	 */
+	public function test_endpoint_url_ignores_the_lang_argument_wpml_adds_under_index_php_permalinks(): void {
+		$this->set_permalink_structure( '/index.php/%postname%/' );
+		$canonical = aafm_endpoint_url();
+		$this->assertStringContainsString( '/index.php/wp-json/', $canonical, 'Fixture: index.php permalinks are on.' );
+		$wpml = self::wpml_rest_url_stand_in();
+		add_filter( 'rest_url', $wpml );
+		try {
+			$this->assertStringContainsString( 'lang=en', rest_url( 'x/y' ), 'Fixture: the stand-in adds the argument the way WPML does.' );
+			$this->assertSame( $canonical, aafm_endpoint_url() );
+			$this->assertStringNotContainsString( 'lang=', aafm_endpoint_url() );
+		} finally {
+			remove_filter( 'rest_url', $wpml );
+		}
+	}
+
+	/**
+	 * What WPML 5.3.0 does to rest_url() under the secondary language "en", in its own branch order
+	 * (WPML_URL_Converter_Subdir_Strategy::convertRestUrl()): a ?rest_route= address is left alone,
+	 * an index.php address gets ?lang= without the skip filter being asked, and every other address
+	 * goes through convert_url_string(), which asks the filter first.
+	 *
+	 * @return \Closure
+	 */
+	private static function wpml_rest_url_stand_in(): \Closure {
+		return static function ( string $url ): string {
+			if ( false !== strpos( (string) wp_parse_url( $url, PHP_URL_QUERY ), 'rest_route=' ) ) {
+				return $url;
+			}
+			if ( false !== strpos( (string) wp_parse_url( $url, PHP_URL_PATH ), '/index.php/wp-json/' ) ) {
+				return add_query_arg( 'lang', 'en', $url );
+			}
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, applied the way WPML applies it.
+			if ( apply_filters( 'wpml_skip_convert_url_string', false, $url, 'en' ) ) {
+				return $url;
+			}
+			return str_replace( '/wp-json/', '/en/wp-json/', $url );
+		};
+	}
+
+	/**
 	 * A full bearer-token resolve still works when $wp_rewrite is null. The bearer now resolves
 	 * only once REST routing has begun, so its path no longer meets a null $wp_rewrite; this pins
 	 * the defensive branch aafm_endpoint_url() keeps for early callers (it caused HTTP 500 on the

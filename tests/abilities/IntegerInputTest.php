@@ -73,7 +73,7 @@ final class IntegerInputTest extends TestCase {
 	 * @param array<mixed> $schema  Schema node.
 	 * @param string       $path    Where the node sits, for the failure message.
 	 * @param int          $checked Running count of mixed type lists seen.
-	 * @param list<string> $wrong   Paths whose list names number first.
+	 * @param string[]     $wrong   Paths whose list names number first.
 	 */
 	private function walk( array $schema, string $path, int &$checked, array &$wrong ): void {
 		$type = $schema['type'] ?? null;

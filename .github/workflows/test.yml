@@ -97,7 +97,9 @@ jobs:
         uses: ./.github/actions/setup-php-composer
         with:
           php-version: '8.3'
-          tools: wp-cli
+          # Pinned: WP-CLI versions write different POT files. Keep in step with ensure-wp-cli
+          # and the X-Generator line of the committed POT.
+          tools: wp-cli:3.0.1
           install-composer: 'false'
 
       - name: Regenerate the template and compare

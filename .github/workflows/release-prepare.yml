@@ -48,7 +48,7 @@ jobs:
         with:
           php-version: '8.3'
           coverage: none
-          tools: wp-cli
+          tools: wp-cli:3.0.1
 
       - name: Make sure WP-CLI is installed
         uses: ./.github/actions/ensure-wp-cli

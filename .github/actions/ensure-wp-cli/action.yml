@@ -18,8 +18,8 @@ runs:
         fi
         echo "::warning::setup-php did not install WP-CLI; installing the pinned phar instead."
         # To bump: change both together. The hash is the release's wp-cli-<ver>.phar.sha256 asset.
-        WP_CLI_VERSION="2.12.0"
-        WP_CLI_SHA256="ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c"
+        WP_CLI_VERSION="3.0.1"
+        WP_CLI_SHA256="9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161"
         curl -fsSL --retry 3 --retry-connrefused -o "$RUNNER_TEMP/wp-cli.phar" \
           "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
         echo "${WP_CLI_SHA256}  $RUNNER_TEMP/wp-cli.phar" | sha256sum -c -

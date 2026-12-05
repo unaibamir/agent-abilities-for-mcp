@@ -1944,9 +1944,10 @@ function aafm_mcp_response_error_code( $response, $request ): ?int {
  * that same 404 in one bucket: -32601 (method not found), -32002 (resource not found),
  * -32003 (tool not found), -32004 (prompt not found), and -32005 (session not found). The
  * first four are ordinary application-level errors an agent can read and correct from
- * within the same session - calling an unknown tool, or a real tool the operator has not
- * enabled (never registered, so the lookup fails the same way as a genuinely unknown one) -
- * but the adapter's map tells the client its session is dead regardless. There is no filter,
+ * within the same session, but the adapter's map tells the client its session is dead
+ * regardless. MCP Adapter 0.7.x answers an unknown or switched-off tool with -32602 and
+ * HTTP 200, so -32003 only reaches this filter from an older adapter copy that loads
+ * first; it stays in the list for that case. There is no filter,
  * hook, or injectable strategy anywhere in the adapter that can change this mapping at the
  * source (confirmed by direct source review; `McpErrorFactory` is a static utility with no
  * DI entry), and editing vendor/ is not an option, so this reshapes the response after
@@ -2309,8 +2310,10 @@ function aafm_mcp_guard_unpersisted_session( $response, $server, $request ) {
  *   double-count or record an unreachable code.
  *
  * The highest-value signal in what remains is -32005 session_not_found (the field-report failure:
- * initialize succeeds, the follow-up tools/list 404s on session lookup). -32003 tool_not_found is
- * kept deliberately - a tool-catalog mismatch is genuine connection/client diagnosis.
+ * initialize succeeds, the follow-up tools/list 404s on session lookup). A stale tool name is
+ * answered with -32602 by MCP Adapter 0.7.x, so that row reads invalid_params with
+ * method:tools/call; -32003 tool_not_found stays in the table for an older adapter copy that
+ * loads first.
  *
  * @param int $code The JSON-RPC error code.
  * @return string|null The mapped name, or null when the code is not on the allowlist.
@@ -2324,7 +2327,7 @@ function aafm_mcp_transport_error_name( int $code ): ?string {
 		-32603 => 'internal_error',    // JSON-RPC standard.
 		-32000 => 'server_error',      // Adapter: generic server error (includes MCP disabled).
 		-32001 => 'timeout_error',     // Adapter.
-		-32003 => 'tool_not_found',    // Adapter: tool-catalog mismatch, a real client-diagnosis signal.
+		-32003 => 'tool_not_found',    // Adapter before 0.7: tool not found. 0.7.x answers a stale tool name with -32602.
 		-32005 => 'session_not_found', // Adapter: the field-report failure - initialize succeeds, the
 										// follow-up call 404s on session lookup.
 		-32010 => 'unauthorized',      // Adapter: authentication required.

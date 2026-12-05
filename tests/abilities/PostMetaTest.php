@@ -932,13 +932,37 @@ final class PostMetaTest extends TestCase {
 		$this->acting_as( 'administrator' );
 		$id = self::factory()->post->create();
 
-		foreach ( array( 'ct_builder_json', 'ct_builder_shortcodes', 'breakdance_data', 'brizy_enabled', '_oxygen_data', '_bricks_editor_mode', '_bricks_page_content_2', '_bricks_page_header_2', '_bricks_page_footer_2' ) as $key ) {
+		foreach ( array( 'ct_builder_json', 'ct_builder_shortcodes', 'breakdance_data', 'brizy_enabled', '_oxygen_data', '_bricks_editor_mode', '_bricks_page_content_2', '_bricks_page_header_2', '_bricks_page_footer_2', '_aviaLayoutBuilder_active', 'tcb_editor_enabled', 'tve_landing_page', 'panels_data', '_themify_builder_settings_json', '_themify_builder_settings', 'dslc_code', '_seedprod_page', '_seedprod_edited_with_seedprod', '_zionbuilder_page_status', 'droip_editor_mode', 'mfn-page-items', '_np_html', 'extend_builder' ) as $key ) {
 			$input = array(
 				'post_id'  => $id,
 				'meta_key' => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- test fixture: ability-input array key, not a meta query.
 			);
 			$this->assertFalse( aafm_perm_update_post_meta( $input ), "$key must be blocked from update-post-meta." );
 			$this->assertFalse( aafm_perm_delete_post_meta( $input ), "$key must be blocked from delete-post-meta." );
+		}
+	}
+
+	/**
+	 * Thrive Architect, Droip and Brizy keep the layout in a key of its own, apart from the marker,
+	 * and core protects none of them. Thrive also unserializes every key it reads a second time and
+	 * adds "_{template}" to the key on a landing page, so its whole family of keys is closed.
+	 */
+	public function test_an_agent_cannot_rewrite_or_delete_a_builder_layout_key_under_the_star_allowlist(): void {
+		update_option( 'aafm_allowed_meta_keys', array( '*' ) );
+		$this->acting_as( 'administrator' );
+		$id = self::factory()->post->create();
+
+		foreach ( array( 'tve_updated_post', 'tve_updated_post_lead-generation-video', 'tve_globals', 'tve_custom_css_lead-generation-video', 'thrive_icon_pack', 'thrive_icon_pack_lead-generation-video', 'thrive_tcb_post_fonts', 'droip', 'brizy', 'brizy-compiled-sections' ) as $key ) {
+			$this->assertFalse( is_protected_meta( $key, 'post' ), "Premise: core does not protect $key." );
+			$input = array(
+				'post_id'  => $id,
+				'meta_key' => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- test fixture: ability-input array key, not a meta query.
+			);
+			$this->assertFalse( aafm_perm_update_post_meta( $input ), "$key must be blocked from update-post-meta." );
+			$this->assertFalse( aafm_perm_delete_post_meta( $input ), "$key must be blocked from delete-post-meta." );
+		}
+		foreach ( array( 'tver_notes', 'my_tve_notes', 'thrive_notes', 'brizy_notes' ) as $key ) {
+			$this->assertFalse( aafm_hard_blocked_meta_key( $key ), "$key only starts the same way and stays open." );
 		}
 	}
 

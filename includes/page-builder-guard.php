@@ -3,8 +3,7 @@
  * Page-builder content-ownership detection.
  *
  * A write to post_content/post_excerpt made through this plugin's own content abilities can go wrong
- * three ways on a post owned by a page builder (Elementor, Divi, Beaver Builder, Avada, Visual
- * Composer, Oxygen, Breakdance, Brizy, Bricks or WPBakery). It can be silently ignored: Elementor, Divi and Beaver Builder do not use post_content
+ * three ways on a post owned by a page builder (the builders aafm_page_builder_slugs() lists). It can be silently ignored: Elementor, Divi and Beaver Builder do not use post_content
  * as their rendering source, so the builder's own stored data (a separate meta key, or an external
  * asset file) is what actually renders, and the agent's edit appears to succeed but has no visible
  * effect. It can corrupt markup: Avada renders from Fusion shortcodes in post_content, so a generic
@@ -68,16 +67,24 @@ function aafm_post_has_foreign_builder_ownership( int $post_id, bool $pure_read 
 	if ( array() === $markers ) {
 		return false; // A site that empties the map has switched the guard off.
 	}
-	$bricks = aafm_page_builder_bricks_keys();
+	$bricks  = aafm_page_builder_bricks_keys();
+	$colibri = aafm_page_builder_colibri_keys();
 
-	// WPBakery has no marker: its layout is the shortcodes in post_content. A post whose row is
-	// really gone has no owner; a lookup that failed, or that read another post's row, cannot be
-	// decided.
+	// WPBakery, Pagelayer and Bold Page Builder have no marker: the layout is the shortcodes or
+	// blocks in post_content. A post whose row is really gone has no owner; a lookup that failed,
+	// or that read another post's row, cannot be decided.
 	$post = aafm_exact_object( 'post', $post_id );
 	if ( ! $post instanceof WP_Post && ! $pure_read && ( '' !== (string) $wpdb->last_error || ! aafm_object_absent( 'post', $post_id ) ) ) {
 		return AAFM_BUILDER_OWNERSHIP_UNKNOWN;
 	}
-	$wpbakery = $post instanceof WP_Post && 1 === preg_match( aafm_page_builder_content_pattern(), (string) $post->post_content );
+	$in_content = array();
+	if ( $post instanceof WP_Post ) {
+		foreach ( aafm_page_builder_content_patterns() as $builder => $pattern ) {
+			if ( 1 === preg_match( $pattern, (string) $post->post_content ) ) {
+				$in_content[] = $builder;
+			}
+		}
+	}
 
 	if ( $pure_read ) {
 		foreach ( $markers as $meta_key => $builder ) {
@@ -94,10 +101,17 @@ function aafm_post_has_foreign_builder_ownership( int $post_id, bool $pure_read 
 		if ( aafm_page_builder_bricks_owned( $views[ $bricks[0] ], array_merge( $views[ $bricks[1] ], $views[ $bricks[2] ], $views[ $bricks[3] ] ) ) ) {
 			return 'bricks';
 		}
-		return $wpbakery ? 'wpbakery' : false;
+		$views = array();
+		foreach ( $colibri as $key ) {
+			$views[] = aafm_meta_get( 'post', $post_id, $key, true );
+		}
+		if ( aafm_page_builder_colibri_owned( $views ) ) {
+			return 'colibri';
+		}
+		return $in_content[0] ?? false;
 	}
 
-	$stored = aafm_meta_rows( 'post', $post_id, array_merge( array_map( 'strval', array_keys( $markers ) ), $bricks ) );
+	$stored = aafm_meta_rows( 'post', $post_id, array_merge( array_map( 'strval', array_keys( $markers ) ), $bricks, $colibri ) );
 	if ( ! $stored['ok'] ) {
 		return AAFM_BUILDER_OWNERSHIP_UNKNOWN;
 	}
@@ -107,7 +121,8 @@ function aafm_post_has_foreign_builder_ownership( int $post_id, bool $pure_read 
 		}
 	}
 
-	// Bricks and WPBakery count as one more owner each, so two builders still answer unknown.
+	// Bricks, Colibri and each builder found in the content count as one more owner each, so two
+	// builders still answer unknown.
 	$views = array();
 	foreach ( $bricks as $key ) {
 		$views[ $key ] = array( $stored['by_key'][ $key ]['value'] ?? null, aafm_meta_get( 'post', $post_id, $key, true ) );
@@ -116,9 +131,15 @@ function aafm_post_has_foreign_builder_ownership( int $post_id, bool $pure_read 
 	if ( aafm_page_builder_bricks_owned( $views[ $bricks[0] ], array_merge( $views[ $bricks[1] ], $views[ $bricks[2] ], $views[ $bricks[3] ] ) ) ) {
 		$owners[] = 'bricks';
 	}
-	if ( $wpbakery ) {
-		$owners[] = 'wpbakery';
+	$views = array();
+	foreach ( $colibri as $key ) {
+		$views[] = $stored['by_key'][ $key ]['value'] ?? null;
+		$views[] = aafm_meta_get( 'post', $post_id, $key, true );
 	}
+	if ( aafm_page_builder_colibri_owned( $views ) ) {
+		$owners[] = 'colibri';
+	}
+	$owners = array_merge( $owners, $in_content );
 
 	$owner = false;
 	foreach ( $markers as $meta_key => $builder ) {
@@ -163,6 +184,27 @@ function aafm_page_builder_content_pattern(): string {
 }
 
 /**
+ * The builders the guard detects from post_content alone: builder short name => pattern.
+ *
+ * For the guard only. aafm_page_builder_content_pattern() stays WPBakery's own pattern, because
+ * the WPBakery element tools and Restore revision also use it to recognise a WPBakery page.
+ *
+ * Pagelayer 2.2.3 stores its layout as `<!-- wp:pagelayer/pl_row` blocks (`sp:` in older content,
+ * main/functions.php:499-512) and Bold Page Builder 5.9.13 as `[bt_bb_section` shortcodes
+ * (`[bt_section` in older content, bold-builder.php:833). Neither keeps a marker that is cleared
+ * when the builder stops owning the page.
+ *
+ * @return array<string,string>
+ */
+function aafm_page_builder_content_patterns(): array {
+	return array(
+		'wpbakery'          => aafm_page_builder_content_pattern(),
+		'pagelayer'         => '/<!--\s+(?:wp|sp):pagelayer\/pl_row\b|\[pl_row\b/',
+		'bold-page-builder' => '/\[bt_bb_section\b|\[bt_section\b/',
+	);
+}
+
+/**
  * The Bricks keys: the editor mode first, then the three stored areas.
  *
  * Bricks keeps its data after a page is switched back to Render with WordPress, so the mode vetoes
@@ -197,6 +239,60 @@ function aafm_page_builder_bricks_owned( array $modes, array $areas ): bool {
 		}
 	}
 	return false;
+}
+
+/**
+ * The Colibri key. Read in the same query as the markers and hard-blocked from the meta tools
+ * beside them, like the Bricks keys.
+ *
+ * @return string[]
+ */
+function aafm_page_builder_colibri_keys(): array {
+	return array( 'extend_builder' );
+}
+
+/**
+ * Whether Colibri owns a post, from every view of its `extend_builder` value.
+ *
+ * Colibri Page Builder 1.0.392 keeps one array there and treats the page as its own when the
+ * array's `json` entry is set and is not -1 (extend-builder/customizer/editor-data/page-list/
+ * page-data.php:26-35). The array stays after that entry is removed, so its presence alone is
+ * not ownership.
+ *
+ * Both views arrive unserialized, from aafm_meta_rows() and get_metadata(), and a string is never
+ * decoded again here. The key is not protected, so anyone who can edit a post can type a
+ * serialized string into it as a custom field; core stores that string serialized twice so that
+ * reading it gives the string back, and a second maybe_unserialize() would build objects from it.
+ * Colibri itself tests is_array() on the same read (extend-builder/data/post-data.php:17-50).
+ *
+ * @param array<int,mixed> $views Every view's value, already unserialized.
+ * @return bool
+ */
+function aafm_page_builder_colibri_owned( array $views ): bool {
+	foreach ( $views as $view ) {
+		if ( is_array( $view ) && isset( $view['json'] ) && -1 !== $view['json'] && '-1' !== $view['json'] ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Meta keys that hold a builder's layout while its marker is a different key.
+ *
+ * For most builders the marker key is the layout itself, or the layout key starts with an
+ * underscore and core protects it. Three builders keep the layout in a key core does not
+ * protect: Thrive Architect renders the page from `tve_updated_post` (3.9.3
+ * inc/functions.php:948, :1006), Droip from `droip` (2.4.0 config.php:24), and Brizy from
+ * `brizy` and `brizy-compiled-sections` (2.8.27 editor/storage/post.php:7, editor/post.php:19,
+ * :688-697). The custom field tools could rewrite or delete the page there, so all four are
+ * hard-blocked beside the markers. Thrive's other keys, and the "_{template}" form each one
+ * takes on a landing page, are matched by pattern in aafm_hard_blocked_meta_keys().
+ *
+ * @return string[]
+ */
+function aafm_page_builder_layout_keys(): array {
+	return array( 'tve_updated_post', 'droip', 'brizy', 'brizy-compiled-sections' );
 }
 
 /**
@@ -236,21 +332,34 @@ function aafm_page_builder_markers(): array {
  */
 function aafm_page_builder_default_markers(): array {
 	return array(
-		'_elementor_data'          => 'elementor',
-		'_et_pb_use_builder'       => 'divi', // What Divi writes (Divi 4.27.8 includes/builder/core.php:5049).
-		'et_pb_use_builder'        => 'divi', // Only Divi's form field name; kept so a site that set it still refuses.
-		'_fl_builder_data'         => 'beaver-builder',
-		'fusion_builder_status'    => 'avada',
-		'fusion_builder_converted' => 'avada',
-		'vcv-pageContent'          => 'visual-composer',
-		'_ct_builder_json'         => 'oxygen',
-		'_ct_builder_shortcodes'   => 'oxygen',
-		'ct_builder_json'          => 'oxygen',
-		'ct_builder_shortcodes'    => 'oxygen',
-		'_oxygen_data'             => 'oxygen',
-		'_breakdance_data'         => 'breakdance',
-		'breakdance_data'          => 'breakdance',
-		'brizy_enabled'            => 'brizy',
+		'_elementor_data'                => 'elementor',
+		'_et_pb_use_builder'             => 'divi', // What Divi writes (Divi 4.27.8 includes/builder/core.php:5049).
+		'et_pb_use_builder'              => 'divi', // Only Divi's form field name; kept so a site that set it still refuses.
+		'_fl_builder_data'               => 'beaver-builder',
+		'fusion_builder_status'          => 'avada',
+		'fusion_builder_converted'       => 'avada',
+		'vcv-pageContent'                => 'visual-composer',
+		'_ct_builder_json'               => 'oxygen',
+		'_ct_builder_shortcodes'         => 'oxygen',
+		'ct_builder_json'                => 'oxygen',
+		'ct_builder_shortcodes'          => 'oxygen',
+		'_oxygen_data'                   => 'oxygen',
+		'_breakdance_data'               => 'breakdance',
+		'breakdance_data'                => 'breakdance',
+		'brizy_enabled'                  => 'brizy',
+		'_aviaLayoutBuilder_active'      => 'enfold', // Enfold 8.2 class-template-builder.php:1914-1939 ('active' or '').
+		'tcb_editor_enabled'             => 'thrive-architect', // Thrive Architect 3.9.3 class-tcb-post.php:207-208, deleted on disable :221-222.
+		'tve_landing_page'               => 'thrive-architect', // Thrive Architect 3.9.3 inc/functions.php:2949 (template name), deleted on revert :3750.
+		'panels_data'                    => 'siteorigin', // SiteOrigin Page Builder 2.39.0 inc/admin.php:505-512, deleted when emptied.
+		'_themify_builder_settings_json' => 'themify-builder', // Themify Builder 7.8.7 class-builder-data-manager.php:28, deleted when empty :1163.
+		'_themify_builder_settings'      => 'themify-builder', // The legacy key, same file :31, still read as a fallback.
+		'dslc_code'                      => 'live-composer', // Live Composer 2.1.24 includes/ajax.php:368, :405.
+		'_seedprod_page'                 => 'seedprod', // SeedProd 6.20.13 app/lpage.php:756 ('1'), deleted edit-with-seedprod-functions.php:947.
+		'_seedprod_edited_with_seedprod' => 'seedprod', // SeedProd 6.20.13 app/lpage.php:753 ('1'), deleted edit-with-seedprod-functions.php:946.
+		'_zionbuilder_page_status'       => 'zion-builder', // Zion Builder 3.6.17 includes/Post/BasePostType.php:104-109 ('enabled' or deleted).
+		'droip_editor_mode'              => 'droip', // Droip 2.4.0 includes/Ajax/Page.php:99 ('droip'), deleted :287.
+		'mfn-page-items'                 => 'betheme', // BeTheme 27.5.9 functions/builder/class-mfn-builder-admin.php:3198, deleted :3204.
+		'_np_html'                       => 'nicepage', // Nicepage 5.15.1 includes/class-np-data-provider.php:343, deleted :1213.
 	);
 }
 
@@ -261,10 +370,13 @@ function aafm_page_builder_default_markers(): array {
  * @return string
  */
 function aafm_page_builder_label( string $slug ): string {
-	if ( 'wpbakery' === $slug ) {
-		return 'WPBakery';
-	}
-	return ucwords( str_replace( '-', ' ', $slug ) );
+	$labels = array(
+		'wpbakery'   => 'WPBakery',
+		'siteorigin' => 'SiteOrigin',
+		'seedprod'   => 'SeedProd',
+		'betheme'    => 'BeTheme',
+	);
+	return $labels[ $slug ] ?? ucwords( str_replace( '-', ' ', $slug ) );
 }
 
 /**
@@ -283,13 +395,13 @@ function aafm_page_builder_names(): string {
 }
 
 /**
- * Every builder short name the shipped guard covers: the marker builders, then Bricks and WPBakery,
- * which are detected without a flat marker.
+ * Every builder short name the shipped guard covers: the marker builders, then Bricks and Colibri,
+ * which are detected from a stored value, then the builders detected from post_content.
  *
  * @return string[]
  */
 function aafm_page_builder_slugs(): array {
-	return array_merge( array_map( 'strval', array_unique( array_values( aafm_page_builder_default_markers() ) ) ), array( 'bricks', 'wpbakery' ) );
+	return array_merge( array_map( 'strval', array_unique( array_values( aafm_page_builder_default_markers() ) ) ), array( 'bricks', 'colibri' ), array_keys( aafm_page_builder_content_patterns() ) );
 }
 
 /**

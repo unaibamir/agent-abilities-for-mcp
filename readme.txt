@@ -113,7 +113,7 @@ WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those 
 
 = Page builders: Avada and WPBakery editable, the rest refused =
 
-A page builder owns its page's layout, so an edit to the post text can report success and change nothing. For Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Bricks and WPBakery the plugin's general content tools refuse the write, though an excerpt-only edit goes through unless the plugin can't tell which builder owns the post. Avada and WPBakery pages get their own editing tools, which refuse any save that changes anything else; Restore revision also works there.
+A page builder owns its page's layout, so an edit to the post text can report success and change nothing. For Elementor, Divi, Enfold, WPBakery and the other builders listed in the FAQ, the plugin's general content tools refuse the write, though an excerpt-only edit goes through unless the plugin can't tell which builder owns the post. Avada and WPBakery pages get their own editing tools, which refuse any save that changes anything else; Restore revision also works there.
 
 = Is this the right WordPress MCP plugin for you? =
 
@@ -251,7 +251,7 @@ For layout, the AI can list block types and read one block's attributes, plus fi
 
 A page builder owns its page's layout, so an edit to the post text could report success and change nothing. Before any write, update-post, update-page, replace-in-post and the other general content tools check whether a page builder owns the post, and if one does they refuse with an error that names the builder.
 
-Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Bricks and WPBakery are covered. The one write they let through is an edit that only sets the excerpt, which leaves the stored content as it was, and even that is refused when the plugin can't tell which builder owns the post. Pages built with the other eight builders are edited in the builder itself.
+Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Enfold, Thrive Architect, SiteOrigin, Themify Builder, Live Composer, SeedProd, Zion Builder, Droip, BeTheme, Nicepage, Bricks, Colibri, WPBakery, Pagelayer and Bold Page Builder are covered. The one write they let through is an edit that only sets the excerpt, which leaves the stored content as it was, and even that is refused when the plugin can't tell which builder owns the post. Apart from Avada and WPBakery pages, which have the tools described next, these pages are edited in the builder itself. A page keeps its builder's data after you stop using that builder, so the plugin goes on refusing it, and the Avada and WPBakery tools refuse it too while a second builder's data is on the page. For most of these builders a developer can lift that with the `aafm_page_builder_markers` filter.
 
 Avada and WPBakery Page Builder pages have editing tools of their own: they read a page as an outline of elements, change an element's settings or text, add, move and remove elements, and place a saved template or Library item. Each write is refused, with nothing saved, if saving the page as your user would change anything else on it.
 

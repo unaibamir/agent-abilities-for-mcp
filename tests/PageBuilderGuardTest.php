@@ -411,6 +411,223 @@ final class PageBuilderGuardTest extends TestCase {
 		$this->assertSame( 'brizy', aafm_post_has_foreign_builder_ownership( $brizy, true ) );
 	}
 
+	/**
+	 * Each marker added in 1.13.2, with the value its vendor writes while the builder owns the page
+	 * (sources beside each key in aafm_page_builder_default_markers()).
+	 *
+	 * @return array<string,array{0:string,1:mixed,2:string}>
+	 */
+	public static function new_markers(): array {
+		return array(
+			'enfold'                => array( '_aviaLayoutBuilder_active', 'active', 'enfold' ),
+			'thrive architect'      => array( 'tcb_editor_enabled', '1', 'thrive-architect' ),
+			'thrive landing page'   => array( 'tve_landing_page', 'blank_v2', 'thrive-architect' ),
+			'siteorigin'            => array(
+				'panels_data',
+				array(
+					'widgets' => array( array( 'text' => 'Hi' ) ),
+					'grids'   => array( array( 'cells' => 1 ) ),
+				),
+				'siteorigin',
+			),
+			'themify json'          => array( '_themify_builder_settings_json', '[{"element_id":"a1","cols":[]}]', 'themify-builder' ),
+			'themify legacy'        => array( '_themify_builder_settings', array( array( 'row_order' => 0 ) ), 'themify-builder' ),
+			'live composer'         => array( 'dslc_code', '[dslc_modules_section][/dslc_modules_section]', 'live-composer' ),
+			'seedprod landing page' => array( '_seedprod_page', '1', 'seedprod' ),
+			'seedprod theme page'   => array( '_seedprod_edited_with_seedprod', '1', 'seedprod' ),
+			'zion builder'          => array( '_zionbuilder_page_status', 'enabled', 'zion-builder' ),
+			'droip'                 => array( 'droip_editor_mode', 'droip', 'droip' ),
+			'betheme'               => array( 'mfn-page-items', 'YToxOntpOjA7YToxOntzOjQ6InR5cGUiO3M6Nzoic2VjdGlvbiI7fX0=', 'betheme' ),
+			'nicepage'              => array( '_np_html', '<section class="u-section-1"></section>', 'nicepage' ),
+		);
+	}
+
+	/**
+	 * A page carrying the marker is owned in both read modes, and the key is closed to the meta tools.
+	 *
+	 * @dataProvider new_markers
+	 *
+	 * @param string $key     Marker meta key.
+	 * @param mixed  $value   The value the vendor writes.
+	 * @param string $builder Expected owner.
+	 */
+	public function test_each_marker_added_in_1_13_2_is_detected_and_hard_blocked( string $key, $value, string $builder ): void {
+		$id = self::factory()->post->create();
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ), 'precondition: a plain post has no owner' );
+		update_post_meta( $id, $key, $value );
+
+		$this->assertSame( $builder, aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertSame( $builder, aafm_post_has_foreign_builder_ownership( $id, true ) );
+		$this->assertTrue( aafm_hard_blocked_meta_key( $key ), "$key is closed to the meta tools." );
+	}
+
+	public function test_an_enfold_page_switched_back_to_the_default_editor_is_not_owned(): void {
+		// Enfold's set_alb_builder_status() writes 'active' or '' and never deletes the key.
+		$id = self::factory()->post->create();
+		update_post_meta( $id, '_aviaLayoutBuilder_active', '' );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id, true ) );
+	}
+
+	public function test_colibri_owns_a_page_only_while_its_json_entry_is_set(): void {
+		$owned = self::factory()->post->create();
+		update_post_meta( $owned, 'extend_builder', array( 'json' => 4711 ) );
+		$this->assertSame( 'colibri', aafm_post_has_foreign_builder_ownership( $owned ) );
+		$this->assertSame( 'colibri', aafm_post_has_foreign_builder_ownership( $owned, true ) );
+
+		// Colibri's unset_meta_value() leaves the array behind without the entry; -1 is its "none".
+		foreach ( array( array( 'partial' => 3 ), array( 'json' => -1 ), array( 'json' => '-1' ), array(), 'not-an-array' ) as $off ) {
+			$id = self::factory()->post->create();
+			update_post_meta( $id, 'extend_builder', $off );
+			$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ), wp_json_encode( $off ) );
+			$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id, true ), wp_json_encode( $off ) );
+		}
+	}
+
+	/**
+	 * Both views of the Colibri value are already unserialized. A string someone typed into a custom
+	 * field, which core stores serialized twice, must never be unserialized a second time.
+	 */
+	public function test_a_serialized_string_under_the_colibri_key_is_not_decoded_again(): void {
+		$id = self::factory()->post->create();
+		update_post_meta( $id, 'extend_builder', 'a:1:{s:4:"json";i:4711;}' );
+		$this->assertSame( 'a:1:{s:4:"json";i:4711;}', get_post_meta( $id, 'extend_builder', true ), 'Fixture: core hands back the string, not an array.' );
+
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id, true ) );
+	}
+
+	public function test_a_colibri_value_supplied_only_by_a_read_filter_refuses(): void {
+		$id     = self::factory()->post->create();
+		$supply = static function ( $value, $object_id, $meta_key ) use ( $id ) {
+			return ( $id === (int) $object_id && 'extend_builder' === $meta_key ) ? array( array( 'json' => 9 ) ) : $value;
+		};
+		add_filter( 'get_post_metadata', $supply, 10, 3 );
+		try {
+			$answer = aafm_post_has_foreign_builder_ownership( $id );
+		} finally {
+			remove_filter( 'get_post_metadata', $supply, 10 );
+		}
+
+		$this->assertSame( 'colibri', $answer );
+	}
+
+	public function test_the_colibri_key_is_read_in_the_same_query_and_is_hard_blocked(): void {
+		$id = self::factory()->post->create();
+		update_post_meta( $id, 'extend_builder', array( 'json' => 4711 ) );
+
+		list( $answer, $count ) = $this->guard_counting_raw_reads( $id );
+
+		$this->assertSame( 'colibri', $answer );
+		$this->assertSame( 1, $count, 'The Colibri key rides in the one marker query.' );
+		$this->assertTrue( aafm_hard_blocked_meta_key( 'extend_builder' ) );
+	}
+
+	public function test_a_colibri_row_stored_under_another_spelling_refuses_as_unknown(): void {
+		$id = self::factory()->post->create();
+		add_metadata( 'post', $id, 'EXTEND_BUILDER', array( 'json' => 4711 ) );
+		$this->assertSame( '', get_post_meta( $id, 'extend_builder', true ), 'precondition: core sees no row under the listed spelling' );
+
+		$this->assertSame( 'unknown', aafm_post_has_foreign_builder_ownership( $id ) );
+	}
+
+	/**
+	 * Pages whose builder is found in post_content: the root block or shortcode each vendor writes.
+	 *
+	 * @return array<string,array{0:string,1:string}>
+	 */
+	public static function content_built_pages(): array {
+		return array(
+			'pagelayer block'       => array( 'pagelayer', '<!-- wp:pagelayer/pl_row {"stretch":"auto"} --><!-- wp:pagelayer/pl_col --><!-- /wp:pagelayer/pl_col --><!-- /wp:pagelayer/pl_row -->' ),
+			'pagelayer older block' => array( 'pagelayer', '<!-- sp:pagelayer/pl_row --><!-- /sp:pagelayer/pl_row -->' ),
+			'pagelayer shortcode'   => array( 'pagelayer', '[pl_row][pl_col]Hi[/pl_col][/pl_row]' ),
+			'bold section'          => array( 'bold-page-builder', '[bt_bb_section layout="boxed_1200"][bt_bb_row][bt_bb_column]Hi[/bt_bb_column][/bt_bb_row][/bt_bb_section]' ),
+			'bold older section'    => array( 'bold-page-builder', '[bt_section][bt_row]Hi[/bt_row][/bt_section]' ),
+		);
+	}
+
+	/**
+	 * The guard names the builder, and neither WPBakery consumer of the WPBakery pattern takes the page.
+	 *
+	 * @dataProvider content_built_pages
+	 *
+	 * @param string $builder Expected owner.
+	 * @param string $content Stored post_content.
+	 */
+	public function test_a_pagelayer_or_bold_page_is_guarded_and_is_never_read_as_wpbakery( string $builder, string $content ): void {
+		add_filter( 'aafm_integration_active_wpbakery', '__return_true' );
+		$id   = $this->post_with( $content );
+		$post = get_post( $id );
+
+		$answer = aafm_post_has_foreign_builder_ownership( $id );
+
+		$this->assertSame( $builder, $answer );
+		$this->assertSame( $builder, aafm_post_has_foreign_builder_ownership( $id, true ) );
+		$this->assertSame( 0, preg_match( aafm_page_builder_content_pattern(), $content ), 'The WPBakery pattern itself does not match.' );
+		$this->assertFalse( aafm_builder_ownership_allows( 'wpbakery', $answer, $post ), 'The WPBakery element tools refuse the page.' );
+		$this->assertNull( aafm_restore_builder( $answer, $post, $post ), 'Restore revision does not take it for a WPBakery page.' );
+	}
+
+	public function test_content_that_only_mentions_an_inner_tag_is_not_owned(): void {
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $this->post_with( '[bt_bb_row]Hi[/bt_bb_row]' ) ) );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $this->post_with( '<!-- wp:pagelayer/pl_heading --><!-- /wp:pagelayer/pl_heading -->' ) ) );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $this->post_with( '[pl_row_inner]Hi[/pl_row_inner]' ) ) );
+	}
+
+	public function test_two_builders_in_the_content_refuse_as_unknown(): void {
+		$id = $this->post_with( '[vc_row]Hi[/vc_row][bt_bb_section]Hi[/bt_bb_section]' );
+		$this->assertSame( 'unknown', aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertSame( 'wpbakery', aafm_post_has_foreign_builder_ownership( $id, true ), 'A pure read keeps the first one found.' );
+	}
+
+	public function test_a_new_marker_plus_a_content_builder_refuses_as_unknown(): void {
+		$id = $this->post_with( '[bt_bb_section]Hi[/bt_bb_section]' );
+		update_post_meta( $id, '_aviaLayoutBuilder_active', 'active' );
+		$this->assertSame( 'unknown', aafm_post_has_foreign_builder_ownership( $id ) );
+	}
+
+	/**
+	 * BeTheme prints its own sections and then the post content, so one page can hold Muffin data
+	 * and WPBakery rows; a page rebuilt in WPBakery can also keep the data of the builder it left.
+	 * Two owners answer unknown, and then the WPBakery tools refuse the page as well.
+	 */
+	public function test_a_wpbakery_page_that_also_carries_a_new_marker_is_refused_by_the_wpbakery_tools_too(): void {
+		$id = $this->post_with( '[vc_row][vc_column][vc_column_text]Hi[/vc_column_text][/vc_column][/vc_row]' );
+		$this->assertSame( 'wpbakery', aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertTrue( aafm_builder_ownership_allows( 'wpbakery', 'wpbakery', get_post( $id ) ) );
+
+		update_post_meta( $id, 'mfn-page-items', 'YTowOnt9' );
+		$answer = aafm_post_has_foreign_builder_ownership( $id );
+		$this->assertSame( 'unknown', $answer );
+		$this->assertFalse( aafm_builder_ownership_allows( 'wpbakery', $answer, get_post( $id ) ) );
+	}
+
+	public function test_owned_error_spells_the_new_builders_the_way_their_vendors_do(): void {
+		$labels = array(
+			'enfold'            => 'Enfold',
+			'thrive-architect'  => 'Thrive Architect',
+			'siteorigin'        => 'SiteOrigin',
+			'themify-builder'   => 'Themify Builder',
+			'live-composer'     => 'Live Composer',
+			'seedprod'          => 'SeedProd',
+			'zion-builder'      => 'Zion Builder',
+			'droip'             => 'Droip',
+			'betheme'           => 'BeTheme',
+			'nicepage'          => 'Nicepage',
+			'colibri'           => 'Colibri',
+			'pagelayer'         => 'Pagelayer',
+			'bold-page-builder' => 'Bold Page Builder',
+		);
+		foreach ( $labels as $slug => $label ) {
+			$this->assertSame( $label, aafm_page_builder_label( $slug ) );
+			$this->assertContains( $slug, aafm_page_builder_slugs() );
+		}
+		$this->assertSame(
+			'This content belongs to SiteOrigin. Writing to it through this ability could have no visible effect or damage SiteOrigin\'s layout, because the builder controls how this content is stored and shown. Edit it in SiteOrigin directly.',
+			aafm_page_builder_owned_error( 'siteorigin' )->get_error_message()
+		);
+	}
+
 	public function test_owned_error_names_wpbakery_and_makes_no_claim_about_where_it_stores_data(): void {
 		$this->assertSame(
 			'This content belongs to WPBakery. Writing to it through this ability could have no visible effect or damage WPBakery\'s layout, because the builder controls how this content is stored and shown. Edit it in WPBakery directly.',
@@ -477,6 +694,43 @@ final class PageBuilderGuardTest extends TestCase {
 				),
 			),
 			'wpbakery'        => array( 'wpbakery', '[vc_row][vc_column][vc_column_text]WPBakery[/vc_column_text][/vc_column][/vc_row]', array() ),
+			// Added in 1.13.2. Each page is marked the way the vendor source read for the marker map marks it.
+			'enfold'          => array(
+				'enfold',
+				'<p>Enfold fallback</p>',
+				array(
+					'_aviaLayoutBuilder_active'   => 'active',
+					'_aviaLayoutBuilderCleanData' => '[av_textblock]Enfold[/av_textblock]',
+				),
+			),
+			'thrive'          => array(
+				'thrive-architect',
+				'<p>Thrive fallback</p>',
+				array(
+					'tcb_editor_enabled' => '1',
+					'tve_updated_post'   => '<div class="thrv_wrapper">Thrive</div>',
+				),
+			),
+			'siteorigin'      => array(
+				'siteorigin',
+				'<p>SiteOrigin fallback</p>',
+				array(
+					'panels_data' => array(
+						'widgets' => array( array( 'text' => 'SiteOrigin' ) ),
+						'grids'   => array( array( 'cells' => 1 ) ),
+					),
+				),
+			),
+			'themify'         => array( 'themify-builder', '<p>Themify text</p>', array( '_themify_builder_settings_json' => '[{"element_id":"a1","cols":[]}]' ) ),
+			'live-composer'   => array( 'live-composer', '<p>Live Composer fallback</p>', array( 'dslc_code' => '[dslc_modules_section][/dslc_modules_section]' ) ),
+			'seedprod'        => array( 'seedprod', '<div class="sp-el-section">SeedProd</div>', array( '_seedprod_page' => '1' ) ),
+			'zion-builder'    => array( 'zion-builder', '<p>Zion fallback</p>', array( '_zionbuilder_page_status' => 'enabled' ) ),
+			'droip'           => array( 'droip', '<p>Droip fallback</p>', array( 'droip_editor_mode' => 'droip' ) ),
+			'betheme'         => array( 'betheme', '<p>BeTheme text</p>', array( 'mfn-page-items' => 'YToxOntpOjA7YToxOntzOjQ6InR5cGUiO3M6Nzoic2VjdGlvbiI7fX0=' ) ),
+			'nicepage'        => array( 'nicepage', '<p>Nicepage fallback</p>', array( '_np_html' => '<section class="u-section-1"></section>' ) ),
+			'colibri'         => array( 'colibri', '<div class="colibri-page">Colibri</div>', array( 'extend_builder' => array( 'json' => 4711 ) ) ),
+			'pagelayer'       => array( 'pagelayer', '<!-- wp:pagelayer/pl_row --><!-- wp:pagelayer/pl_col --><!-- /wp:pagelayer/pl_col --><!-- /wp:pagelayer/pl_row -->', array() ),
+			'bold'            => array( 'bold-page-builder', '[bt_bb_section][bt_bb_row][bt_bb_column]Bold[/bt_bb_column][/bt_bb_row][/bt_bb_section]', array() ),
 		);
 	}
 
@@ -534,7 +788,7 @@ final class PageBuilderGuardTest extends TestCase {
 
 	public function test_the_new_builders_are_named_in_descriptions(): void {
 		$names = aafm_page_builder_names();
-		foreach ( array( 'WPBakery', 'Bricks', 'Oxygen', 'Breakdance', 'Brizy' ) as $label ) {
+		foreach ( array( 'WPBakery', 'Bricks', 'Oxygen', 'Breakdance', 'Brizy', 'Enfold', 'Thrive Architect', 'SiteOrigin', 'Themify Builder', 'Live Composer', 'SeedProd', 'Zion Builder', 'Droip', 'BeTheme', 'Nicepage', 'Colibri', 'Pagelayer', 'Bold Page Builder' ) as $label ) {
 			$this->assertStringContainsString( $label, $names );
 		}
 	}

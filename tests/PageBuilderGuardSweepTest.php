@@ -271,7 +271,7 @@ final class PageBuilderGuardSweepTest extends TestCase {
 				// allowlist-gated meta write - already covered by its own hard-block chokepoint,
 				// aafm_hard_blocked_meta_key() - does not become a false positive here.
 				$writes_a_builder_marker_key = false;
-				foreach ( array_keys( aafm_page_builder_markers() ) as $marker_key ) {
+				foreach ( array_merge( array_keys( aafm_page_builder_markers() ), aafm_page_builder_bricks_keys(), aafm_page_builder_colibri_keys(), aafm_page_builder_layout_keys() ) as $marker_key ) {
 					if (
 						( false !== strpos( $body, 'update_post_meta(' ) || false !== strpos( $body, 'add_post_meta(' ) )
 						&& false !== strpos( $body, "'" . $marker_key . "'" )

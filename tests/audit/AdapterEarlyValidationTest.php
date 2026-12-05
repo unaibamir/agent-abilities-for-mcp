@@ -278,6 +278,82 @@ final class AdapterEarlyValidationTest extends TestCase {
 		$this->assertStringContainsString( 'rejected by WP_Ability::sanitize_input(): ability_invalid_input', (string) $rows[1]['detail'] );
 	}
 
+	/**
+	 * The WooCommerce shape (its product-create and product-update carry a root oneOf): the wrapper's
+	 * flattened copy accepts input the foreign ability refuses. The foreign plugin permits the caller,
+	 * so the agent gets that plugin's own input error and an 'error' row, as before WordPress 7.2,
+	 * and not "Permission denied" with a 'denied' row.
+	 */
+	public function test_input_only_the_foreign_ability_refuses_is_answered_with_its_input_error(): void {
+		if ( ! method_exists( 'WP_Ability', 'prepare_input' ) ) {
+			$this->markTestSkipped( 'The bridge prepares input on the foreign ability from WordPress 7.2.' );
+		}
+		$this->in_action( 'wp_abilities_api_categories_init', 'aafm_register_categories' );
+		$this->in_action(
+			'wp_abilities_api_categories_init',
+			static function (): void {
+				wp_register_ability_category(
+					'union-fixture',
+					array(
+						'label'       => 'Union fixture',
+						'description' => 'Throwaway fixture.',
+					)
+				);
+			}
+		);
+		$this->in_action(
+			'wp_abilities_api_init',
+			static function (): void {
+				wp_register_ability(
+					'unionfix/label-things',
+					array(
+						'label'               => 'Label things',
+						'description'         => 'Fixture.',
+						'category'            => 'union-fixture',
+						'input_schema'        => array(
+							'type'  => 'object',
+							'anyOf' => array(
+								array(
+									'type'       => 'object',
+									'properties' => array(
+										'count' => array(
+											'type'    => 'string',
+											'pattern' => '^[a-z]+$',
+										),
+									),
+								),
+								array(
+									'type'       => 'object',
+									'properties' => array( 'count' => array( 'type' => 'integer' ) ),
+								),
+							),
+						),
+						'execute_callback'    => static fn() => array(),
+						'permission_callback' => '__return_true',
+						'meta'                => array( 'annotations' => array( 'readonly' => true ) ),
+					)
+				);
+			}
+		);
+		update_option( 'aafm_enabled_bridged_abilities', array( 'unionfix/label-things' ) );
+		$this->in_action( 'wp_abilities_api_init', 'aafm_register_enabled_bridged_abilities' );
+		$wrapper = aafm_bridge_tool_name( 'unionfix/label-things' );
+		$this->acting_as( 'administrator' );
+		$handler = $this->handler( array( $wrapper ) );
+
+		$result = $this->call( $handler, str_replace( '/', '-', $wrapper ), array( 'count' => 'ABC' ) );
+		wp_unregister_ability( $wrapper );
+		wp_unregister_ability( 'unionfix/label-things' );
+		wp_unregister_ability_category( 'union-fixture' );
+		delete_option( 'aafm_enabled_bridged_abilities' );
+
+		$this->assertTrue( $result->getIsError() );
+		$this->assertStringContainsString( 'invalid input', $result->getContent()[0]->getText() );
+		$rows = $this->rows( $wrapper );
+		$this->assertCount( 1, $rows, 'The refused call has exactly one row.' );
+		$this->assertSame( 'error', $rows[0]['status'] );
+	}
+
 	public function test_a_missing_argument_is_a_denied_row_with_our_message(): void {
 		$this->register_enabled( array( 'aafm/delete-post' ) );
 		$this->acting_as( 'administrator' );

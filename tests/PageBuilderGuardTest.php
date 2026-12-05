@@ -363,6 +363,15 @@ final class PageBuilderGuardTest extends TestCase {
 		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ) );
 	}
 
+	public function test_a_serialized_string_under_a_bricks_area_key_is_not_decoded_again(): void {
+		$id = self::factory()->post->create();
+		update_post_meta( $id, '_bricks_page_content_2', 'a:1:{i:0;a:1:{s:2:"id";s:6:"abcdef";}}' );
+		$this->assertSame( 'a:1:{i:0;a:1:{s:2:"id";s:6:"abcdef";}}', get_post_meta( $id, '_bricks_page_content_2', true ), 'Fixture: core hands back the string, not an array.' );
+
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id ) );
+		$this->assertFalse( aafm_post_has_foreign_builder_ownership( $id, true ) );
+	}
+
 	public function test_each_oxygen_key_is_detected(): void {
 		foreach ( array( '_ct_builder_json', '_ct_builder_shortcodes', 'ct_builder_json', 'ct_builder_shortcodes', '_oxygen_data' ) as $key ) {
 			$id = self::factory()->post->create();

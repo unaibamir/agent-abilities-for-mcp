@@ -233,7 +233,8 @@ function aafm_page_builder_bricks_owned( array $modes, array $areas ): bool {
 		return false;
 	}
 	foreach ( $areas as $area ) {
-		$area = maybe_unserialize( $area );
+		// Both views arrive unserialized (aafm_meta_rows(), get_metadata()). A string is never
+		// decoded a second time: that would build objects out of a stored custom field.
 		if ( is_array( $area ) && array() !== $area ) {
 			return true;
 		}

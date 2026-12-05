@@ -530,7 +530,8 @@ function aafm_oauth_filter_exposed_cors_headers( array $headers ): array {
  * Access-Control-Allow-Headers gates which request headers a browser may include on
  * a CORS request. The adapter REQUIRES Mcp-Session-Id on every call after initialize
  * (and honors MCP-Protocol-Version), so without these the preflight rejects them and
- * post-init calls fail session validation. Additive and deduped, matching the
+ * post-init calls fail session validation. MCP 2026-07-28 requires Mcp-Method on every request
+ * and Mcp-Name on a tools/call, so both are allowed too. Additive and deduped, matching the
  * exposed-headers filter.
  *
  * @param array<int, string> $headers Header names WordPress already allows.
@@ -542,7 +543,7 @@ function aafm_oauth_filter_allowed_cors_headers( array $headers ): array {
 		return $headers;
 	}
 
-	foreach ( array( 'Mcp-Session-Id', 'MCP-Protocol-Version' ) as $header ) {
+	foreach ( array( 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name' ) as $header ) {
 		$headers[] = $header;
 	}
 

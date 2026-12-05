@@ -25,7 +25,7 @@ Once connected, you can ask things like:
 * "Which WooCommerce orders are still on hold?"
 * "Write a post about the spring sale and save it as a draft."
 
-There are 229 abilities (the tools an AI client can call), 97 for WordPress itself and 132 for plugins such as WooCommerce, ACF and Yoast SEO. Every one starts switched off.
+There are 229 abilities (the tools an AI client can call), 97 for WordPress itself and 132 for plugins such as WooCommerce, ACF and Yoast SEO. All start switched off, except the read tools first-run setup turns on.
 
 = What is a WordPress MCP server? =
 
@@ -61,7 +61,7 @@ The Needs review card on the Dashboard lists those drafts with Preview, Open in 
 
 = Give an AI agent read-only access to WordPress =
 
-Turn on read-only mode in Settings and this plugin unloads every write tool, including write tools bridged from other plugins, so the AI can search and read but can't change anything through it. Your selections come back when you switch it off. To limit a single connection instead, pick the Read only preset when you approve it.
+Turn on read-only mode in Settings and this plugin unloads every write tool, including write tools bridged from other plugins, so the AI can search and read but can't change anything through it. To limit a single connection instead, pick the Read only preset when you approve it.
 
 = Update ACF fields and edit one block =
 
@@ -71,15 +71,15 @@ With ACF active, the AI can read a post's fields and write new values, each sani
 
 These controls cover this plugin's own tools, plus any other plugin's tool you switch on from the Plugins' own tools tab. Each call is checked against the capabilities of the WordPress user the AI connects as, over OAuth or an Application Password.
 
-**Pause all access** on the Connection tab is the emergency stop, the one switch that pauses all agents at once. It refuses every MCP request through your site, OAuth apps and Application Passwords alike. An Application Password can still use the rest of the REST API, so revoke it too for a full cut-off. To pause an AI agent without disconnecting it, use Pause and Resume next to Revoke on an OAuth connection. An OAuth connection can also get an end date, for access that expires, and a lower rate limit of its own; an Application Password has neither.
+**Pause all access** on the Connection tab is the emergency stop, the one switch that pauses all agents at once. It refuses every MCP request through your site, OAuth apps and Application Passwords alike. An Application Password can still use the rest of the REST API, so revoke it too for a full cut-off. To pause an AI agent without disconnecting it, use Pause and Resume next to Revoke on an OAuth connection.
 
 When you approve an app, or run Quick Connect, you pick an access preset (Read only, Content editor, Shop manager or Custom) that only ever narrows what is already switched on. Per-role and per-connection allowlists narrow it further, since a tool has to be in the global list, the role's list and the connection's list before the AI can call it. The **rate limit**, the **IP allowlist**, Force draft on create and a maximum title length sit on the Settings tab and do nothing until you set them.
 
-Ten WooCommerce tools that move money or grant authority (refunds, creating and changing orders, customer updates, payment gateways, coupons and tax rates) stay locked until you unlock them in Settings, even if you've ticked them. Deletes work differently: the tools named Trash post and Trash page move content to the Trash, but most Delete tools, such as Delete post, Delete page and Delete media, remove it permanently.
+Ten WooCommerce tools that move money or grant authority (refunds, creating and changing orders, customer updates, payment gateways, coupons and tax rates) stay locked until you unlock them in Settings, even if you've ticked them. Deletes work differently: the tools named Trash post and Trash page move content to the Trash, but most Delete tools, such as Delete post, Delete page and Delete media, remove it permanently. The backup gate in Settings, which starts off, refuses the tools you tick unless UpdraftPlus has a checked backup from the last 24 hours, so a backup exists before those changes.
 
 = What these controls do not cover =
 
-The MCP Adapter has a built-in default server that other plugins can publish their own tools to. Tools on that server sit outside this plugin's controls, so its read-only mode, allowlists, IP allowlist, rate limit and audit log do not apply to them. Pause all access is the exception, since it refuses requests to that server too. A Settings choice, Allow the MCP Adapter's default server, takes Automatic (the default, which runs it only when another plugin publishes tools there), Always on or Always off. This plugin's own tools are never on that server.
+The MCP Adapter has a built-in default server that other plugins can publish their own tools to. Tools on that server sit outside this plugin's controls, so its read-only mode, allowlists, IP allowlist, rate limit and audit log do not apply to them. Pause all access is the exception, since it refuses requests to that server too. This plugin's own tools are never on that server.
 
 = Audit log: see what the AI did on your site =
 
@@ -97,7 +97,7 @@ Two read tools, List playbooks and Get playbook, stay off until you enable them 
 
 When one of these plugins is active, its abilities appear on the Integrations tab. WooCommerce has the most, 52, covering products, variations, orders, customers, coupons, shipping, tax, payment gateways and reports, and because they reach names, emails and addresses an admin notice flags them. ACF adds 7 for field groups and the field values on posts, terms and users, and Rank Math (5), Yoast SEO (3), All in One SEO (3) and Slim SEO (2) let the AI read and edit a post's SEO data.
 
-The Events Calendar has 13 abilities, Event Tickets 3, Avada 18 and WPBakery Page Builder 12, both for editing pages and builder settings. GeoDirectory's 4 business listing tools stay off until you enable that integration, even with GeoDirectory active.
+The Events Calendar has 13 abilities, Event Tickets 3, Avada 18 and WPBakery Page Builder 12, both for editing pages and builder settings. GeoDirectory's 4 business listing tools stay off until you enable that integration, even with GeoDirectory active. Page cache tools ask your cache plugin to clear a post, a URL or the whole cache, and 13 plugins are supported, LiteSpeed Cache among them. Other tools read redirects, report UpdraftPlus backups and read Site Health results.
 
 Minimum versions: WooCommerce 9.1, All in One SEO 4.9.8, The Events Calendar 6.17.3.1 and Event Tickets 5.29.3.1. Below these, their tools stay hidden and the Integrations tab says why.
 
@@ -109,7 +109,7 @@ A plugin that doesn't declare its reads as read-only has them treated as writes,
 
 = Built on the Abilities API and the MCP Adapter =
 
-WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install, and if you also run the standalone Adapter plugin, this plugin uses whichever copy loads first.
+WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install.
 
 = Page builders: Avada and WPBakery editable, the rest refused =
 
@@ -168,7 +168,7 @@ You don't need to turn on Developer Mode first, and the steps are under Connect 
 
 = Is it safe to connect ChatGPT or Claude to my WordPress site? =
 
-It can be, as long as you keep the access small: the AI works as one WordPress user you choose, this plugin's tools start off, and each call to them is checked against that user's capabilities and logged. I'd start with read-only mode or Force draft on create and widen from there once you've seen what it does.
+It can be, as long as you keep the access small: the AI works as one WordPress user you choose, this plugin's tools start off (apart from the read tools first-run setup turns on), and each call to them is checked against that user's capabilities and logged. I'd start with read-only mode or Force draft on create and widen from there once you've seen what it does.
 
 What ChatGPT or Claude does with the content it reads is up to that vendor, and text on your own site (a comment, say) can try to steer an AI, a risk called prompt injection that the [post on indirect prompt injection](https://agentabilitieswp.com/blog/indirect-prompt-injection-wordpress-ai-agents/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) covers.
 
@@ -303,7 +303,7 @@ If the notice still shows, another plugin ships its own copy of the adapter. The
 
 = How is this different from other WordPress MCP plugins? =
 
-Because this plugin's tools are all off until you switch them on, it's a poor fit if you want everything available from day one. In exchange the AI acts as a user you choose, each OAuth connection can be paused or given an end date, and the plugin builds on the Abilities API and the MCP Adapter instead of implementing the protocol itself.
+Because this plugin's tools start off, apart from the read tools first-run setup turns on, it's a poor fit if you want everything available from day one. In exchange the AI acts as a user you choose, each OAuth connection can be paused or given an end date, and the plugin builds on the Abilities API and the MCP Adapter instead of implementing the protocol itself.
 
 = Does it send my content to OpenAI, Anthropic or Google? =
 

@@ -105,6 +105,47 @@ final class Wp72KsesBuilderTest extends TestCase {
 	}
 
 	/**
+	 * The refusal is not limited to quote entities. Text written in the builder's editor nearly
+	 * always holds a self-closing line break or a non-breaking space, and the 7.2 kses rewrites both
+	 * (<br /> to <br>, &nbsp; to the character), so the same save would change the page.
+	 */
+	public function test_a_restricted_editor_is_refused_on_a_wpbakery_page_with_ordinary_editor_markup(): void {
+		$page = '[vc_row][vc_column][vc_column_text]<p>Line one<br />Line two&nbsp;here.</p>[/vc_column_text][/vc_column][/vc_row]';
+		$this->assertStringNotContainsString( '&quot;', $page, 'Fixture: no quote entity.' );
+		$this->assertNotSame( $page, wp_kses_post( $page ), 'Fixture: the new kses rewrites the page.' );
+		$id = $this->create_unfiltered_post(
+			array(
+				'post_type'    => 'page',
+				'post_content' => $page,
+			)
+		);
+
+		$this->act_as_restricted_editor();
+		$out = aafm_exec_wpbakery_replace_text(
+			array(
+				'post_id' => $id,
+				'search'  => 'Line one',
+				'replace' => 'First line',
+			)
+		);
+		$this->assertInstanceOf( WP_Error::class, $out );
+		$this->assertSame( 'aafm_wpbakery_save_would_change_page', $out->get_error_code() );
+		$this->assertSame( $page, get_post_field( 'post_content', $id, 'raw' ) );
+
+		$this->act_as_unfiltered_admin();
+		$this->assertIsArray(
+			aafm_exec_wpbakery_replace_text(
+				array(
+					'post_id' => $id,
+					'search'  => 'Line one',
+					'replace' => 'First line',
+				)
+			)
+		);
+		$this->assertSame( str_replace( 'Line one', 'First line', $page ), get_post_field( 'post_content', $id, 'raw' ) );
+	}
+
+	/**
 	 * An editor who may not post unfiltered HTML.
 	 */
 	private function act_as_restricted_editor(): void {

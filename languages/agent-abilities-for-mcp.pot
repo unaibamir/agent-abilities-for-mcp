@@ -2,40 +2,40 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-05T18:43:27+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T18:03:57+05:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: agent-abilities-for-mcp\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: agent-abilities-for-mcp.php
+#: agent-abilities-for-mcp.php:3
 msgid "Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: agent-abilities-for-mcp.php
+#: agent-abilities-for-mcp.php:4
 msgid "https://agentabilitieswp.com"
 msgstr ""
 
 #. Description of the plugin
-#: agent-abilities-for-mcp.php
+#: agent-abilities-for-mcp.php:5
 msgid "WordPress MCP server for Claude and ChatGPT with limited access, a pause switch, read-only mode, drafts you approve, playbooks and an audit log."
 msgstr ""
 
 #. Author of the plugin
-#: agent-abilities-for-mcp.php
+#: agent-abilities-for-mcp.php:9
 msgid "Unaib Amir"
 msgstr ""
 
 #. Author URI of the plugin
-#: agent-abilities-for-mcp.php
+#: agent-abilities-for-mcp.php:10
 msgid "https://unaib.com"
 msgstr ""
 
@@ -532,7 +532,6 @@ msgstr ""
 msgid "%1$s Parent: %2$s. Child: %3$s."
 msgstr ""
 
-#. translators: 1: the refusal, 2: the parent tag or "top level", 3: the child tag.
 #: includes/abilities/avada-elements.php:1310
 #: includes/abilities/wpbakery-elements.php:1615
 msgid "top level"
@@ -6055,7 +6054,7 @@ msgstr ""
 msgid "Role: %s"
 msgstr ""
 
-#. translators: %s: OAuth client id.
+#. translators: %s: role display name.
 #. translators: %s: OAuth client id or display name.
 #: includes/admin/allowlist.php:316
 #: includes/admin/page.php:337
@@ -7441,7 +7440,6 @@ msgstr ""
 msgid "MCP adapter active and compatible"
 msgstr ""
 
-#. translators: %s: adapter version number.
 #: includes/admin/connection.php:169
 #, php-format
 msgid "Adapter %s loaded."
@@ -10094,13 +10092,11 @@ msgstr ""
 msgid "Activity log cleared"
 msgstr ""
 
-#. translators: %s: ability name.
 #: includes/admin/page.php:1419
 #, php-format
 msgid "Enabled %s"
 msgstr ""
 
-#. translators: %s: ability name.
 #: includes/admin/page.php:1421
 #, php-format
 msgid "Disabled %s"
@@ -11363,25 +11359,21 @@ msgstr ""
 msgid "WordPress would not move this item to the Trash."
 msgstr ""
 
-#. translators: 1: post id, 2: the ability that wrote the post.
 #: includes/admin/review-inbox.php:157
 #, php-format
 msgid "Published post %1$d written by %2$s"
 msgstr ""
 
-#. translators: 1: post id, 2: the ability that wrote the post.
 #: includes/admin/review-inbox.php:159
 #, php-format
 msgid "Discarded post %1$d written by %2$s"
 msgstr ""
 
-#. translators: %d: post id.
 #: includes/admin/review-inbox.php:163
 #, php-format
 msgid "Publish refused for post %d"
 msgstr ""
 
-#. translators: %d: post id.
 #: includes/admin/review-inbox.php:165
 #, php-format
 msgid "Discard refused for post %d"
@@ -11489,13 +11481,11 @@ msgstr ""
 msgid "Add at least one address or range your proxy connects from. A range wider than /8 (IPv4) or /16 (IPv6) is not accepted."
 msgstr ""
 
-#. translators: %s: an IP address.
 #: includes/admin/settings.php:274
 #, php-format
 msgid "With this setting the plugin reads this request as %s, which your IP allowlist admits."
 msgstr ""
 
-#. translators: %s: an IP address.
 #: includes/admin/settings.php:276
 #, php-format
 msgid "With this setting the plugin reads this request as %s, which your IP allowlist does not admit. This setting may lock your agents out."
@@ -12974,25 +12964,21 @@ msgstr ""
 msgid "For user account #%d"
 msgstr ""
 
-#. translators: %d: how many tools other plugins added.
 #: includes/audit/notifications.php:494
 #, php-format
 msgid "New tools from other plugins: %d"
 msgstr ""
 
-#. translators: %d: how many calls were denied.
 #: includes/audit/notifications.php:496
 #, php-format
 msgid "Denied calls counted: %d"
 msgstr ""
 
-#. translators: %d: how many new tools were held back since the last email.
 #: includes/audit/notifications.php:501
 #, php-format
 msgid "More new tools since the last message: %d"
 msgstr ""
 
-#. translators: %d: how many similar alerts were held back.
 #: includes/audit/notifications.php:503
 #, php-format
 msgid "Held back since the last message: plus %d more"
@@ -13389,7 +13375,6 @@ msgstr ""
 msgid "The content was saved, but the page builder could not rebuild the page's generated CSS, so the page may look out of date until it is saved again in the builder."
 msgstr ""
 
-#. translators: %d: revision id.
 #: includes/builder-shortcodes.php:1068
 #, php-format
 msgid "The content was saved, but the page builder could not rebuild the page's generated CSS, so the page may look out of date until it is saved again in the builder. Revision %d restores the content as it was before."
@@ -13411,7 +13396,6 @@ msgstr ""
 msgid "Default server started automatically because another plugin asked for it"
 msgstr ""
 
-#. translators: %s: up to three ability names, comma separated.
 #: includes/default-server.php:327
 #, php-format
 msgid "Default server started automatically because other plugins publish tools there, for example %s"
@@ -13592,7 +13576,6 @@ msgstr ""
 msgid "none of the abilities you have switched on"
 msgstr ""
 
-#. translators: 1: abilities this preset reaches, 2: abilities switched on.
 #: includes/oauth/authorize.php:663
 #, php-format
 msgid "up to %1$d of the %2$d abilities you have switched on"
@@ -14615,13 +14598,11 @@ msgstr ""
 msgid "The undo was applied, but its history entry could not be saved. Check the item."
 msgstr ""
 
-#. translators: 1: comma-separated field names, 2: change id
 #: includes/undo/engine.php:1281
 #, php-format
 msgid "The undo did not fully apply: %1$s did not match, so the value may have been changed as it was restored, possibly by a plugin. Change %2$d records the current state and can be reverted."
 msgstr ""
 
-#. translators: 1: comma-separated field names, 2: change id
 #: includes/undo/engine.php:1283
 #, php-format
 msgid "The undo did not fully apply: %1$s did not match. Change %2$d records the current state and can be reverted."

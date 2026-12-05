@@ -98,7 +98,9 @@ jobs:
         with:
           php-version: '8.3'
           # Pinned: WP-CLI versions write different POT files. Keep in step with ensure-wp-cli
-          # and the X-Generator line of the committed POT.
+          # and the X-Generator line of the committed POT. No @sha256 suffix: the setup-php commit
+          # the composite action pins cannot verify one. This job's token is read-only and the
+          # checkout does not persist it; ensure-wp-cli hashes the phar before the job runs it.
           tools: wp-cli:3.0.1
           install-composer: 'false'
 

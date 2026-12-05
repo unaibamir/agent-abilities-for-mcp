@@ -2,7 +2,7 @@ name: Ensure WP-CLI
 description: >
   Run right after shivammathur/setup-php with `tools: wp-cli:<version>`. setup-php sometimes
   prints "Could not setup wp-cli" and carries on, so the job only fails later on
-  "wp: command not found", and it downloads the phar without a checksum. This hashes the
+  "wp: command not found", and without an @sha256 suffix it runs the phar unchecked. This hashes the
   installed phar against the pinned sha256 and, when `wp` is missing or is anything else,
   installs the pinned phar, checks its sha256 and that it runs, and puts it at /usr/local/bin/wp.
 runs:
@@ -17,20 +17,10 @@ runs:
         WP_CLI_SHA256="9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161"
 
         # setup-php stores the phar unchanged at /usr/local/bin/wp-cli and links `wp` to it, so the
-        # resolved path is the phar. If `wp` is a small wrapper script instead, hash the phar it names.
+        # resolved path is the file that runs. Anything else, a wrapper script included, fails the hash
+        # and the verified phar is installed over it.
         installed_phar() {
-          local path
-          path="$(readlink -f "$(command -v wp)")"
-          if [ "$(stat -c %s "$path")" -lt 4096 ] && ! grep -q '__HALT_COMPILER' "$path"; then
-            grep -oE '/[^[:space:]"'"'"']+' "$path" | while read -r candidate; do
-              if [ -f "$candidate" ] && grep -q '__HALT_COMPILER' "$candidate"; then
-                readlink -f "$candidate"
-                return
-              fi
-            done
-            return
-          fi
-          echo "$path"
+          readlink -f "$(command -v wp)"
         }
 
         if command -v wp >/dev/null 2>&1; then

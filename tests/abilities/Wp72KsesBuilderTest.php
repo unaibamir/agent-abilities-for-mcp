@@ -68,6 +68,20 @@ final class Wp72KsesBuilderTest extends TestCase {
 		$this->assertSame( str_replace( 'Hello there.', 'Howdy.', $page ), get_post_field( 'post_content', $id, 'raw' ) );
 	}
 
+	/**
+	 * The 7.2 kses decodes a numeric character reference that has no semicolon, which the gate's own
+	 * decoder does not match. The bracket rule has to hold on the text that is stored.
+	 */
+	public function test_a_restricted_editor_cannot_spell_a_bracket_with_an_unfinished_character_reference(): void {
+		$this->act_as_restricted_editor();
+		$this->assertStringContainsString( '[ note ]', wp_kses_post( 'See &#91 note &#93 below.' ), 'Fixture: the new kses turns the references into brackets.' );
+
+		$out = aafm_wpbakery_body_text( 'See &#91 note &#93 below.' );
+
+		$this->assertInstanceOf( WP_Error::class, $out );
+		$this->assertSame( 'aafm_wpbakery_brackets_need_unfiltered_html', $out->get_error_code() );
+	}
+
 	public function test_a_restricted_editor_cannot_save_an_avada_page_the_new_kses_would_break(): void {
 		$page = '[fusion_builder_container][fusion_builder_row][fusion_builder_column type="1_1"][fusion_title title="Say &quot;hi&quot;"][/fusion_title][fusion_text]Hello there.[/fusion_text][/fusion_builder_column][/fusion_builder_row][/fusion_builder_container]';
 		$this->assertStringContainsString( '[fusion_title title="Say "hi""]', wp_kses_post( $page ), 'Fixture: the new kses breaks the attribute.' );

@@ -358,22 +358,24 @@ final class McpTransportOutcomeLogTest extends TestCase {
 	}
 
 	/**
-	 * The KEEP allowlist: the ten codes that are known and reachable as a top-level transport error.
+	 * The KEEP allowlist: the twelve codes that are known and reachable as a top-level transport error.
 	 *
 	 * @return array<string,array{0:int,1:string}>
 	 */
 	public function provider_allowlisted_codes(): array {
 		return array(
-			'parse_error'       => array( -32700, 'parse_error' ),
-			'invalid_request'   => array( -32600, 'invalid_request' ),
-			'method_not_found'  => array( -32601, 'method_not_found' ),
-			'invalid_params'    => array( -32602, 'invalid_params' ),
-			'internal_error'    => array( -32603, 'internal_error' ),
-			'server_error'      => array( -32000, 'server_error' ),
-			'timeout_error'     => array( -32001, 'timeout_error' ),
-			'tool_not_found'    => array( -32003, 'tool_not_found' ),
-			'session_not_found' => array( -32005, 'session_not_found' ),
-			'unauthorized'      => array( -32010, 'unauthorized' ),
+			'parse_error'                  => array( -32700, 'parse_error' ),
+			'invalid_request'              => array( -32600, 'invalid_request' ),
+			'method_not_found'             => array( -32601, 'method_not_found' ),
+			'invalid_params'               => array( -32602, 'invalid_params' ),
+			'internal_error'               => array( -32603, 'internal_error' ),
+			'server_error'                 => array( -32000, 'server_error' ),
+			'timeout_error'                => array( -32001, 'timeout_error' ),
+			'tool_not_found'               => array( -32003, 'tool_not_found' ),
+			'session_not_found'            => array( -32005, 'session_not_found' ),
+			'unauthorized'                 => array( -32010, 'unauthorized' ),
+			'header_mismatch'              => array( -32020, 'header_mismatch' ),
+			'unsupported_protocol_version' => array( -32022, 'unsupported_protocol_version' ),
 		);
 	}
 
@@ -406,6 +408,8 @@ final class McpTransportOutcomeLogTest extends TestCase {
 			'resource_not_found' => array( -32002 ),
 			'prompt_not_found'   => array( -32004 ),
 			'permission_denied'  => array( -32008 ),
+			// Raised only when a tool asks the client for more input, which no ability-backed tool does.
+			'missing_capability' => array( -32021 ),
 		);
 	}
 

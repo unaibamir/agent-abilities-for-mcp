@@ -1918,6 +1918,11 @@ function aafm_mcp_response_error_code( $response, $request ): ?int {
 	// key and the isset() below already excludes it; this states that intent explicitly. array_is_list()
 	// needs PHP 8.1 and the floor is 7.4, so the list check is built by hand.
 	$data = $response->get_data();
+	// MCP Adapter 0.7.0 and later answers with schema records: a stdClass whose error member is a
+	// record object. Only that member is read, so a large tools/list result is never encoded.
+	if ( $data instanceof stdClass ) {
+		$data = isset( $data->error ) ? array( 'error' => json_decode( (string) wp_json_encode( $data->error ), true ) ) : array();
+	}
 	if ( ! is_array( $data ) || array() === $data || array_keys( $data ) === range( 0, count( $data ) - 1 ) ) {
 		return null;
 	}
@@ -1956,6 +1961,11 @@ function aafm_mcp_response_error_code( $response, $request ): ?int {
  * JSON-RPC error code the adapter maps to 404 stays 404 here until this list is deliberately
  * updated to include it.
  *
+ * Applies only to a request that carries Mcp-Session-Id. MCP 2026-07-28 removed sessions and
+ * requires HTTP 404 with -32601 for a method the server does not implement, so a request of that
+ * revision, which carries no session header, keeps the adapter's status. Every request of a
+ * session carries the header after initialize, so no session request loses the rewrite.
+ *
  * Scoped narrowly: the MCP route only, read from the request rather than a global, a 404
  * status, and a single (non-batch) JSON-RPC error response. The route comparison is
  * aafm_is_mcp_route(), core's matcher - without it, a request to e.g.
@@ -1982,7 +1992,8 @@ function aafm_mcp_filter_governed_error_status( $response, $server, $request ) {
 	// Allowlist only: method not found, resource not found, tool not found, prompt not
 	// found. -32005 (session not found) is deliberately absent from this list.
 	$reportable_in_band = array( -32601, -32002, -32003, -32004 );
-	if ( in_array( aafm_mcp_response_error_code( $response, $request ), $reportable_in_band, true ) && 404 === (int) $response->get_status() ) {
+	$in_session         = $request instanceof WP_REST_Request && null !== $request->get_header( 'mcp-session-id' );
+	if ( $in_session && in_array( aafm_mcp_response_error_code( $response, $request ), $reportable_in_band, true ) && 404 === (int) $response->get_status() ) {
 		$response->set_status( 200 );
 	}
 
@@ -2257,6 +2268,10 @@ function aafm_mcp_guard_unpersisted_session( $response, $server, $request ) {
 	// to the initialize call; fall back to null when it is not a well-formed body.
 	$data       = $response->get_data();
 	$request_id = ( is_array( $data ) && array_key_exists( 'id', $data ) ) ? $data['id'] : null;
+	// MCP Adapter 0.7.0 and later hands back the initialize result as a schema record, a stdClass.
+	if ( $data instanceof stdClass && isset( $data->id ) && ( is_string( $data->id ) || is_int( $data->id ) ) ) {
+		$request_id = $data->id;
+	}
 
 	$response->set_data(
 		array(
@@ -2284,9 +2299,11 @@ function aafm_mcp_guard_unpersisted_session( $response, $server, $request ) {
  * tools-only server. A code not in the table returns null, and the caller treats that null as "do
  * not log" - so an arbitrary or unreachable code is dropped rather than recorded as junk.
  *
- * Three adapter codes are deliberately left out:
+ * Four adapter codes are deliberately left out:
  *   -32002 resource_not_found and -32004 prompt_not_found - no resources or prompts are registered
  *   (create_server( ... $tools, array(), array() )), so neither can ever be emitted here.
+ *   -32021 missing_client_capability - the adapter raises it only when a tool asks the client for
+ *   more input (a McpInputRequired result), which no ability-backed tool returns.
  *   -32008 permission_denied - a denied tools/call returns HTTP 200 with isError=true, never a
  *   top-level -32008, and is already logged per-call in register.php. Logging it here would either
  *   double-count or record an unreachable code.
@@ -2311,6 +2328,8 @@ function aafm_mcp_transport_error_name( int $code ): ?string {
 		-32005 => 'session_not_found', // Adapter: the field-report failure - initialize succeeds, the
 										// follow-up call 404s on session lookup.
 		-32010 => 'unauthorized',      // Adapter: authentication required.
+		-32020 => 'header_mismatch',   // MCP 2026-07-28: a required Mcp-* header is missing or differs from the body.
+		-32022 => 'unsupported_protocol_version', // MCP 2026-07-28: the client asked for a revision the adapter does not serve.
 	);
 
 	return $names[ $code ] ?? null;

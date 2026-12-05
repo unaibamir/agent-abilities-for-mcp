@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T20:01:31+05:00\n"
+"POT-Creation-Date: 2026-12-05T18:03:57+05:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -411,7 +411,7 @@ msgid "A data-* attribute in this text needs a user who may post unfiltered HTML
 msgstr ""
 
 #: includes/abilities/avada-elements.php:383
-#: includes/abilities/wpbakery.php:506
+#: includes/abilities/wpbakery.php:508
 msgid "This text ends inside an unfinished HTML tag, which needs a user who may post unfiltered HTML because the tag cannot be checked. Finish or remove the tag, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
@@ -464,7 +464,7 @@ msgstr ""
 #: includes/abilities/wpbakery-elements.php:2244
 #: includes/abilities/wpbakery-elements.php:2331
 #: includes/abilities/wpbakery-elements.php:2474
-#: includes/abilities/wpbakery.php:609
+#: includes/abilities/wpbakery.php:611
 msgid "Present only when there is no restore point: the site or the content type keeps no revisions, WordPress saved none before the change, or the one saved was deleted during the save by the revision limit or another plugin. Says why there is no way back."
 msgstr ""
 
@@ -474,7 +474,7 @@ msgstr ""
 
 #: includes/abilities/avada-elements.php:914
 #: includes/abilities/wpbakery-elements.php:1256
-msgid "The tag and fingerprint the outline returned for that index. A page that changed since is refused."
+msgid "The tag and fingerprint the outline returned for that index. Refused when that element has changed since."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:936
@@ -1003,23 +1003,23 @@ msgstr ""
 
 #: includes/abilities/avada.php:958
 #: includes/abilities/posts.php:1476
-#: includes/abilities/wpbakery.php:583
+#: includes/abilities/wpbakery.php:585
 msgid "ID of the post to edit."
 msgstr ""
 
 #: includes/abilities/avada.php:963
 #: includes/abilities/posts.php:1481
-#: includes/abilities/wpbakery.php:588
+#: includes/abilities/wpbakery.php:590
 msgid "Literal text to find in the post content. Matched as-is, not as a regular expression."
 msgstr ""
 
 #: includes/abilities/avada.php:967
-#: includes/abilities/wpbakery.php:592
+#: includes/abilities/wpbakery.php:594
 msgid "Literal text to substitute for every match of search. Sanitized the same way as a full content update."
 msgstr ""
 
 #: includes/abilities/avada.php:980
-#: includes/abilities/wpbakery.php:605
+#: includes/abilities/wpbakery.php:607
 msgid "The revision holding the page before this change; restore-revision brings it back. Absent when there is no restore point."
 msgstr ""
 
@@ -1037,7 +1037,7 @@ msgstr ""
 
 #: includes/abilities/avada.php:1306
 #: includes/abilities/posts.php:1857
-#: includes/abilities/wpbakery.php:756
+#: includes/abilities/wpbakery.php:758
 msgid "The replacement could not be confirmed as saved."
 msgstr ""
 
@@ -2371,7 +2371,7 @@ msgstr ""
 #: includes/abilities/posts.php:865
 #: includes/abilities/tec/events.php:233
 #: includes/abilities/tec/_shared.php:247
-#: includes/helpers.php:2127
+#: includes/helpers.php:2137
 msgid "Unsupported or unauthorized post status."
 msgstr ""
 
@@ -5698,39 +5698,39 @@ msgstr ""
 msgid "Only with include_page_settings. custom_js_header and custom_js_footer are present only for a user who may post unfiltered HTML."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:478
+#: includes/abilities/wpbakery.php:480
 msgid "Square brackets in this text need a user who may post unfiltered HTML, because WPBakery can turn them into an element the next time the page is saved in its editor. Remove the brackets, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:486
+#: includes/abilities/wpbakery.php:488
 msgid "A percent-encoded square bracket in this text needs a user who may post unfiltered HTML, because WordPress's editor can decode it into an element the next time the page is saved in WPBakery. Remove it, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:497
+#: includes/abilities/wpbakery.php:499
 msgid "A data-* attribute in this text needs a user who may post unfiltered HTML, because WordPress's editor can turn one into page text the next time the page is saved in WPBakery. Remove the attribute, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:649
+#: includes/abilities/wpbakery.php:651
 msgid "This post is not a WPBakery page. Use replace-in-post for an ordinary post, and edit a page built with another builder in that builder."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:678
+#: includes/abilities/wpbakery.php:680
 msgid "This page uses more distinct shortcode names than can be checked safely, so its text cannot be replaced here. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:688
+#: includes/abilities/wpbakery.php:690
 msgid "This page's shortcodes cannot be read safely, so its text cannot be replaced here; wpbakery-get-page-content with include_structure shows the same, as structure_status unparseable. Change the text in WPBakery instead. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:696
+#: includes/abilities/wpbakery.php:698
 msgid "That replacement would change a WPBakery element rather than the text between elements. WPBakery keeps heading text, button labels and other element settings inside the element itself, so change that text in WPBakery. Choose a search term that appears only in plain text, such as a text block. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:704
+#: includes/abilities/wpbakery.php:706
 msgid "Saving this page as the current user would change content outside the requested text, for example by removing embedded HTML or WPBakery elements this user is not allowed to keep. Ask a user with fuller rights to make the edit, or make it in WPBakery. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery.php:714
+#: includes/abilities/wpbakery.php:716
 msgid "Saving the new text would remove or change WPBakery elements on this page, so the replacement was not saved. Nothing was changed."
 msgstr ""
 
@@ -5968,10 +5968,10 @@ msgstr ""
 #: includes/admin/connection-cards.php:771
 #: includes/admin/connection-cards.php:976
 #: includes/admin/connection-cards.php:1043
-#: includes/admin/connection.php:667
-#: includes/admin/connection.php:712
-#: includes/admin/connection.php:747
-#: includes/admin/connection.php:810
+#: includes/admin/connection.php:684
+#: includes/admin/connection.php:729
+#: includes/admin/connection.php:764
+#: includes/admin/connection.php:827
 #: includes/admin/doctor.php:1008
 #: includes/admin/notifications.php:313
 #: includes/admin/notifications.php:383
@@ -6932,9 +6932,9 @@ msgid "Agent"
 msgstr ""
 
 #: includes/admin/connection-cards.php:164
-#: includes/admin/connection.php:997
-#: includes/admin/connection.php:1037
-#: includes/admin/connection.php:1099
+#: includes/admin/connection.php:1014
+#: includes/admin/connection.php:1054
+#: includes/admin/connection.php:1116
 #: includes/admin/dashboard.php:559
 #: includes/admin/page.php:3281
 #: includes/admin/quickconnect.php:495
@@ -7279,7 +7279,7 @@ msgid "Reload the page to update the Active tokens counts."
 msgstr ""
 
 #: includes/admin/connection-cards.php:783
-#: includes/admin/connection.php:754
+#: includes/admin/connection.php:771
 msgid "Missing grant."
 msgstr ""
 
@@ -7421,344 +7421,344 @@ msgstr ""
 msgid "All access resumed"
 msgstr ""
 
-#: includes/admin/connection.php:119
+#: includes/admin/connection.php:136
 msgid "Not tested yet. Run \"Check my connection\" on this tab."
 msgstr ""
 
-#: includes/admin/connection.php:122
+#: includes/admin/connection.php:139
 msgid "PHP received the test Authorization header on the last connection check."
 msgstr ""
 
-#: includes/admin/connection.php:125
+#: includes/admin/connection.php:142
 msgid "The server removed the test Authorization header on the last connection check. Run \"Check my connection\" for the fix."
 msgstr ""
 
-#: includes/admin/connection.php:130
+#: includes/admin/connection.php:147
 msgid "Authorization header reaches WordPress"
 msgstr ""
 
-#: includes/admin/connection.php:148
+#: includes/admin/connection.php:165
 msgid "MCP adapter active and compatible"
 msgstr ""
 
 #. translators: %s: adapter version number.
-#: includes/admin/connection.php:152
+#: includes/admin/connection.php:169
 #, php-format
 msgid "Adapter %s loaded."
 msgstr ""
 
-#: includes/admin/connection.php:153
+#: includes/admin/connection.php:170
 msgid "Adapter not loaded."
 msgstr ""
 
-#: includes/admin/connection.php:161
+#: includes/admin/connection.php:178
 msgid "MCP REST endpoint registered"
 msgstr ""
 
-#: includes/admin/connection.php:184
+#: includes/admin/connection.php:201
 msgid "Invalid username."
 msgstr ""
 
-#: includes/admin/connection.php:213
+#: includes/admin/connection.php:230
 msgid "That user already exists, so there is nothing to create. You can edit it instead."
 msgstr ""
 
-#: includes/admin/connection.php:398
+#: includes/admin/connection.php:415
 msgid "ChatGPT"
 msgstr ""
 
-#: includes/admin/connection.php:399
+#: includes/admin/connection.php:416
 msgid "Claude"
 msgstr ""
 
-#: includes/admin/connection.php:400
+#: includes/admin/connection.php:417
 msgid "Claude Code"
 msgstr ""
 
-#: includes/admin/connection.php:401
+#: includes/admin/connection.php:418
 msgid "Cursor"
 msgstr ""
 
-#: includes/admin/connection.php:402
+#: includes/admin/connection.php:419
 msgid "VS Code"
 msgstr ""
 
-#: includes/admin/connection.php:403
+#: includes/admin/connection.php:420
 msgid "Windsurf"
 msgstr ""
 
-#: includes/admin/connection.php:404
+#: includes/admin/connection.php:421
 msgid "Gemini CLI"
 msgstr ""
 
-#: includes/admin/connection.php:405
+#: includes/admin/connection.php:422
 msgid "Manus"
 msgstr ""
 
-#: includes/admin/connection.php:406
+#: includes/admin/connection.php:423
 msgid "Generic"
 msgstr ""
 
-#: includes/admin/connection.php:463
+#: includes/admin/connection.php:480
 msgid "Added as a connector inside the app"
 msgstr ""
 
-#: includes/admin/connection.php:464
+#: includes/admin/connection.php:481
 msgid "Paste a config, then sign in"
 msgstr ""
 
-#: includes/admin/connection.php:512
+#: includes/admin/connection.php:529
 msgid "Add it to your project's .mcp.json, or run claude mcp add."
 msgstr ""
 
-#: includes/admin/connection.php:514
+#: includes/admin/connection.php:531
 msgid "Add it to ~/.cursor/mcp.json (or Settings → MCP), then reload."
 msgstr ""
 
-#: includes/admin/connection.php:516
+#: includes/admin/connection.php:533
 msgid "Save it as .vscode/mcp.json in your workspace. Note the key is \"servers\", not \"mcpServers\"."
 msgstr ""
 
-#: includes/admin/connection.php:518
+#: includes/admin/connection.php:535
 msgid "Add it under Windsurf's MCP config (mcp_config.json) and refresh the server list."
 msgstr ""
 
-#: includes/admin/connection.php:520
+#: includes/admin/connection.php:537
 msgid "Add it to the mcpServers block in your Gemini CLI settings.json."
 msgstr ""
 
-#: includes/admin/connection.php:522
+#: includes/admin/connection.php:539
 msgid "Add it to Manus's MCP server config."
 msgstr ""
 
-#: includes/admin/connection.php:524
+#: includes/admin/connection.php:541
 msgid "For any client that speaks MCP over the mcp-wordpress-remote proxy, use this block."
 msgstr ""
 
-#: includes/admin/connection.php:600
+#: includes/admin/connection.php:617
 msgid "On ChatGPT web, open Plugins, select the plus button, then Add custom MCP server. Name it, paste the endpoint URL under Connection, choose OAuth, tick the risk acknowledgment, select Create as a plugin, and approve the sign-in. You don't need to turn on Developer Mode first."
 msgstr ""
 
-#: includes/admin/connection.php:602
+#: includes/admin/connection.php:619
 msgid "Open Customize, then Connectors, choose + Add, then Add custom connector, paste the endpoint URL, and approve the sign-in. The claude.ai web app and Claude Desktop use the same flow."
 msgstr ""
 
-#: includes/admin/connection.php:604
+#: includes/admin/connection.php:621
 msgid "Run: claude mcp add --transport http agent-abilities <endpoint-url>"
 msgstr ""
 
-#: includes/admin/connection.php:606
+#: includes/admin/connection.php:623
 msgid "Add a server to ~/.cursor/mcp.json with a \"url\" pointing at the endpoint, then reload."
 msgstr ""
 
-#: includes/admin/connection.php:608
+#: includes/admin/connection.php:625
 msgid "Add a .vscode/mcp.json server with \"type\":\"http\" and the endpoint \"url\" (key is \"servers\")."
 msgstr ""
 
-#: includes/admin/connection.php:610
+#: includes/admin/connection.php:627
 msgid "Add the endpoint URL as a server in Windsurf's MCP config, then refresh."
 msgstr ""
 
-#: includes/admin/connection.php:612
+#: includes/admin/connection.php:629
 msgid "Add the endpoint under httpUrl in your Gemini CLI settings.json mcpServers block."
 msgstr ""
 
-#: includes/admin/connection.php:614
+#: includes/admin/connection.php:631
 msgid "In Manus, add a custom MCP connector, paste the endpoint URL as the server URL, and approve the OAuth sign-in. Manus runs in the cloud, so it connects by URL and there is no local bridge to install."
 msgstr ""
 
-#: includes/admin/connection.php:616
+#: includes/admin/connection.php:633
 msgid "Use the bridge snippet below with any MCP client that runs a local stdio server."
 msgstr ""
 
-#: includes/admin/connection.php:637
+#: includes/admin/connection.php:654
 msgid "You are not allowed to create users."
 msgstr ""
 
-#: includes/admin/connection.php:672
-#: includes/admin/connection.php:717
+#: includes/admin/connection.php:689
+#: includes/admin/connection.php:734
 msgid "Missing client."
 msgstr ""
 
-#: includes/admin/connection.php:692
+#: includes/admin/connection.php:709
 msgid "Could not revoke the app"
 msgstr ""
 
-#: includes/admin/connection.php:693
+#: includes/admin/connection.php:710
 msgid "Could not fully revoke the client. Please try again."
 msgstr ""
 
-#: includes/admin/connection.php:696
+#: includes/admin/connection.php:713
 msgid "App revoked"
 msgstr ""
 
-#: includes/admin/connection.php:724
+#: includes/admin/connection.php:741
 msgid "Client not found."
 msgstr ""
 
-#: includes/admin/connection.php:774
+#: includes/admin/connection.php:791
 msgid "Could not revoke the grant"
 msgstr ""
 
-#: includes/admin/connection.php:775
+#: includes/admin/connection.php:792
 msgid "Could not fully revoke the grant. Please try again."
 msgstr ""
 
-#: includes/admin/connection.php:778
+#: includes/admin/connection.php:795
 msgid "Grant revoked"
 msgstr ""
 
-#: includes/admin/connection.php:813
+#: includes/admin/connection.php:830
 msgid "Access to this site is paused. Resume it on this tab, then check again."
 msgstr ""
 
-#: includes/admin/connection.php:933
+#: includes/admin/connection.php:950
 msgid "Your operating system"
 msgstr ""
 
-#: includes/admin/connection.php:940
+#: includes/admin/connection.php:957
 msgid "macOS / Linux"
 msgstr ""
 
-#: includes/admin/connection.php:944
-#: includes/admin/connection.php:1329
+#: includes/admin/connection.php:961
+#: includes/admin/connection.php:1346
 msgid "Windows"
 msgstr ""
 
-#: includes/admin/connection.php:950
+#: includes/admin/connection.php:967
 msgid "Your client"
 msgstr ""
 
-#: includes/admin/connection.php:1028
+#: includes/admin/connection.php:1045
 #: includes/admin/dashboard.php:550
 msgid "MCP endpoint"
 msgstr ""
 
-#: includes/admin/connection.php:1038
-#: includes/admin/connection.php:1100
+#: includes/admin/connection.php:1055
+#: includes/admin/connection.php:1117
 msgid "Copy the MCP endpoint URL"
 msgstr ""
 
-#: includes/admin/connection.php:1050
+#: includes/admin/connection.php:1067
 msgid "Connect with OAuth"
 msgstr ""
 
-#: includes/admin/connection.php:1050
+#: includes/admin/connection.php:1067
 msgid "Recommended"
 msgstr ""
 
-#: includes/admin/connection.php:1054
+#: includes/admin/connection.php:1071
 msgid "Paste your site's MCP endpoint URL into your agent. It opens a browser tab for approval, so there is no secret to put in your config file."
 msgstr ""
 
-#: includes/admin/connection.php:1064
+#: includes/admin/connection.php:1081
 msgid "If a security or membership plugin on this site restricts the WordPress REST API to logged-in users, OAuth connections will fail: an agent has to reach the sign-in and token steps before it is logged in. Application Passwords are not affected. If a connection never completes, check your REST API restrictions first."
 msgstr ""
 
 #. translators: %s: client name, e.g. "Cursor".
-#: includes/admin/connection.php:1127
+#: includes/admin/connection.php:1144
 #, php-format
 msgid "Add to %s"
 msgstr ""
 
-#: includes/admin/connection.php:1135
+#: includes/admin/connection.php:1152
 msgid "Your site looks local. If the client throws a certificate error, use the bridge snippet below and point NODE_EXTRA_CA_CERTS at your mkcert root CA."
 msgstr ""
 
-#: includes/admin/connection.php:1139
+#: includes/admin/connection.php:1156
 msgid "Need a local server instead? Use the mcp-remote bridge."
 msgstr ""
 
-#: includes/admin/connection.php:1164
+#: includes/admin/connection.php:1181
 msgid "OAuth is turned off. Enable it under Settings to use the browser-approval flow, or connect with an Application Password below."
 msgstr ""
 
 #. translators: %s: comma-separated list of hosted client names, e.g. "ChatGPT, Claude, and Manus".
-#: includes/admin/connection.php:1184
+#: includes/admin/connection.php:1201
 #, php-format
 msgid "%s connect over OAuth only, so they need OAuth turned on. The Application Password path below will not work for them."
 msgstr ""
 
-#: includes/admin/connection.php:1215
+#: includes/admin/connection.php:1232
 msgid "Connect with an Application Password"
 msgstr ""
 
-#: includes/admin/connection.php:1224
+#: includes/admin/connection.php:1241
 msgid "An Application Password is a whole-site WordPress credential, not something this plugin can scope down. It authenticates the connected user across all of WordPress, including the REST API and XML-RPC, with everything that user's role allows, not only the abilities you turn on below. The allowlist, the high-risk floor, and the activity log on this plugin's tabs all apply to calls made through this MCP endpoint only, never to anything done with the same password elsewhere. OAuth above does not have this limit: a token this plugin issues only ever authenticates this one endpoint."
 msgstr ""
 
-#: includes/admin/connection.php:1256
+#: includes/admin/connection.php:1273
 #: includes/admin/quickconnect.php:515
 msgid "Create a dedicated agent user"
 msgstr ""
 
-#: includes/admin/connection.php:1257
+#: includes/admin/connection.php:1274
 msgid "Give the agent its own user with the least privilege it needs. It can only do what that user's role allows, and every ability is off until you turn it on."
 msgstr ""
 
-#: includes/admin/connection.php:1264
+#: includes/admin/connection.php:1281
 #: includes/admin/dashboard.php:388
 msgid "Done"
 msgstr ""
 
 #. translators: %s: the agent user's login.
-#: includes/admin/connection.php:1268
+#: includes/admin/connection.php:1285
 #, php-format
 msgid "The %s user already exists, so you can move straight to connecting your client."
 msgstr ""
 
-#: includes/admin/connection.php:1277
+#: includes/admin/connection.php:1294
 #: includes/admin/page.php:222
 msgid "Edit user"
 msgstr ""
 
-#: includes/admin/connection.php:1284
+#: includes/admin/connection.php:1301
 #: includes/admin/quickconnect.php:518
 msgid "Agent username"
 msgstr ""
 
-#: includes/admin/connection.php:1284
+#: includes/admin/connection.php:1301
 #: includes/admin/quickconnect.php:519
 msgid "Create agent user"
 msgstr ""
 
-#: includes/admin/connection.php:1292
+#: includes/admin/connection.php:1309
 msgid "Connect your client"
 msgstr ""
 
-#: includes/admin/connection.php:1293
+#: includes/admin/connection.php:1310
 msgid "Generate an Application Password for the agent user (Users → Profile → Application Passwords), pick your client, then copy the config."
 msgstr ""
 
-#: includes/admin/connection.php:1317
+#: includes/admin/connection.php:1334
 msgid "On Windows the launcher is wrapped in <code>cmd /c</code> so the <code>npx</code> command resolves. Use the Windows tab above."
 msgstr ""
 
-#: includes/admin/connection.php:1319
+#: includes/admin/connection.php:1336
 msgid "If your site uses a self-signed or locally-trusted certificate (DDEV, Local, Valet), Node rejects it by default; add <code>\"NODE_TLS_REJECT_UNAUTHORIZED\": \"0\"</code> to <code>env</code> for local testing only, never on a production site."
 msgstr ""
 
-#: includes/admin/connection.php:1321
+#: includes/admin/connection.php:1338
 msgid "This site looks local, so that line is already included above."
 msgstr ""
 
-#: includes/admin/connection.php:1334
+#: includes/admin/connection.php:1351
 msgid "Certificate"
 msgstr ""
 
-#: includes/admin/connection.php:1349
+#: includes/admin/connection.php:1366
 msgid "Show config for a specific client"
 msgstr ""
 
-#: includes/admin/connection.php:1371
+#: includes/admin/connection.php:1388
 msgid "Check the endpoint is reachable"
 msgstr ""
 
-#: includes/admin/connection.php:1372
+#: includes/admin/connection.php:1389
 msgid "This confirms the endpoint answers from your server. It checks as the current admin, so the tool count shown is your view. Your agent connects as the low-privilege user above and will usually see fewer tools."
 msgstr ""
 
-#: includes/admin/connection.php:1379
+#: includes/admin/connection.php:1396
 msgid "Check endpoint"
 msgstr ""
 
@@ -9371,7 +9371,7 @@ msgstr ""
 
 #. translators: %s: the name of the setting, for example "Read-only mode".
 #: includes/admin/onboarding-pointer.php:102
-#: includes/helpers.php:3351
+#: includes/helpers.php:3361
 #, php-format
 msgid "%s could not be changed: the site's persistent object cache is still returning the old value. Flush the object cache (Redis, Memcached, or your host's cache) and save again."
 msgstr ""
@@ -13229,22 +13229,22 @@ msgstr ""
 msgid "Accepted input shapes require: %s."
 msgstr ""
 
-#: includes/bridge.php:944
+#: includes/bridge.php:972
 msgid "The bridged ability is no longer available."
 msgstr ""
 
-#: includes/bridge.php:974
+#: includes/bridge.php:1002
 msgid "This bridged ability ran, but its result held a raw object that cannot be safely relayed over MCP. If it changes data, check the site before you repeat the call. Contact the site administrator."
 msgstr ""
 
 #. translators: 1: the plugin's name, for example "WooCommerce". 2: the error text that plugin returned.
-#: includes/bridge.php:1094
+#: includes/bridge.php:1122
 #, php-format
 msgid "The %1$s plugin returned an error: %2$s"
 msgstr ""
 
 #. translators: 1: an ability namespace, for example "writer". 2: the error text that plugin returned.
-#: includes/bridge.php:1100
+#: includes/bridge.php:1128
 #, php-format
 msgid "A plugin that registers tools under the \"%1$s\" namespace returned an error: %2$s"
 msgstr ""
@@ -13395,34 +13395,34 @@ msgstr ""
 msgid "The content was saved, but the page builder could not rebuild the page's generated CSS, so the page may look out of date until it is saved again in the builder. Revision %d restores the content as it was before."
 msgstr ""
 
-#: includes/class-aafm-rate-limited-ability.php:183
+#: includes/class-aafm-rate-limited-ability.php:202
 msgid "Permission denied"
 msgstr ""
 
-#: includes/default-server.php:268
+#: includes/default-server.php:292
 msgid "Currently running"
 msgstr ""
 
-#: includes/default-server.php:269
+#: includes/default-server.php:293
 msgid "Currently not running"
 msgstr ""
 
-#: includes/default-server.php:301
+#: includes/default-server.php:325
 msgid "Default server started automatically because another plugin asked for it"
 msgstr ""
 
 #. translators: %s: up to three ability names, comma separated.
-#: includes/default-server.php:303
+#: includes/default-server.php:327
 #, php-format
 msgid "Default server started automatically because other plugins publish tools there, for example %s"
 msgstr ""
 
-#: includes/default-server.php:438
+#: includes/default-server.php:462
 msgid "This tool is only available through the Agent Abilities for MCP endpoint."
 msgstr ""
 
 #. translators: %s: the new mode, one of auto, on or off.
-#: includes/default-server.php:501
+#: includes/default-server.php:525
 #, php-format
 msgid "Default server set to %s"
 msgstr ""
@@ -13435,107 +13435,107 @@ msgstr ""
 msgid "This content type is not exposed to agents."
 msgstr ""
 
-#: includes/helpers.php:951
+#: includes/helpers.php:961
 msgid "This meta key is not available to agents."
 msgstr ""
 
-#: includes/helpers.php:1212
+#: includes/helpers.php:1222
 msgid "Some removals are permanent."
 msgstr ""
 
-#: includes/helpers.php:1213
+#: includes/helpers.php:1223
 msgid "Abilities that bypass the Trash say so in their own description."
 msgstr ""
 
-#: includes/helpers.php:1214
+#: includes/helpers.php:1224
 msgid "Some removals are permanent"
 msgstr ""
 
-#: includes/helpers.php:1219
+#: includes/helpers.php:1229
 msgid "Deletes go to Trash."
 msgstr ""
 
-#: includes/helpers.php:1220
+#: includes/helpers.php:1230
 msgid "Removals are recoverable, not permanent."
 msgstr ""
 
-#: includes/helpers.php:1221
+#: includes/helpers.php:1231
 msgid "Deletes go to Trash"
 msgstr ""
 
-#: includes/helpers.php:1264
-#: includes/helpers.php:1271
+#: includes/helpers.php:1274
+#: includes/helpers.php:1281
 #: includes/write-contract.php:1140
 #: includes/write-contract.php:1387
 msgid "Only text, number, or boolean meta values are supported."
 msgstr ""
 
-#: includes/helpers.php:1350
+#: includes/helpers.php:1360
 msgid "This term meta key is not available to agents."
 msgstr ""
 
-#: includes/helpers.php:1382
-#: includes/helpers.php:1389
+#: includes/helpers.php:1392
+#: includes/helpers.php:1399
 msgid "Only text, number, or boolean term meta values are supported."
 msgstr ""
 
-#: includes/helpers.php:1518
+#: includes/helpers.php:1528
 msgid "This user meta key is not available to agents."
 msgstr ""
 
-#: includes/helpers.php:1555
-#: includes/helpers.php:1562
+#: includes/helpers.php:1565
+#: includes/helpers.php:1572
 msgid "Only text, number, or boolean user meta values are supported."
 msgstr ""
 
-#: includes/helpers.php:1881
+#: includes/helpers.php:1891
 msgid "Unsupported taxonomy."
 msgstr ""
 
-#: includes/helpers.php:2279
+#: includes/helpers.php:2289
 msgid "WPML language code of this item. Present only when WPML is active."
 msgstr ""
 
-#: includes/helpers.php:2284
+#: includes/helpers.php:2294
 msgid "Pages only: the parent page id, 0 for none."
 msgstr ""
 
-#: includes/helpers.php:2288
+#: includes/helpers.php:2298
 msgid "Pages only: the page template (a file name on a classic theme, a template slug on a block theme), or \"default\"."
 msgstr ""
 
-#: includes/helpers.php:2302
+#: includes/helpers.php:2312
 msgid "Present on single-post reads and when include_content=true; omitted for password-protected posts."
 msgstr ""
 
-#: includes/helpers.php:2306
+#: includes/helpers.php:2316
 msgid "Byte length of the raw stored content (strlen of post_content), present even when include_content is false so a caller can preflight size before a full fetch. Reported as 0 for a password-protected post, regardless of its real length."
 msgstr ""
 
-#: includes/helpers.php:2311
+#: includes/helpers.php:2321
 msgid "True when the excerpt was generated by WordPress from the post body because the post has no excerpt of its own. False when the author wrote one, or for a password-protected post."
 msgstr ""
 
-#: includes/helpers.php:2933
+#: includes/helpers.php:2943
 msgid "The request could not be completed."
 msgstr ""
 
-#: includes/helpers.php:3118
+#: includes/helpers.php:3128
 msgid "Trash is disabled on this site, so this content cannot be moved to the Trash. Refusing to permanently delete it."
 msgstr ""
 
-#: includes/helpers.php:3307
+#: includes/helpers.php:3317
 msgid "For an item list-menu-items shows, its place in the menu, numbered 1 to N, the same number list-menu-items, create-menu-item and update-menu-item give it. It is not the stored position that update-menu-item's position sets, which can start at 0 and have gaps. An item the list leaves out, such as a draft or one whose target is gone, shows its stored position instead."
 msgstr ""
 
 #. translators: 1: name of the value that saved, 2: name of the value that could not be.
-#: includes/helpers.php:3368
+#: includes/helpers.php:3378
 #, php-format
 msgid "%1$s was saved, but %2$s could not be changed: the site's persistent object cache is still returning the old value. The site is now stricter than requested. Flush the object cache (Redis, Memcached, or your host's cache) and save again."
 msgstr ""
 
 #. translators: 1: name of the value that saved, 2: name of the value that could not be.
-#: includes/helpers.php:3389
+#: includes/helpers.php:3399
 #, php-format
 msgid "%1$s was saved, but %2$s could not be changed: the site's persistent object cache is still returning the old value. Some of your changes did not take, so re-check your settings rather than assuming this save either fully applied or fully failed. Flush the object cache (Redis, Memcached, or your host's cache) and save again."
 msgstr ""
@@ -13930,25 +13930,25 @@ msgstr ""
 msgid "This site does not accept MCP requests from that web page."
 msgstr ""
 
-#: includes/page-builder-guard.php:312
+#: includes/page-builder-guard.php:425
 msgid "This content may belong to a page builder, and the plugin could not tell which one, so it refused the write. Edit the content in the page builder directly, or try again."
 msgstr ""
 
 #. translators: 1: detected page builder name, e.g. Elementor. 2: same name, repeated for readability. 3: same name, repeated for readability.
-#: includes/page-builder-guard.php:322
+#: includes/page-builder-guard.php:435
 #, php-format
 msgid "This content belongs to %1$s. Writing to it through this ability could have no visible effect or damage %2$s's layout, because the builder controls how this content is stored and shown. Edit it in %3$s directly."
 msgstr ""
 
-#: includes/page-builder-guard.php:395
+#: includes/page-builder-guard.php:508
 msgid "The plugin could not confirm this post's stored content before saving the excerpt, so it saved nothing. Try again."
 msgstr ""
 
-#: includes/page-builder-guard.php:477
+#: includes/page-builder-guard.php:590
 msgid "Saving the excerpt changed this page builder's stored content, and the plugin could not put it back. Check the post in the page builder."
 msgstr ""
 
-#: includes/page-builder-guard.php:483
+#: includes/page-builder-guard.php:596
 msgid "Saving the excerpt would have changed this page builder's stored content, so the plugin put the post back the way it was. Nothing was changed."
 msgstr ""
 
@@ -14445,11 +14445,11 @@ msgstr ""
 msgid "it exceeded a safety limit"
 msgstr ""
 
-#: includes/server.php:2015
+#: includes/server.php:2026
 msgid "Your network address is not allowed to use this endpoint."
 msgstr ""
 
-#: includes/server.php:2267
+#: includes/server.php:2282
 msgid "Session could not be persisted; please retry."
 msgstr ""
 

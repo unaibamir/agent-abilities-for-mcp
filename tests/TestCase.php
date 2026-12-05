@@ -38,7 +38,7 @@ abstract class TestCase extends WP_UnitTestCase {
 	private $kses_comparing = false;
 
 	/**
-	 * Inputs already compared in this process.
+	 * Inputs that already matched under both parsers in this process.
 	 *
 	 * @var array<string,bool>
 	 */
@@ -226,7 +226,11 @@ abstract class TestCase extends WP_UnitTestCase {
 			$this->rest_server_swapped = false;
 		}
 		parent::tear_down();
-		$this->assertSame( array(), $kses_diffs, 'WordPress 7.2\'s HTML API kses changes what this markup means; see use_legacy_kses().' );
+		// Fail only when there is something to report: an assertion on every test would stop
+		// failOnRisky from catching a test that asserts nothing.
+		if ( array() !== $kses_diffs ) {
+			$this->fail( "WordPress 7.2's HTML API kses changes what this markup means; see use_legacy_kses().\n" . implode( "\n", $kses_diffs ) );
+		}
 	}
 
 	/**
@@ -425,7 +429,7 @@ abstract class TestCase extends WP_UnitTestCase {
 	/**
 	 * Filter each captured input with both kses parsers and list the ones whose tokens differ.
 	 *
-	 * An input already compared earlier in this process is skipped, so a markup string the admin
+	 * An input that already matched earlier in this process is skipped, so a markup string the admin
 	 * renders in every test costs one comparison.
 	 *
 	 * @return list<string> The first 200 bytes of each input the two parsers disagree on.
@@ -437,11 +441,14 @@ abstract class TestCase extends WP_UnitTestCase {
 			if ( isset( self::$kses_compared[ $key ] ) ) {
 				continue;
 			}
-			self::$kses_compared[ $key ]           = true;
 			list( $content, $allowed, $protocols ) = $row;
 			$legacy                                = $this->kses_with_parser( $content, $allowed, $protocols, true );
 			$modern                                = $this->kses_with_parser( $content, $allowed, $protocols, false );
-			if ( $this->kses_tokens( $legacy ) !== $this->kses_tokens( $modern ) ) {
+			if ( $this->kses_tokens( $legacy ) === $this->kses_tokens( $modern ) ) {
+				// Only a match is remembered. A differing input is reported by every test that renders it,
+				// so a skip or an earlier failure in the first such test cannot lose it.
+				self::$kses_compared[ $key ] = true;
+			} else {
 				$diffs[] = substr( $content, 0, 200 );
 			}
 		}

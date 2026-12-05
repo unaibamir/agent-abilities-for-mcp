@@ -281,6 +281,18 @@ final class MetadataTest extends TestCase {
 		$this->assertLessThanOrEqual( 2449, $words, 'Description plus External Services is over the wordpress.org cap margin.' );
 	}
 
+	/**
+	 * The readme parser on wordpress.org also trims the FAQ section at 5,000 words, and nothing
+	 * warns when it does, so the count is watched here with room to spare.
+	 */
+	public function test_readme_faq_fits_the_wporg_word_cap(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$readme = (string) file_get_contents( AAFM_PLUGIN_DIR . 'readme.txt' );
+		$this->assertSame( 1, preg_match( '/^== Frequently Asked Questions ==\n(.+?)(?=^== )/ms', $readme, $faq ) );
+		$words = count( preg_split( '/\s+/', trim( $faq[1] ) ) );
+		$this->assertLessThanOrEqual( 4900, $words, 'The FAQ is within 100 words of the wordpress.org cap.' );
+	}
+
 	public function test_readme_ability_counts_are_not_drifted(): void {
 		// Both readmes state the catalog size in digits. Assert it against the live registry so the
 		// numbers can never silently fall out of sync again.

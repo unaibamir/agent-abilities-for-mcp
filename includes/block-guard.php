@@ -610,6 +610,35 @@ function aafm_block_guard_evaluate( string $content ): array {
 }
 
 /**
+ * The plugin's own wp_kses_post() pass over markup an agent sent.
+ *
+ * WordPress 7.2 runs kses on the HTML API, which also decodes character references in text: &#91;
+ * becomes "[" and &quot; becomes a quote. Core's Code block stores every "[" as &#91; so a
+ * shortcode shown as an example is not run, and a shortcode attribute keeps a quote as &quot;. Core
+ * does not filter a user who may post unfiltered HTML, so for that user this pass is the only kses
+ * the content meets, and on 7.2 it would turn the example into a live shortcode and end the
+ * attribute early. For that user the pass runs on core's legacy parser, as it did before 7.2. A
+ * user without the capability keeps core's default parser, because core's own save filter puts
+ * the content through it anyway. Below 7.2 nothing reads the filter and nothing changes.
+ *
+ * @param string $html Markup.
+ * @return string
+ */
+function aafm_kses_post( string $html ): string {
+	if ( ! current_user_can( 'unfiltered_html' ) ) {
+		return wp_kses_post( $html );
+	}
+	// A closure, so removing it cannot take a site's own callback off the hook.
+	$legacy = static fn(): bool => true;
+	add_filter( 'wp_kses_force_legacy_parser', $legacy, PHP_INT_MAX );
+	try {
+		return wp_kses_post( $html );
+	} finally {
+		remove_filter( 'wp_kses_force_legacy_parser', $legacy, PHP_INT_MAX );
+	}
+}
+
+/**
  * Sanitize agent-written block markup: wp_kses_post(), minus its damage to plain attribute text.
  *
  * The wp_kses_post() pass entity-encodes &, < and > inside block attribute JSON for every user, so
@@ -623,7 +652,8 @@ function aafm_block_guard_evaluate( string $content ): array {
  * of the raw input parses differently from kses of the normalized input (a raw "<" in the comment
  * JSON broke or merged the comment): then it is the normalized kses tree, serialized. A user
  * without unfiltered_html always gets wp_kses_post() of the input byte for byte. Both apart from
- * the <style>/<script> removal below.
+ * the <style>/<script> removal below. For a user with unfiltered_html every wp_kses_post() here is
+ * the legacy-parser pass of aafm_kses_post().
  *
  * <style> and <script> elements are removed with their contents first, since kses would strip the
  * tags and leave the CSS or script text in the page. Both that removal and a block whose delimiter
@@ -635,7 +665,7 @@ function aafm_block_guard_evaluate( string $content ): array {
 function aafm_kses_block_markup( string $raw ): array {
 	$warnings = array();
 	$stripped = aafm_strip_raw_text_elements( $raw, $warnings );
-	$clean    = wp_kses_post( $stripped );
+	$clean    = aafm_kses_post( $stripped );
 	$parsed   = parse_blocks( $stripped );
 
 	// The block parser decides whether this is block markup, not a "<!-- wp:" literal.
@@ -649,7 +679,7 @@ function aafm_kses_block_markup( string $raw ): array {
 
 	// Serialize first so a raw "<" in the comment JSON is escaped before kses can merge two keys.
 	$norm = serialize_blocks( $parsed );
-	$kept = parse_blocks( wp_kses_post( $norm ) );
+	$kept = parse_blocks( aafm_kses_post( $norm ) );
 	$tree = aafm_restore_block_attrs( parse_blocks( $norm ), $kept );
 
 	if ( null !== $tree && $tree !== $kept ) {

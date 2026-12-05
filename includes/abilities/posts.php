@@ -1810,7 +1810,7 @@ function aafm_exec_replace_in_post( array $input ) {
 		);
 	}
 
-	$inserted = wp_kses_post( $replace );
+	$inserted = aafm_kses_post( $replace );
 	$new      = str_replace( $search, $inserted, $content );
 
 	// Compare the assembled document's structure against the original before writing anything.
@@ -2376,7 +2376,7 @@ function aafm_exec_replace_sitewide( array $input ) {
 	foreach ( $candidates as $post ) {
 		// Guards run identically in dry-run and a real apply, so a preview's counters are an
 		// honest forecast of what applying would do - only the actual write is skipped below.
-		$inserted = wp_kses_post( $replace );
+		$inserted = aafm_kses_post( $replace );
 		$new      = str_replace( $search, $inserted, (string) $post->post_content );
 		if ( $new === (string) $post->post_content ) {
 			// Defensive: the SQL-side LIKE BINARY match and str_replace() should always agree,

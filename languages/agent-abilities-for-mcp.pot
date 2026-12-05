@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-05T18:43:27+05:00\n"
+"POT-Creation-Date: 2026-12-05T21:46:13+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -14428,11 +14428,11 @@ msgstr ""
 msgid "it exceeded a safety limit"
 msgstr ""
 
-#: includes/server.php:2026
+#: includes/server.php:2027
 msgid "Your network address is not allowed to use this endpoint."
 msgstr ""
 
-#: includes/server.php:2282
+#: includes/server.php:2283
 msgid "Session could not be persisted; please retry."
 msgstr ""
 

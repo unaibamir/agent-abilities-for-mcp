@@ -2,12 +2,13 @@
 /**
  * Builder pages under WordPress 7.2's HTML API kses.
  *
- * The 7.2 kses decodes a quote entity in text, and the text of a page builder page includes its
- * shortcodes, so [x text="Say &quot;hi&quot;"] is stored as [x text="Say "hi""] when a user without
- * unfiltered_html saves the page: the attribute ends at the second quote and the heading loses its
- * text. The builder write tools replay that save before writing and refuse when it would change the
- * page, so the page keeps its content. A user who may post unfiltered HTML is not filtered on save,
- * and the same write goes through.
+ * The 7.2 kses rewrites some markup when a user without unfiltered_html saves a page, and the text
+ * of a page builder page includes its shortcodes: 7.2.0 stores [x text="It&#039;s"] as
+ * [x text="It&#39;s"], and line breaks, images and attribute order change too (the release
+ * candidates also decoded &quot;, which ended an attribute early). The builder write tools replay
+ * that save before writing and refuse when it would change the page beyond the edit, so the page
+ * keeps its content. A user who may post unfiltered HTML is not filtered on save, and the same write
+ * goes through.
  *
  * The parser is forced on so these tests do not depend on a later default change.
  *
@@ -34,8 +35,8 @@ final class Wp72KsesBuilderTest extends TestCase {
 	}
 
 	public function test_a_restricted_editor_cannot_save_a_wpbakery_page_the_new_kses_would_break(): void {
-		$page = '[vc_row][vc_column][vc_custom_heading text="Say &quot;hi&quot;"][vc_column_text]<p>Hello there.</p>[/vc_column_text][/vc_column][/vc_row]';
-		$this->assertStringContainsString( '[vc_custom_heading text="Say "hi""]', wp_kses_post( $page ), 'Fixture: the new kses breaks the attribute.' );
+		$page = '[vc_row][vc_column][vc_custom_heading text="It&#039;s here"][vc_column_text]<p>Hello there.</p>[/vc_column_text][/vc_column][/vc_row]';
+		$this->assertStringContainsString( '[vc_custom_heading text="It&#39;s here"]', wp_kses_post( $page ), 'Fixture: the new kses rewrites the reference.' );
 		$id = $this->create_unfiltered_post(
 			array(
 				'post_type'    => 'page',
@@ -72,19 +73,43 @@ final class Wp72KsesBuilderTest extends TestCase {
 	 * The 7.2 kses decodes a numeric character reference that has no semicolon, which the gate's own
 	 * decoder does not match. The bracket rule has to hold on the text that is stored.
 	 */
-	public function test_a_restricted_editor_cannot_spell_a_bracket_with_an_unfinished_character_reference(): void {
+	/**
+	 * WordPress 7.2.0 completes a numeric reference that has no semicolon (&#91 is stored as &#91;), and the
+	 * builders' editors turn &#91; into a real bracket on their next save. The decoder needs the semicolon, so
+	 * the form kses would store is decoded and checked as well, for both builders and both spellings.
+	 *
+	 * @dataProvider unfinished_bracket_references
+	 *
+	 * @param string $text Text with an unfinished bracket reference.
+	 */
+	public function test_a_restricted_editor_cannot_spell_a_bracket_with_an_unfinished_character_reference( string $text ): void {
 		$this->act_as_restricted_editor();
-		$this->assertStringContainsString( '[ note ]', wp_kses_post( 'See &#91 note &#93 below.' ), 'Fixture: the new kses turns the references into brackets.' );
 
-		$out = aafm_wpbakery_body_text( 'See &#91 note &#93 below.' );
-
+		$out = aafm_wpbakery_body_text( $text );
 		$this->assertInstanceOf( WP_Error::class, $out );
 		$this->assertSame( 'aafm_wpbakery_brackets_need_unfiltered_html', $out->get_error_code() );
+
+		$out = aafm_avada_body_text( $text );
+		$this->assertInstanceOf( WP_Error::class, $out );
+		$this->assertSame( 'aafm_avada_brackets_need_unfiltered_html', $out->get_error_code() );
+	}
+
+	/**
+	 * Decimal and hex, with and without a leading zero.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public function unfinished_bracket_references(): array {
+		return array(
+			'decimal' => array( 'See &#91 note &#93 below.' ),
+			'hex'     => array( 'See &#x5B note &#x5D below.' ),
+			'padded'  => array( 'See &#091 note below.' ),
+		);
 	}
 
 	public function test_a_restricted_editor_cannot_save_an_avada_page_the_new_kses_would_break(): void {
-		$page = '[fusion_builder_container][fusion_builder_row][fusion_builder_column type="1_1"][fusion_title title="Say &quot;hi&quot;"][/fusion_title][fusion_text]Hello there.[/fusion_text][/fusion_builder_column][/fusion_builder_row][/fusion_builder_container]';
-		$this->assertStringContainsString( '[fusion_title title="Say "hi""]', wp_kses_post( $page ), 'Fixture: the new kses breaks the attribute.' );
+		$page = '[fusion_builder_container][fusion_builder_row][fusion_builder_column type="1_1"][fusion_title title="It&#039;s here"][/fusion_title][fusion_text]Hello there.[/fusion_text][/fusion_builder_column][/fusion_builder_row][/fusion_builder_container]';
+		$this->assertStringContainsString( '[fusion_title title="It&#39;s here"]', wp_kses_post( $page ), 'Fixture: the new kses rewrites the reference.' );
 		$id = $this->create_unfiltered_post(
 			array(
 				'post_type'    => 'page',

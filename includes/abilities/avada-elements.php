@@ -352,7 +352,9 @@ function aafm_avada_body_text( string $text ) {
 	if ( current_user_can( 'unfiltered_html' ) ) {
 		return $clean;
 	}
-	if ( false !== strpbrk( $decoded . $clean, '[]' ) ) {
+	// The stored form is checked decoded as well: WordPress 7.2 kses completes a numeric reference that has no
+	// semicolon (&#91 is stored as &#91;), and Avada's editor turns &#91; into a real bracket.
+	if ( false !== strpbrk( $decoded . $clean . aafm_wpbakery_decode_entities( $clean ), '[]' ) ) {
 		return new WP_Error(
 			'aafm_avada_brackets_need_unfiltered_html',
 			__( 'Square brackets in this text need a user who may post unfiltered HTML, because Avada can turn them into an element the next time the page is saved in its builder. Remove the brackets, or ask such a user to make the edit. Nothing was changed.', 'agent-abilities-for-mcp' ),

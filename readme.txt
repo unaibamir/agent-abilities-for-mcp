@@ -2,9 +2,9 @@
 Contributors: unaibamir
 Tags: mcp-server, ai-agent, claude, mcp, abilities-api
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.1
+Stable tag: 1.13.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -370,6 +370,14 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 
 == Changelog ==
 
+= 1.13.2 =
+
+* **Fix:** Agent writes to pages built with Enfold, Thrive Architect, SiteOrigin, BeTheme and nine other page builders (the FAQ lists them) reported success but could change nothing or damage the layout; they are now refused, as for Elementor and the rest. Only an excerpt-only edit goes through, so title, status and term edits are refused too, and a change made on such a page before the update can't be undone from change history.
+* **Fix:** On WordPress 7.2, a post saved through an administrator's agent had an escaped shortcode in a Code block turned into a live one and a quoted shortcode attribute cut short; those escapes are now kept. A whole number in the 64-bit integer range sent as a custom field value no longer loses digits, and the Ipsum default theme no longer starts the MCP Adapter's default server in Automatic mode.
+* **Fix:** On WordPress 7.2 the WPBakery text tools accepted a square bracket written as a character reference without its semicolon from a user who can't post unfiltered HTML; it is refused again. On a WPML site the Connection tab could show the endpoint address inside a language directory, where OAuth sign-in fails; it now shows the site's main address. In the setup wizard, a URL pasted into ChatGPT or Claude before clicking Continue could not connect, because OAuth was saved only on Continue; copying the URL now turns it on.
+* **Fix:** Requests that failed with an MCP protocol error (an unknown method or tool, a rejected header or protocol version) left no row in the Activity Log; they are logged again. An unknown method inside a session is answered in band again, not with an HTTP 404 that a client reads as a closed session, and browser clients can send the Mcp-Method and Mcp-Name headers.
+* **Chore:** Tested up to WordPress 7.2. The FAQ lists every page builder the guard covers and says what a user who can't post unfiltered HTML is refused from WordPress 7.2: most edits to WPBakery and Avada pages, and some reverts.
+
 = 1.13.1 =
 
 * **Fix:** Clients that left out the MCP-Protocol-Version header after connecting got an HTTP 400 on every later request; they now connect, with the bundled MCP Adapter updated to 0.7.2.
@@ -504,6 +512,10 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 [Full release history](https://agentabilitieswp.com/changelog/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
 == Upgrade Notice ==
+
+= 1.13.2 =
+
+Tested with WordPress 7.2. Agent writes to pages built with Enfold and 12 other page builders are now refused, as they already are for Elementor and the rest, and that includes title, status and term edits. The builders' own custom fields are closed to the custom field tools, for reading too.
 
 = 1.13.1 =
 

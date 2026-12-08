@@ -349,7 +349,8 @@ function aafm_enqueue_admin_assets( string $hook ): void {
 				'qcNotStarted'             => __( 'Not started', 'agent-abilities-for-mcp' ),
 				/* translators: %1$s: current setup step number. */
 				'qcStepOf'                 => __( 'Step %1$s of 3', 'agent-abilities-for-mcp' ),
-				'qcOauthOn'                => __( 'OAuth is on. Copy the URL, then continue.', 'agent-abilities-for-mcp' ),
+				'qcOauthOn'                => __( 'Copy the URL to turn OAuth on, then continue.', 'agent-abilities-for-mcp' ),
+				'qcOauthSaved'             => __( 'OAuth is on. Paste the URL into your agent, then continue.', 'agent-abilities-for-mcp' ),
 				'qcOauthOff'               => __( 'OAuth is off. Use the application-password path below, or turn OAuth on.', 'agent-abilities-for-mcp' ),
 				'qcUserCreated'            => __( 'mcp-agent created (subscriber)', 'agent-abilities-for-mcp' ),
 				'qcMethodOauth'            => __( 'OAuth', 'agent-abilities-for-mcp' ),

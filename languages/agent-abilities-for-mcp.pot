@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T22:15:18+05:00\n"
+"POT-Creation-Date: 2026-12-08T22:33:26+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -225,7 +225,7 @@ msgid "Number of entries per page, clamped to the 1-200 range regardless of the 
 msgstr ""
 
 #: includes/abilities/activity-log.php:66
-#: includes/abilities/avada-elements.php:716
+#: includes/abilities/avada-elements.php:718
 #: includes/abilities/avada.php:1670
 #: includes/abilities/blocks.php:153
 #: includes/abilities/blocks.php:258
@@ -398,67 +398,67 @@ msgstr ""
 msgid "Avada Builder's element map is not available in this request (it needs Avada Builder 3.15.6 or later), so its elements cannot be read or written here. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:358
+#: includes/abilities/avada-elements.php:360
 msgid "Square brackets in this text need a user who may post unfiltered HTML, because Avada can turn them into an element the next time the page is saved in its builder. Remove the brackets, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:365
+#: includes/abilities/avada-elements.php:367
 msgid "A percent-encoded square bracket in this text needs a user who may post unfiltered HTML. Remove it, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:375
+#: includes/abilities/avada-elements.php:377
 msgid "A data-* attribute in this text needs a user who may post unfiltered HTML. Remove the attribute, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:383
+#: includes/abilities/avada-elements.php:385
 #: includes/abilities/wpbakery.php:508
 msgid "This text ends inside an unfinished HTML tag, which needs a user who may post unfiltered HTML because the tag cannot be checked. Finish or remove the tag, or ask such a user to make the edit. Nothing was changed."
 msgstr ""
 
 #. translators: %s: the setting name.
-#: includes/abilities/avada-elements.php:483
+#: includes/abilities/avada-elements.php:485
 #, php-format
 msgid "The value of %s has a non-breaking or zero-width space, which Avada's editor turns into an ordinary space when the page is saved. Use an ordinary space. Nothing was changed."
 msgstr ""
 
 #. translators: %s: the setting name.
-#: includes/abilities/avada-elements.php:495
+#: includes/abilities/avada-elements.php:497
 #, php-format
 msgid "The value of %s has two or more spaces in a row, which Avada's editor turns into one space the next time the page is saved. Use single spaces. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:706
+#: includes/abilities/avada-elements.php:708
 msgid "One element's shortcode tag, such as fusion_button. Returns that element with its settings."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:710
+#: includes/abilities/avada-elements.php:712
 #: includes/abilities/wpbakery-elements.php:1023
 msgid "Only elements whose name or tag contains this text."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:715
+#: includes/abilities/avada-elements.php:717
 #: includes/abilities/wpbakery-elements.php:1028
 msgid "Number of elements per page, clamped to the 1-50 range. Defaults to 20 when omitted."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:734
+#: includes/abilities/avada-elements.php:736
 msgid "The one element a parent element such as tabs takes as its children, or null."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:738
+#: includes/abilities/avada-elements.php:740
 msgid "Only with tag. kind is how avada-update-element takes the value; writable says whether it can; needs is unfiltered_html for settings that can carry script or raw HTML."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:746
+#: includes/abilities/avada-elements.php:748
 msgid "Settings left out because the map gave them no setting name."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:879
+#: includes/abilities/avada-elements.php:881
 #: includes/abilities/wpbakery-elements.php:1289
 msgid "Pass to restore-revision to put the page back as it was. Null when nothing was saved or no revision is kept."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:884
+#: includes/abilities/avada-elements.php:886
 #: includes/abilities/avada.php:984
 #: includes/abilities/wpbakery-elements.php:1294
 #: includes/abilities/wpbakery-elements.php:2244
@@ -468,152 +468,152 @@ msgstr ""
 msgid "Present only when there is no restore point: the site or the content type keeps no revisions, WordPress saved none before the change, or the one saved was deleted during the save by the revision limit or another plugin. Says why there is no way back."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:901
+#: includes/abilities/avada-elements.php:903
 msgid "The element's index in the outline from avada-get-page-content with include_structure."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:914
+#: includes/abilities/avada-elements.php:916
 #: includes/abilities/wpbakery-elements.php:1256
 msgid "The tag and fingerprint the outline returned for that index. Refused when that element has changed since."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:936
-#: includes/abilities/avada-elements.php:1914
+#: includes/abilities/avada-elements.php:938
+#: includes/abilities/avada-elements.php:1916
 msgid "ID of the page, post, layout section, library item, form or off canvas panel."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:943
+#: includes/abilities/avada-elements.php:945
 msgid "Setting name to value, each name and value in the form avada-list-elements gives."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:948
+#: includes/abilities/avada-elements.php:950
 msgid "Setting names to take off the element, so Avada uses their default."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:952
+#: includes/abilities/avada-elements.php:954
 msgid "New inner content for an element with no child elements, such as a text block, a title or a button's text. HTML is filtered as in a post; a code block's code needs unfiltered HTML."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:966
+#: includes/abilities/avada-elements.php:968
 #: includes/abilities/wpbakery-elements.php:1285
 msgid "Settings whose stored value changed, and text when the inner content did. Empty when nothing was saved."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:989
+#: includes/abilities/avada-elements.php:991
 msgid "This post is not an Avada page. Edit a page built with another builder in that builder. Nothing was changed."
 msgstr ""
 
 #. translators: %s: the setting name.
-#: includes/abilities/avada-elements.php:1020
+#: includes/abilities/avada-elements.php:1022
 #, php-format
 msgid "Dynamic data drives the setting %s on this element, so a stored value would be ignored when the page is shown. Change it in Avada's builder. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1055
+#: includes/abilities/avada-elements.php:1057
 #: includes/abilities/wpbakery-elements.php:1374
 msgid "Give at least one of set_atts, remove_atts or text. Nothing was changed."
 msgstr ""
 
 #. translators: %1$d: the library item's post id.
-#: includes/abilities/avada-elements.php:1072
+#: includes/abilities/avada-elements.php:1074
 #, php-format
 msgid "This element shows the global library item %1$d, which every page that shows it shares. Edit item %1$d itself instead. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1238
+#: includes/abilities/avada-elements.php:1240
 #: includes/abilities/wpbakery-elements.php:1664
 msgid "One insert may add at most 50 elements, nested at most 6 deep. Split the change into smaller inserts. Nothing was changed."
 msgstr ""
 
 #. translators: 1: the refusal, 2: the parent tag or "top level", 3: the child tag.
-#: includes/abilities/avada-elements.php:1310
+#: includes/abilities/avada-elements.php:1312
 #: includes/abilities/wpbakery-elements.php:1615
 #, php-format
 msgid "%1$s Parent: %2$s. Child: %3$s."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1310
+#: includes/abilities/avada-elements.php:1312
 #: includes/abilities/wpbakery-elements.php:1615
 msgid "top level"
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1476
+#: includes/abilities/avada-elements.php:1478
 msgid "A column needs type set to its width, a fraction such as 1_2 or a percentage such as 25%. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1590
+#: includes/abilities/avada-elements.php:1592
 #: includes/abilities/wpbakery-elements.php:1981
 #: includes/abilities/wpbakery-elements.php:2008
 msgid "Give anchor_index, anchor_expect and placement together. Only an empty post takes an insert without them. Nothing was changed."
 msgstr ""
 
 #. translators: %1$d: the library item's post id.
-#: includes/abilities/avada-elements.php:1624
+#: includes/abilities/avada-elements.php:1626
 #, php-format
 msgid "That place is inside the global library item %1$d, which every page that shows it shares. Change item %1$d itself instead. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1685
+#: includes/abilities/avada-elements.php:1687
 msgid "This stored content holds HTML that would be filtered out for this user, so it needs a user who may post unfiltered HTML. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1919
+#: includes/abilities/avada-elements.php:1921
 msgid "The page fingerprint from the last avada-get-page-content read or the last write's response. A page that changed since is refused."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1927
+#: includes/abilities/avada-elements.php:1929
 #: includes/abilities/wpbakery-elements.php:2168
 msgid "Index of the element the new place is named against, from the same outline."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1928
+#: includes/abilities/avada-elements.php:1930
 msgid "The tag and fingerprint the outline returned for anchor_index."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1932
+#: includes/abilities/avada-elements.php:1934
 #: includes/abilities/wpbakery-elements.php:2187
 msgid "Where, relative to the anchor element: before or after it, or as its first or last child."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1957
+#: includes/abilities/avada-elements.php:1959
 msgid "Setting name to value, each in the input form of its kind from avada-list-elements. A column needs type, its width: a fraction such as 1_2 or a percentage."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1961
+#: includes/abilities/avada-elements.php:1963
 msgid "Inner content for an element with no children, such as a text block, a title or a button's text."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1966
+#: includes/abilities/avada-elements.php:1968
 #: includes/abilities/wpbakery-elements.php:2221
 msgid "Child elements, each with the same keys: tag, atts, text, children."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1971
+#: includes/abilities/avada-elements.php:1973
 #: includes/abilities/wpbakery-elements.php:2226
 msgid "The element to add, with its children. At most 50 elements, nested at most 6 deep."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:1983
+#: includes/abilities/avada-elements.php:1985
 msgid "Number of elements added, children included."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:2042
+#: includes/abilities/avada-elements.php:2044
 msgid "The element was saved, but the marker that makes Avada open this page in its builder could not be confirmed, so the page may open in the default editor. Set the page to use Avada's builder there, or restore the page with restore_revision_id."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:2081
+#: includes/abilities/avada-elements.php:2083
 msgid "A container must keep at least one row (a flex container that holds its columns directly, at least one column), and a row at least one column, so this change would break the layout. Move or remove the whole container or row instead. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:2108
+#: includes/abilities/avada-elements.php:2110
 msgid "False when the element was already in that place and nothing was saved."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:2253
+#: includes/abilities/avada-elements.php:2255
 msgid "Number of elements removed, children included."
 msgstr ""
 
-#: includes/abilities/avada-elements.php:2299
+#: includes/abilities/avada-elements.php:2301
 msgid "This site keeps only 1 revision per post (WP_POST_REVISIONS or the wp_revisions_to_keep filter), so WordPress would delete the revision that brings the removed element back during the same save. Raise the limit to 2 or more, or remove the element in Avada's builder. Nothing was changed."
 msgstr ""
 

@@ -344,6 +344,44 @@ final class UndoHonestyTest extends UndoTestCase {
 		$this->assertSame( 'plain', get_post( $post )->post_content );
 	}
 
+	/**
+	 * WordPress 7.2 runs kses on the HTML API for a user who may not post unfiltered HTML, and that
+	 * parser rewrites ordinary stored markup such as the tag of a core Image block. Core would store
+	 * the earlier text differently, so the revert is refused before anything is written. A user who
+	 * may post unfiltered HTML can still revert.
+	 */
+	public function test_ordinary_block_content_is_refused_on_wordpress_7_2_when_the_user_cannot_post_unfiltered_html(): void {
+		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API kses ships with WordPress 7.2.' );
+		}
+		$before = '<!-- wp:image {"id":12} --><figure class="wp-block-image"><img src="https://example.org/a.jpg" alt="" class="wp-image-12"/></figure><!-- /wp:image -->';
+		$this->assertNotSame( $before, wp_kses_post( $before ), 'Fixture: the new kses rewrites the image tag.' );
+		$post   = self::factory()->post->create( array( 'post_content' => $before ) );
+		$change = $this->change_from(
+			'aafm/update-post',
+			array(
+				'post_id' => $post,
+				'content' => 'plain',
+			)
+		);
+		$strip  = static function ( array $caps ): array {
+			unset( $caps['unfiltered_html'] );
+			return $caps;
+		};
+		add_filter( 'user_has_cap', $strip );
+		kses_init();
+		$result = aafm_undo_apply( $change, 'owner' );
+		remove_filter( 'user_has_cap', $strip );
+		kses_init();
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'aafm_undo_would_change', $result->get_error_code() );
+		$this->assertSame( 'plain', get_post( $post )->post_content );
+
+		$this->assertIsArray( aafm_undo_apply( $change, 'owner' ) );
+		$this->assertSame( $before, get_post( $post )->post_content );
+	}
+
 	public function test_failed_revert_leaves_a_revertable_change_row(): void {
 		$post    = self::factory()->post->create( array( 'post_title' => 'A' ) );
 		$change  = $this->change_from(

@@ -7,12 +7,12 @@ WordPress MCP server for Claude and ChatGPT with limited access, a pause switch,
 | **Contributors** | unaibamir |
 | **Tags** | mcp-server, ai-agent, claude, mcp, abilities-api |
 | **Requires at least** | 6.9 |
-| **Tested up to** | 7.1 |
+| **Tested up to** | 7.2 |
 | **Requires PHP** | 7.4 |
-| **Stable tag** | 1.13.1 |
+| **Stable tag** | 1.13.2 |
 | **License** | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
-Agent Abilities for MCP is a free WordPress MCP server plugin. It adds an MCP endpoint to a site and exposes WordPress abilities to AI agents, so Claude, ChatGPT, Cursor and other MCP clients can work on it as a WordPress user you choose, with that user's role and no more. It ships 229 abilities (97 core, 132 for plugins such as WooCommerce, ACF and Yoast SEO) and every one starts switched off.
+Agent Abilities for MCP is a free WordPress MCP server plugin. It adds an MCP endpoint to a site and exposes WordPress abilities to AI agents, so Claude, ChatGPT, Cursor and other MCP clients can work on it as a WordPress user you choose, with that user's role and no more. It ships 229 abilities (97 core, 132 for plugins such as WooCommerce, ACF and Yoast SEO) and all start switched off, except the read tools first-run setup turns on.
 
 This is the GitHub home of the plugin. The listing for site owners lives on [WordPress.org](https://wordpress.org/plugins/agent-abilities-for-mcp/), and this page is for anyone who wants to read the code, wire the plugin into their own stack or send a patch.
 
@@ -32,7 +32,7 @@ The admin screen has a switch for each ability, plus read-only mode, per-role an
 
 The Changes tab keeps 30 days of what agents changed with 25 of the plugin's tools and reverts a change if the item hasn't been edited since. It shows field names, never contents, though the earlier values are stored in a table in the site's database, which uninstall always drops. Two optional tools, `aafm/list-changes` and `aafm/undo-change`, let an agent undo what its own connection changed in the last 24 hours. Both start off, and the Read only, Content editor and Shop manager presets leave `aafm/undo-change` out.
 
-Playbooks are step-by-step instructions the owner writes, and agents read the Active ones through two read tools, `aafm/list-playbooks` and `aafm/get-playbook`. Writes through the plugin's general content tools to pages owned by Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Bricks or WPBakery are refused, except Restore revision on Avada and WPBakery pages. An edit that only sets the excerpt goes through and leaves the stored content as it was, unless the plugin can't tell which builder owns the post. Avada and WPBakery pages have their own tools instead: they read a page as an outline, change an element's settings or text, add, move and remove elements, and refuse any save that would change something else on the page.
+Playbooks are step-by-step instructions the owner writes, and agents read the Active ones through two read tools, `aafm/list-playbooks` and `aafm/get-playbook`. Writes through the plugin's general content tools to pages owned by Elementor, Divi, Enfold, WPBakery or another page builder on the list in the readme.txt FAQ are refused, except Restore revision on Avada and WPBakery pages. An edit that only sets the excerpt goes through and leaves the stored content as it was, unless the plugin can't tell which builder owns the post. Avada and WPBakery pages have their own tools instead: they read a page as an outline, change an element's settings or text, add, move and remove elements, and refuse any save that would change something else on the page.
 
 Minimum versions: WooCommerce 9.1, All in One SEO 4.9.8, The Events Calendar 6.17.3.1 and Event Tickets 5.29.3.1. Below these, their tools stay hidden and the Integrations tab says why. A plugin that doesn't declare its reads as read-only has them treated as writes, so read-only mode unloads them. A tool whose own permission check needs an item id is listed for anyone who can edit posts, and that plugin's own check refuses the call if their role can't run it.
 
@@ -41,7 +41,7 @@ One scope note: the Adapter has a default server that other plugins can publish 
 ## Install and connect
 
 1. Copy the plugin to `/wp-content/plugins/agent-abilities-for-mcp`, or install it from the Plugins screen, and activate it.
-2. Open Agent Abilities for MCP in the admin menu and switch on the tools you want on the Abilities tab, since none of this plugin's tools is on by default.
+2. Open Agent Abilities for MCP in the admin menu and switch on the tools you want on the Abilities tab, since first-run setup turns on only a set of read tools and nothing else is on by default.
 3. Copy the endpoint from the Connection tab. Hosted apps (ChatGPT, Claude, Manus) take the URL as a custom connector and ask you to approve it once over OAuth.
 4. Click Check my connection to confirm the server answers.
 
@@ -153,13 +153,13 @@ The plugin calls no AI provider and sends no telemetry. It makes two kinds of re
 
 ### Why do I see "Another version of MCP Adapter is already loaded"?
 
-That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone MCP Adapter plugin is active too, this plugin asks it to step aside quietly, unless your site already sets the WP_MCP_AUTOLOAD constant.
+That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
 
 If the notice still shows, another plugin ships its own copy of the adapter. The Connection Doctor report on the Connection tab shows which copy is running. If it says bundled, this plugin's copy is in use and the notice comes from the other plugin's copy, so update or remove the plugin that bundles its own MCP Adapter.
 
 ### Can an AI agent clear my page cache, check redirects or see my backups?
 
-Yes, with 13 tools that start switched off and need a user who can manage options. Four work with your page cache plugin: one reports which supported cache plugins are active, and three clear one post, one URL or the whole site. Each result says, per plugin, whether a cached copy was found and removed, the purge was only requested, or it failed or was skipped. LiteSpeed Cache, W3 Total Cache and Proxy Cache Purge can't confirm a removal, so their results say requested. Supported: WP Super Cache, WP Fastest Cache, W3 Total Cache, WP-Optimize, Cache Enabler, Hummingbird, Jetpack Boost, SpeedyCache, Breeze, SiteGround Speed Optimizer, LiteSpeed Cache, Nginx Helper and Proxy Cache Purge.
+Yes, with 13 tools that need a user who can manage options. All start switched off, but first-run setup turns on the three health tools below with its other read tools. Four work with your page cache plugin: one reports which supported cache plugins are active, and three clear one post, one URL or the whole site. Each result says, per plugin, whether a cached copy was found and removed, the purge was only requested, or it failed or was skipped. LiteSpeed Cache, W3 Total Cache and Proxy Cache Purge can't confirm a removal, so their results say requested. Supported: WP Super Cache, WP Fastest Cache, W3 Total Cache, WP-Optimize, Cache Enabler, Hummingbird, Jetpack Boost, SpeedyCache, Breeze, SiteGround Speed Optimizer, LiteSpeed Cache, Nginx Helper and Proxy Cache Purge.
 
 Four more tools read redirects from Redirection, Rank Math, Safe Redirect Manager, 301 Redirects and Slim SEO. They list redirects, read one and test which redirect a URL would hit, and they list not-found addresses for every plugin except Safe Redirect Manager, which keeps no such log. They change nothing. Two tools report UpdraftPlus backups, and three report Site Health results, waiting updates and scheduled tasks. On a multisite network the purge and backup tools are refused and the health tools need a super admin.
 
@@ -183,6 +183,14 @@ A setting on the Settings tab that starts off. You tick the risky tools it cover
 The Model Context Protocol is an open specification that Anthropic originally developed. Claude, ChatGPT, Cursor, VS Code, Gemini and other product names belong to their owners, and Agent Abilities for MCP is a third-party plugin that isn't affiliated with, endorsed by or sponsored by any of them.
 
 ## Changelog
+### 1.13.2
+
+* **Fix:** Agent writes to pages built with Enfold, Thrive Architect, SiteOrigin, BeTheme and nine other page builders (the FAQ lists them) reported success but could change nothing or damage the layout; they are now refused, as for Elementor and the rest. Only an excerpt-only edit goes through, so title, status and term changes sent with the update tools are refused too, and a title, content or status change made on such a page before the update can't be undone from change history.
+* **Fix:** On WordPress 7.2, a whole number in the 64-bit integer range sent as a custom field value no longer loses digits, and WordPress 7.2's default theme, Ipsum, no longer starts the MCP Adapter's default server in Automatic mode.
+* **Fix:** On WordPress 7.2 the WPBakery and Avada text tools let a user who can't post unfiltered HTML write a square bracket as a character reference with no semicolon; it is now refused. On a WPML site the Connection tab could show the endpoint inside a language directory, where OAuth sign-in fails; it now shows the main address. The setup wizard now turns OAuth on when you copy the URL, so a client can connect before you click Continue.
+* **Fix:** Requests that failed with an MCP protocol error (an unknown method or tool, an unsupported protocol version) left no row in the Activity Log; they are logged again, and a request refused over its Mcp-Method or Mcp-Name header is now logged too. An unknown method inside a session is answered in band again, not with an HTTP 404 that a client reads as a closed session, and browser clients can send the Mcp-Method and Mcp-Name headers.
+* **Chore:** Tested up to WordPress 7.2. The FAQ lists every page builder the guard covers and explains which WPBakery and Avada edits, and which reverts, a user who can't post unfiltered HTML is refused from WordPress 7.2.
+
 ### 1.13.1
 
 * **Fix:** Clients that left out the MCP-Protocol-Version header after connecting got an HTTP 400 on every later request; they now connect, with the bundled MCP Adapter updated to 0.7.2.

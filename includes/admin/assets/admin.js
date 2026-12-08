@@ -4612,8 +4612,9 @@
 		 * live/inert endpoint field, the app-password path, the write toggle, and finish/dismiss.
 		 *
 		 * The wizard markup is rendered server-side only when setup is due, so this returns early
-		 * when the modal is absent. OAuth is written to the option solely on the explicit
-		 * "Continue" click past the connection step (aafm_quickconnect_oauth), never on load.
+		 * when the modal is absent. OAuth is written to the option (aafm_quickconnect_oauth) only on
+		 * an explicit operator action: copying the endpoint URL, flipping the switch, or the
+		 * "Continue" click past the connection step. Never on load.
 		 */
 		#bindQuickConnect() {
 			const root = document.querySelector( '#aafm-qc' );
@@ -4723,6 +4724,34 @@
 			const nextline = root.querySelector( '[data-qc-nextline]' );
 			const hint = root.querySelector( '[data-qc-hint]' );
 
+			// What the database holds. The switch renders on (the recommended choice) even on a new
+			// install where OAuth is still off, so this is what decides whether a write is needed.
+			let oauthSaved = oauth.dataset.qcOauthSaved === '1';
+			const oauthOnHint = () => ( oauthSaved
+				? this.#t( 'qcOauthSaved', 'OAuth is on. Paste the URL into your agent, then continue.' )
+				: this.#t( 'qcOauthOn', 'Copy the URL to turn OAuth on, then continue.' ) );
+
+			// Write the switch's state when it differs from the saved one. Returns false only when a
+			// needed write failed, with the reason shown in the hint.
+			const saveOauth = async () => {
+				const wanted = oauth.checked;
+				if ( wanted === oauthSaved ) {
+					return true;
+				}
+				const json = await this.#post( 'aafm_quickconnect_oauth', { enabled: wanted ? 1 : 0 } );
+				if ( ! json?.success ) {
+					if ( hint ) {
+						hint.textContent = json?.data?.message ?? this.#t( 'requestFailed', 'Request failed.' );
+					}
+					return false;
+				}
+				oauthSaved = wanted;
+				if ( hint && oauth.checked ) {
+					hint.textContent = oauthOnHint();
+				}
+				return true;
+			};
+
 			const applyOauth = () => {
 				state.oauth = oauth.checked;
 				if ( oauth.checked ) {
@@ -4732,7 +4761,7 @@
 					nextline.classList.remove( 'is-hidden' );
 					state.method = 'oauth';
 					if ( hint ) {
-						hint.textContent = this.#t( 'qcOauthOn', 'OAuth is on. Copy the URL, then continue.' );
+						hint.textContent = oauthOnHint();
 					}
 				} else {
 					urlField.classList.remove( 'is-live' );
@@ -4745,7 +4774,17 @@
 					}
 				}
 			};
-			oauth.addEventListener( 'change', applyOauth );
+			// The switch saves itself once something is saved: turning it off after a copy must not
+			// leave OAuth on behind a switch that reads off. Before any save, off is already the
+			// stored state, so no write happens.
+			oauth.addEventListener( 'change', () => {
+				applyOauth();
+				saveOauth();
+			} );
+			// Copying the URL, by the button or a keyboard copy from the field, turns OAuth on in the
+			// background, so a URL pasted into ChatGPT or Claude before Continue already works.
+			urlCopy.addEventListener( 'click', () => saveOauth() );
+			urlField.addEventListener( 'copy', () => saveOauth() );
 
 			// ---- Job 1: app-password disclosure ----
 			const alt = root.querySelector( '[data-qc-altauth]' );
@@ -4789,19 +4828,14 @@
 				}
 			} );
 
-			// ---- Job 1: Continue writes OAuth (the one explicit enable point) ----
+			// ---- Job 1: Continue saves whatever the switch says, if a copy has not already ----
 			// Only advance when the write actually succeeded, so a denied, expired-nonce, or failed
 			// call surfaces an error here instead of letting Finish later report a connection that is
 			// not really on. Mirrors the finish handler's inline-error pattern.
 			root.querySelector( '[data-qc-next="2"]' ).addEventListener( 'click', async () => {
-				const json = await this.#post( 'aafm_quickconnect_oauth', { enabled: oauth.checked ? 1 : 0 } );
-				if ( ! json?.success ) {
-					if ( hint ) {
-						hint.textContent = json?.data?.message ?? this.#t( 'requestFailed', 'Request failed.' );
-					}
-					return;
+				if ( await saveOauth() ) {
+					goStep( 2 );
 				}
-				goStep( 2 );
 			} );
 
 			// ---- Job 2: write toggle ----

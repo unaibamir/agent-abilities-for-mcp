@@ -409,6 +409,26 @@ function aafm_bridge_forward_input( $live, $input ) {
 }
 
 /**
+ * The input to hand a foreign ability's check_permissions(): forwarded, then prepared on the foreign
+ * ability itself where core prepares input (WordPress 7.2 and later).
+ *
+ * 7.2's execute() normalizes, validates and sanitizes input before the permission callback runs, and
+ * core asks direct callers of check_permissions() to do the same. The wrapper's own schema is a
+ * flattened copy of the foreign one, so it can cast a value differently ("5" kept a string by the
+ * copy, cast to 5 by the foreign ability); preparing on the foreign ability gives its callback the
+ * value its own execute() will give it. Below 7.2 there is no prepare_input() and the forwarded
+ * input is returned as before.
+ *
+ * @param WP_Ability $live  The resolved foreign ability.
+ * @param mixed      $input Input handed to our wrapper.
+ * @return mixed|WP_Error The input to check, or the foreign ability's own refusal of it.
+ */
+function aafm_bridge_permission_input( WP_Ability $live, $input ) {
+	$forwarded = aafm_bridge_forward_input( $live, $input );
+	return method_exists( $live, 'prepare_input' ) ? $live->prepare_input( $forwarded ) : $forwarded;
+}
+
+/**
  * Remember which foreign ability a bridged wrapper fronts, so the id-free discovery probe can ask
  * that ability directly.
  *
@@ -451,7 +471,10 @@ function aafm_bridge_permission_state( string $foreign_slug, $input ): string {
 		return 'gone';
 	}
 
-	$answer = $live->check_permissions( aafm_bridge_forward_input( $live, $input ) );
+	// The id-free discovery probe sends input the foreign schema usually refuses (a missing required
+	// field); nothing runs, so it is still asked with the forwarded input, as before WordPress 7.2.
+	$prepared = aafm_bridge_permission_input( $live, $input );
+	$answer   = $live->check_permissions( is_wp_error( $prepared ) ? aafm_bridge_forward_input( $live, $input ) : $prepared );
 	if ( true === $answer ) {
 		return 'allow';
 	}
@@ -936,7 +959,12 @@ function aafm_register_enabled_bridged_abilities(): void {
 				// closure in aafm_register_ability_with_log() on the tools/call path, and
 				// aafm_user_can_discover_bridged_ability() on the tools/list path. If a NEW caller
 				// ever invokes this closure directly, it must carry its own guard.
-				return true === $live->check_permissions( aafm_bridge_forward_input( $live, $input ) );
+				// Prepared on the foreign ability, so its callback sees what its own execute() will pass.
+				// Input it refuses is asked with the forwarded input, as before WordPress 7.2 and as the
+				// discovery probe does. Answering false here would read as "Permission denied"; the
+				// foreign execute() refuses that input itself and gives its reason.
+				$prepared = aafm_bridge_permission_input( $live, $input );
+				return true === $live->check_permissions( is_wp_error( $prepared ) ? aafm_bridge_forward_input( $live, $input ) : $prepared );
 			},
 			'execute_callback'    => static function ( $input = null ) use ( $foreign_slug ) {
 				$live = wp_get_ability( $foreign_slug );

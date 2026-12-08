@@ -18,6 +18,13 @@ use AAFM\Tests\TestCase;
  */
 class SettingsAccessCardsTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	use AjaxHarness;
 
 	private const CLIENT = 'client_settings_roles';

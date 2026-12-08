@@ -51,12 +51,15 @@ final class McpErrorStatusTest extends TestCase {
 	}
 
 	/**
-	 * Build a request against the MCP route.
+	 * Build a request of a session against the MCP route. Every request of a session carries the
+	 * header after initialize, and the rewrite applies to those requests only.
 	 *
 	 * @return WP_REST_Request
 	 */
 	private function mcp_request(): WP_REST_Request {
-		return new WP_REST_Request( 'POST', aafm_mcp_rest_route() );
+		$request = new WP_REST_Request( 'POST', aafm_mcp_rest_route() );
+		$request->set_header( 'Mcp-Session-Id', '11111111-2222-4333-8444-555555555555' );
+		return $request;
 	}
 
 	/**
@@ -92,10 +95,24 @@ final class McpErrorStatusTest extends TestCase {
 	 * to that spelling as it does to the plain route.
 	 */
 	public function test_the_newline_route_core_dispatches_to_mcp_is_rewritten_too(): void {
-		$request  = new WP_REST_Request( 'POST', aafm_mcp_rest_route() . "\n" );
+		$request = $this->mcp_request();
+		$request->set_route( aafm_mcp_rest_route() . "\n" );
 		$response = new WP_REST_Response( $this->jsonrpc_error_body( -32003, 'req-1' ), 404 );
 
 		$this->assertSame( 200, $this->filter( $response, $request )->get_status() );
+	}
+
+	/**
+	 * MCP 2026-07-28 has no sessions and requires HTTP 404 with -32601 for a method the server does
+	 * not implement. A request of that revision carries no session header, so its 404 is kept.
+	 */
+	public function test_method_not_found_without_a_session_keeps_404(): void {
+		$response = new WP_REST_Response( $this->jsonrpc_error_body( -32601 ), 404 );
+
+		$out = $this->filter( $response, new WP_REST_Request( 'POST', aafm_mcp_rest_route() ) );
+
+		$this->assertSame( 404, $out->get_status() );
+		$this->assertSame( -32601, $out->get_data()['error']['code'] );
 	}
 
 	/**

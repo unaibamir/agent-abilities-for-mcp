@@ -34,7 +34,7 @@ final class AvadaTest extends TestCase {
 	}
 
 	private function make_avada_post( string $content ): int {
-		$id = self::factory()->post->create( array( 'post_content' => $content ) );
+		$id = $this->create_unfiltered_post( array( 'post_content' => $content ) );
 		update_post_meta( $id, 'fusion_builder_status', 'active' );
 		return $id;
 	}

@@ -14,6 +14,13 @@ use AAFM\Tests\TestCase;
 
 final class PlaybooksTabTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	use AjaxHarness;
 
 	private const ACTIONS = array( 'aafm_ajax_save_playbook', 'aafm_ajax_delete_playbook', 'aafm_ajax_add_starter_playbook' );

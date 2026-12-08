@@ -16,6 +16,7 @@ declare( strict_types=1 );
 namespace AAFM\Tests\Abilities;
 
 use AAFM\Tests\Support\QueryFaultInjector;
+use AAFM\Tests\Support\SuspendedPostCache;
 use AAFM\Tests\TestCase;
 use WP_Error;
 use WP_Post;
@@ -1451,6 +1452,7 @@ final class MediaWriteTest extends TestCase {
 			$updates   = did_action( 'pre_post_update' );
 			$suspended = wp_suspend_cache_addition();
 			wp_suspend_cache_addition( true );
+			SuspendedPostCache::wrap();
 			wp_cache_delete( $created, 'posts' );
 			$needle = sprintf( 'SELECT * FROM %1$s WHERE ID = %2$d LIMIT 1', $wpdb->posts, $created );
 			$inner  = QueryFaultInjector::leak_row_filter(
@@ -1495,6 +1497,7 @@ final class MediaWriteTest extends TestCase {
 			if ( null !== $suspended ) {
 				wp_suspend_cache_addition( $suspended );
 			}
+			SuspendedPostCache::unwrap();
 		}
 
 		$this->assertGreaterThan( 0, $created, 'the upload created an attachment' );

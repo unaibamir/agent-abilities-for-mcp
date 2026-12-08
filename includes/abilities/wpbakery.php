@@ -472,7 +472,9 @@ function aafm_wpbakery_body_text( string $text ) {
 	$decoded = aafm_wpbakery_decode_entities( $text, true );
 	$clean   = wp_kses_post( $decoded );
 	if ( ! current_user_can( 'unfiltered_html' ) ) {
-		if ( false !== strpbrk( $decoded, '[]' ) ) {
+		// The stored form is checked too, decoded: WordPress 7.2 kses completes a numeric reference that
+		// has no semicolon (&#91 is stored as &#91;), which the decoder above does not match.
+		if ( false !== strpbrk( $decoded . $clean . aafm_wpbakery_decode_entities( $clean ), '[]' ) ) {
 			return new WP_Error(
 				'aafm_wpbakery_brackets_need_unfiltered_html',
 				__( 'Square brackets in this text need a user who may post unfiltered HTML, because WPBakery can turn them into an element the next time the page is saved in its editor. Remove the brackets, or ask such a user to make the edit. Nothing was changed.', 'agent-abilities-for-mcp' ),

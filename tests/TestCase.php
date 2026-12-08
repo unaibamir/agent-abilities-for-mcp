@@ -17,6 +17,34 @@ use WP_UnitTestCase;
 abstract class TestCase extends WP_UnitTestCase {
 
 	/**
+	 * Whether this class runs under WordPress's legacy kses parser; see use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = false;
+
+	/**
+	 * Inputs to wp_kses() captured under the legacy pin, keyed by a hash of the call; see use_legacy_kses().
+	 *
+	 * @var array<string,array{0:string,1:mixed,2:mixed}>
+	 */
+	private $kses_inputs = array();
+
+	/**
+	 * True while the parity check runs wp_kses() itself, so it does not capture its own calls.
+	 *
+	 * @var bool
+	 */
+	private $kses_comparing = false;
+
+	/**
+	 * Inputs that already matched under both parsers in this process.
+	 *
+	 * @var array<string,bool>
+	 */
+	private static $kses_compared = array();
+
+	/**
 	 * Ignore the adapter's bundled-copy deprecation notice.
 	 *
 	 * From 0.7.0 the adapter reports every request that runs it as a library instead of as the
@@ -42,6 +70,14 @@ abstract class TestCase extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		if ( $this->legacy_kses ) {
+			$this->use_legacy_kses();
+			// The classes that pin the parser for the whole class are the ones that render the admin.
+			// Their wp_kses() inputs are checked against the HTML API parser in tear_down().
+			if ( function_exists( 'wp_sanitize_html_kses' ) ) {
+				add_filter( 'pre_kses', array( $this, 'capture_kses_input' ), -1000, 3 );
+			}
+		}
 		// The wire tests host this plugin's tools on throwaway servers whose ids start with "aafm-";
 		// the default-server guards must treat those like the governed server. WP_UnitTestCase
 		// restores the hook table after each test, so nothing here leaks.
@@ -146,6 +182,7 @@ abstract class TestCase extends WP_UnitTestCase {
 	 * CPT/admin case starts from a clean registry and a clean allowlist.
 	 */
 	public function tear_down(): void {
+		$kses_diffs = $this->kses_parity_diffs();
 		foreach ( array_keys( get_post_types() ) as $type ) {
 			// aafm_*: this plugin's own throwaway CPT test fixtures. tribe_*: the real TEC post
 			// types TecStubStore::aafm_tec_stub_register_post_types() registers for real (so
@@ -189,6 +226,11 @@ abstract class TestCase extends WP_UnitTestCase {
 			$this->rest_server_swapped = false;
 		}
 		parent::tear_down();
+		// Fail only when there is something to report: an assertion on every test would stop
+		// failOnRisky from catching a test that asserts nothing.
+		if ( array() !== $kses_diffs ) {
+			$this->fail( "WordPress 7.2's HTML API kses changes what this markup means; see use_legacy_kses().\n" . implode( "\n", $kses_diffs ) );
+		}
 	}
 
 	/**
@@ -345,6 +387,165 @@ abstract class TestCase extends WP_UnitTestCase {
 		$error = $wpdb->last_error;
 		$wpdb->suppress_errors( $suppressed );
 		return '' === $error;
+	}
+
+	/**
+	 * Run the rest of this test under WordPress's legacy kses parser.
+	 *
+	 * WordPress 7.2 reimplements wp_kses() with the HTML API and turns it on by default. It serializes the
+	 * same markup differently: attributes in another order, quote and named entities in text decoded, no
+	 * self-closing slash on a void element. A test whose expected string is the legacy serialization
+	 * uses this, so it keeps testing this plugin's logic rather than core's serializer. What the HTML API
+	 * parser does to this plugin's output is pinned separately (KsesParserParityTest for admin markup,
+	 * Wp72KsesBuilderTest for builder pages). Below 7.2 the filter does not exist and this does nothing.
+	 * The hook is removed with every other hook at tear-down.
+	 *
+	 * A class that sets $legacy_kses renders the admin. On 7.2 set_up() also captures every wp_kses()
+	 * input such a test produces, and tear_down() filters each one with both parsers and fails the test
+	 * when their tokens differ. So those classes still prove the HTML API parser keeps the meaning of the
+	 * admin markup they rendered, with its data in it. A test that calls this method itself feeds agent
+	 * input that kses is meant to change; Wp72KsesBuilderTest covers what 7.2 does to that.
+	 */
+	protected function use_legacy_kses(): void {
+		add_filter( 'wp_kses_force_legacy_parser', '__return_true', PHP_INT_MAX );
+	}
+
+	/**
+	 * Remember one wp_kses() input for the parity check in tear_down().
+	 *
+	 * @param mixed $content   Markup.
+	 * @param mixed $allowed   Allowed HTML.
+	 * @param mixed $protocols Allowed protocols.
+	 * @return mixed The content, unchanged.
+	 */
+	public function capture_kses_input( $content, $allowed, $protocols ) {
+		if ( ! $this->kses_comparing && is_string( $content ) && '' !== $content ) {
+			$key                       = md5( serialize( array( $content, $allowed, $protocols ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- a dedupe key, never stored.
+			$this->kses_inputs[ $key ] = array( $content, $allowed, $protocols );
+		}
+		return $content;
+	}
+
+	/**
+	 * Filter each captured input with both kses parsers and list the ones whose tokens differ.
+	 *
+	 * An input that already matched earlier in this process is skipped, so a markup string the admin
+	 * renders in every test costs one comparison.
+	 *
+	 * @return list<string> The first 200 bytes of each input the two parsers disagree on.
+	 */
+	private function kses_parity_diffs(): array {
+		$diffs                = array();
+		$this->kses_comparing = true;
+		foreach ( $this->kses_inputs as $key => $row ) {
+			if ( isset( self::$kses_compared[ $key ] ) ) {
+				continue;
+			}
+			list( $content, $allowed, $protocols ) = $row;
+			$legacy                                = $this->kses_with_parser( $content, $allowed, $protocols, true );
+			$modern                                = $this->kses_with_parser( $content, $allowed, $protocols, false );
+			if ( $this->kses_tokens( $legacy ) === $this->kses_tokens( $modern ) ) {
+				// Only a match is remembered. A differing input is reported by every test that renders it,
+				// so a skip or an earlier failure in the first such test cannot lose it.
+				self::$kses_compared[ $key ] = true;
+			} else {
+				$diffs[] = substr( $content, 0, 200 );
+			}
+		}
+		$this->kses_comparing = false;
+		$this->kses_inputs    = array();
+		return $diffs;
+	}
+
+	/**
+	 * Run wp_kses() with one parser forced. The force is a closure, so removing it never removes the
+	 * class-wide pin of use_legacy_kses().
+	 *
+	 * @param string $content   Markup.
+	 * @param mixed  $allowed   Allowed HTML.
+	 * @param mixed  $protocols Allowed protocols.
+	 * @param bool   $legacy    Whether to force the legacy parser.
+	 * @return string
+	 */
+	protected function kses_with_parser( string $content, $allowed, $protocols, bool $legacy ): string {
+		$force = static fn(): bool => $legacy;
+		add_filter( 'wp_kses_force_legacy_parser', $force, PHP_INT_MAX );
+		try {
+			return wp_kses( $content, $allowed, $protocols );
+		} finally {
+			remove_filter( 'wp_kses_force_legacy_parser', $force, PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * Markup as a serialization-free token list: tag names, attribute names with decoded values in
+	 * any order, and decoded text.
+	 *
+	 * @param string $html Markup.
+	 * @return list<string>
+	 */
+	protected function kses_tokens( string $html ): array {
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		$out       = array();
+		$text      = '';
+		while ( $processor->next_token() ) {
+			$type = $processor->get_token_type();
+			if ( '#text' === $type ) {
+				$text .= $processor->get_modifiable_text();
+				continue;
+			}
+			if ( '' !== trim( $text ) ) {
+				$out[] = 'text:' . (string) preg_replace( '/\s+/', ' ', trim( $text ) );
+			}
+			$text = '';
+			if ( '#tag' !== $type ) {
+				$out[] = $type . ':' . $processor->get_modifiable_text();
+				continue;
+			}
+			$name = strtolower( (string) $processor->get_tag() );
+			if ( $processor->is_tag_closer() ) {
+				$out[] = '/' . $name;
+				continue;
+			}
+			$attributes = array();
+			foreach ( (array) $processor->get_attribute_names_with_prefix( '' ) as $attribute ) {
+				$value                    = $processor->get_attribute( $attribute );
+				$attributes[ $attribute ] = true === $value ? '' : (string) $value;
+			}
+			ksort( $attributes );
+			$out[] = '<' . $name . ' ' . (string) wp_json_encode( $attributes );
+			$inner = trim( $processor->get_modifiable_text() );
+			if ( '' !== $inner ) {
+				$out[] = 'raw:' . (string) preg_replace( '/\s+/', ' ', $inner );
+			}
+		}
+		if ( '' !== trim( $text ) ) {
+			$out[] = 'text:' . (string) preg_replace( '/\s+/', ' ', trim( $text ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * Create a post whose content is stored exactly as given, the way a builder page saved by a user who
+	 * may post unfiltered HTML is stored.
+	 *
+	 * The factory saves as the current user, and with no user kses filters the content. WordPress 7.2's
+	 * kses rewrites markup its legacy parser kept (quote entities in text, attribute order), which would
+	 * change a fixture before the test reads it.
+	 *
+	 * @param array<string,mixed> $args Post fields.
+	 * @return int Post ID.
+	 */
+	protected function create_unfiltered_post( array $args ): int {
+		$filtered = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		kses_remove_filters();
+		try {
+			return (int) self::factory()->post->create( $args );
+		} finally {
+			if ( $filtered ) {
+				kses_init_filters();
+			}
+		}
 	}
 
 	/**

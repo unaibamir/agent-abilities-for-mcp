@@ -64,6 +64,109 @@ final class BlockMarkupFidelityTest extends TestCase {
 		return parse_blocks( $this->stored( $res ) );
 	}
 
+	/**
+	 * The attributes of the first block once its normalized markup has been through wp_kses_post().
+	 *
+	 * @param string $raw Block markup.
+	 * @return array<string,mixed>
+	 */
+	private function kses_attrs( string $raw ): array {
+		return (array) parse_blocks( $this->legacy_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) )[0]['attrs'];
+	}
+
+	/**
+	 * Runs wp_kses_post() on core's legacy parser, which is the pass the sanitizer runs for a user
+	 * who may post unfiltered HTML. Core's own filter is used here, not the plugin's helper, so these
+	 * comparisons fail if the sanitizer stops forcing the parser. Below WordPress 7.2 nothing reads
+	 * the filter and this is plain wp_kses_post().
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private function legacy_kses_post( string $html ): string {
+		$legacy = static fn(): bool => true;
+		add_filter( 'wp_kses_force_legacy_parser', $legacy, PHP_INT_MAX );
+		try {
+			return wp_kses_post( $html );
+		} finally {
+			remove_filter( 'wp_kses_force_legacy_parser', $legacy, PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * Turn WordPress 7.2's HTML API kses on for the rest of the test, whatever a later core default
+	 * is. The sanitizer still has to pick the legacy parser for an administrator.
+	 */
+	private function force_html_api_kses(): void {
+		if ( ! function_exists( 'wp_sanitize_html_kses' ) ) {
+			$this->markTestSkipped( 'The HTML API kses ships with WordPress 7.2.' );
+		}
+		add_filter( 'wp_kses_force_legacy_parser', '__return_false', PHP_INT_MAX );
+	}
+
+	/**
+	 * Core's Code block stores "[" as &#91; so a shortcode shown as an example is not run. WordPress
+	 * 7.2's kses decodes it, which would turn the example into a live shortcode. Core does not filter
+	 * an administrator's content, so the plugin's own pass must not either.
+	 */
+	public function test_an_escaped_shortcode_in_a_code_block_stays_escaped_for_an_admin_on_the_html_api_kses(): void {
+		$this->force_html_api_kses();
+		$this->admin();
+		$raw = '<!-- wp:code --><pre class="wp-block-code"><code>&#91;contact-form-7 id="12" title="Contact"]</code></pre><!-- /wp:code -->';
+
+		$stored = $this->stored( $this->create( $raw ) );
+
+		$this->assertSame( '<!-- wp:code --><pre class="wp-block-code"><code>&#091;contact-form-7 id="12" title="Contact"]</code></pre><!-- /wp:code -->', $stored );
+	}
+
+	public function test_a_quote_entity_in_a_shortcode_attribute_survives_for_an_admin_on_the_html_api_kses(): void {
+		$this->force_html_api_kses();
+		$this->admin();
+		$raw = '<!-- wp:shortcode -->[su_button url="#" desc="Say &quot;hi&quot;"]Go[/su_button]<!-- /wp:shortcode -->';
+
+		$this->assertSame( $raw, $this->stored( $this->create( $raw ) ) );
+	}
+
+	/**
+	 * Core's own save filter runs the same parser for a user without unfiltered_html, in wp-admin
+	 * too, so the plugin stores what core would store.
+	 */
+	public function test_a_user_without_unfiltered_html_keeps_the_default_parser_on_the_html_api_kses(): void {
+		$this->force_html_api_kses();
+		$this->author();
+		$raw = '<!-- wp:code --><pre class="wp-block-code"><code>&#91;contact-form-7 id="12"]</code></pre><!-- /wp:code -->';
+
+		$this->assertSame( wp_kses_post( $raw ), aafm_kses_block_markup( $raw )['content'] );
+		// The default parser keeps the reference as written; the legacy one would pad it to &#091;.
+		$this->assertStringContainsString( '<code>&#91;contact-form-7', aafm_kses_block_markup( $raw )['content'] );
+	}
+
+	public function test_the_legacy_parser_is_forced_for_the_one_call_only(): void {
+		$this->force_html_api_kses();
+		$this->admin();
+
+		$this->assertSame( '&#091;x]', aafm_kses_post( '&#91;x]' ) );
+		$this->assertSame( '&#91;x]', wp_kses_post( '&#91;x]' ), 'The parser choice does not outlive the call.' );
+		$this->assertNotFalse( has_filter( 'wp_kses_force_legacy_parser', '__return_false' ), 'A callback the site added is still on the hook.' );
+	}
+
+	public function test_replace_in_post_keeps_an_escaped_bracket_for_an_admin_on_the_html_api_kses(): void {
+		$this->force_html_api_kses();
+		$this->admin();
+		$id = (int) self::factory()->post->create( array( 'post_content' => '<p>Paste MARK here.</p>' ) );
+
+		$out = aafm_exec_replace_in_post(
+			array(
+				'post_id' => $id,
+				'search'  => 'MARK',
+				'replace' => '&#91;gallery&#93;',
+			)
+		);
+
+		$this->assertIsArray( $out, is_wp_error( $out ) ? $out->get_error_message() : 'not an array' );
+		$this->assertSame( '<p>Paste &#091;gallery&#093; here.</p>', (string) get_post( $id )->post_content );
+	}
+
 	public function test_ampersand_in_block_data_round_trips_for_an_admin(): void {
 		$this->admin();
 		$res = $this->create( '<!-- wp:rosh/contact-card {"name":"rosh/contact-card","data":{"lead":"Saturday & Sunday: closed"},"mode":"preview"} /-->' );
@@ -143,7 +246,9 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$this->assertSame( 'S & S', $data['a'] ?? null );
 		$this->assertSame( 'a > b < c', $data['b'] ?? null );
 		$this->assertSame( 'javascript:alert(1)', $data['e'] ?? null );
-		$this->assertSame( 'alert(1)ok', $data['c'] ?? null );
+		// The kses value, whichever parser ran: the legacy one keeps the script text, 7.2's drops it.
+		$this->assertSame( $this->kses_attrs( '<!-- wp:rosh/x {"c":"<script>alert(1)</script>ok"} /-->' )['c'], $data['c'] ?? null );
+		$this->assertStringNotContainsString( '<', (string) ( $data['c'] ?? '' ) );
 		$this->assertSame( 'var(--wp--x)', $data['d'] ?? null );
 		$this->assertStringNotContainsString( '<script', $out );
 		$this->assertSame( 1, substr_count( $out, '<!-- wp:rosh/x' ) );
@@ -154,7 +259,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$raw = '<p>Hi & bye</p>';
 		$res = $this->create( $raw );
 
-		$this->assertSame( wp_kses_post( $raw ), $this->stored( $res ) );
+		$this->assertSame( $this->legacy_kses_post( $raw ), $this->stored( $res ) );
 	}
 
 	public function test_block_markup_with_nothing_to_restore_is_byte_identical_to_today(): void {
@@ -162,7 +267,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$raw = '<!-- wp:paragraph {"style":{"color":{"text":"#fff"}}} --><p class="has-text-color" style="color:#fff">A &amp; B</p><!-- /wp:paragraph -->';
 		$res = $this->create( $raw );
 
-		$this->assertSame( wp_kses_post( $raw ), $this->stored( $res ) );
+		$this->assertSame( $this->legacy_kses_post( $raw ), $this->stored( $res ) );
 	}
 
 	/**
@@ -176,7 +281,8 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 		$this->assertSame( array( 'b', 'c' ), array_keys( $attrs ) );
 		$this->assertSame( 'a > b < c', $attrs['b'] );
-		$this->assertSame( 'alert(1)ok', $attrs['c'] );
+		$this->assertSame( $this->kses_attrs( '<!-- wp:rosh/x {"c":"<script>alert(1)</script>ok"} /-->' )['c'], $attrs['c'] );
+		$this->assertStringNotContainsString( '<', $attrs['c'] );
 	}
 
 	/**
@@ -250,15 +356,17 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 		$this->assertSame( 'core/paragraph', parse_blocks( $raw )[0]['blockName'], 'Fixture: the parser reads the spaced delimiter.' );
 		$this->assertNotSame( serialize_blocks( parse_blocks( $raw ) ), $raw, 'Fixture: the markup is not canonical.' );
-		$this->assertSame( wp_kses_post( $raw ), aafm_kses_block_markup( $raw )['content'] );
+		$this->assertSame( $this->legacy_kses_post( $raw ), aafm_kses_block_markup( $raw )['content'] );
 	}
 
 	public function test_a_value_that_can_open_a_tag_is_still_cleaned(): void {
 		$this->admin();
-		$raw    = '<!-- wp:rosh/x {"plain":"A & B","img":"<img src=x onerror=alert(1)>hi","comment":"<!-- x -->y","closer":"</p>z"} /-->';
+		// The comment value is JSON-escaped, as serialize_blocks() writes it: a raw "-->" ends the block comment for
+		// the block parser of WordPress 7.2, as it does for a browser.
+		$raw    = '<!-- wp:rosh/x {"plain":"A & B","img":"<img src=x onerror=alert(1)>hi","comment":"\u003c!\u002d\u002d x \u002d\u002d\u003ey","closer":"</p>z"} /-->';
 		$result = aafm_kses_block_markup( $raw );
 		$attrs  = parse_blocks( $result['content'] )[0]['attrs'] ?? array();
-		$kses   = parse_blocks( wp_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) )[0]['attrs'];
+		$kses   = parse_blocks( $this->legacy_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) )[0]['attrs'];
 
 		$this->assertSame( 'A & B', $attrs['plain'] ?? null, 'A plain value is restored.' );
 		foreach ( array( 'img', 'comment', 'closer' ) as $key ) {
@@ -283,7 +391,9 @@ final class BlockMarkupFidelityTest extends TestCase {
 
 	public function test_a_restored_value_cannot_close_the_block_comment(): void {
 		$this->admin();
-		$raw    = '<!-- wp:rosh/x {"t":"a --> b"} /--><!-- wp:paragraph --><p>after</p><!-- /wp:paragraph -->';
+		// JSON-escaped, as serialize_blocks() writes it: a raw "-->" ends the block comment for the block parser of
+		// WordPress 7.2. The restored value is the decoded "a --> b".
+		$raw    = '<!-- wp:rosh/x {"t":"a \u002d\u002d\u003e b"} /--><!-- wp:paragraph --><p>after</p><!-- /wp:paragraph -->';
 		$result = aafm_kses_block_markup( $raw );
 		$blocks = array_values(
 			array_filter(
@@ -347,7 +457,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 	 */
 	public function test_markup_with_nothing_to_restore_is_byte_identical_to_wp_kses_post( string $role, string $raw ): void {
 		$this->acting_as( $role );
-		$this->assertSame( wp_kses_post( $raw ), aafm_kses_block_markup( $raw )['content'] );
+		$this->assertSame( 'administrator' === $role ? $this->legacy_kses_post( $raw ) : wp_kses_post( $raw ), aafm_kses_block_markup( $raw )['content'] );
 	}
 
 	/**
@@ -356,6 +466,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 	 * name with a double dash (valid for the block parser) comes back renamed.
 	 */
 	public function test_a_tree_mismatch_falls_back_to_kses_output(): void {
+		$this->use_legacy_kses(); // The legacy parser renames the block; the HTML API kses of WordPress 7.2 keeps its name.
 		$this->admin();
 		$raw = '<!-- wp:rosh/x {"t":"S & S"} /--><!-- wp:acme--x/y --><p>x</p><!-- /wp:acme--x/y -->';
 
@@ -372,7 +483,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$raw    = '<!-- wp:paragraph {"t":"S & S"} --><p onclick="alert(1)">A &amp; B</p><!-- /wp:paragraph -->';
 		$result = aafm_kses_block_markup( $raw );
 		$block  = parse_blocks( $result['content'] )[0];
-		$kses   = parse_blocks( wp_kses_post( $raw ) )[0];
+		$kses   = parse_blocks( $this->legacy_kses_post( $raw ) )[0];
 
 		$this->assertSame( 'S & S', $block['attrs']['t'] ?? null, 'The attribute is restored.' );
 		$this->assertSame( $kses['innerHTML'], $block['innerHTML'] );
@@ -405,7 +516,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$raw    = '<!-- wp:html --><p title="<style>x</style>">t</p><!-- /wp:html -->';
 		$result = aafm_kses_block_markup( $raw );
 
-		$this->assertSame( wp_kses_post( $raw ), $result['content'] );
+		$this->assertSame( $this->legacy_kses_post( $raw ), $result['content'] );
 		$this->assertSame( array(), $result['warnings'] );
 	}
 
@@ -417,8 +528,8 @@ final class BlockMarkupFidelityTest extends TestCase {
 		// Not an element, so nothing is removed; the value can open a tag, so nothing is restored.
 		// kses of the raw markup breaks the comment, so the normalized kses tree is stored.
 		$this->assertSame( array(), $result['warnings'] );
-		$this->assertSame( parse_blocks( wp_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) ), parse_blocks( $result['content'] ) );
-		$this->assertSame( 'alert(1)ok', parse_blocks( $result['content'] )[0]['attrs']['c'] ?? null );
+		$this->assertSame( parse_blocks( $this->legacy_kses_post( serialize_blocks( parse_blocks( $raw ) ) ) ), parse_blocks( $result['content'] ) );
+		$this->assertStringEndsWith( 'ok', (string) ( parse_blocks( $result['content'] )[0]['attrs']['c'] ?? '' ) );
 		$this->assertStringNotContainsString( '&lt;!--', $result['content'] );
 		$this->assertStringNotContainsString( '<script', $result['content'] );
 	}
@@ -428,7 +539,7 @@ final class BlockMarkupFidelityTest extends TestCase {
 		$raw    = '<p>keep</p><style>.a{color:red}';
 		$result = aafm_kses_block_markup( $raw );
 
-		$this->assertSame( wp_kses_post( $raw ), $result['content'] );
+		$this->assertSame( $this->legacy_kses_post( $raw ), $result['content'] );
 		$this->assertSame( array(), $result['warnings'] );
 	}
 }

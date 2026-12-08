@@ -90,7 +90,7 @@ WPB;
 		if ( $author ) {
 			$args['post_author'] = $author;
 		}
-		return self::factory()->post->create( $args );
+		return $this->create_unfiltered_post( $args );
 	}
 
 	private function read( array $input ): array {
@@ -1191,7 +1191,7 @@ WPB;
 			)
 		);
 		$content = (string) file_get_contents( dirname( __DIR__ ) . '/Fixtures/Wpbakery/grid-item.txt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a local fixture file, not a remote URL.
-		$id      = self::factory()->post->create(
+		$id      = $this->create_unfiltered_post(
 			array(
 				'post_type'    => 'vc_grid_item',
 				'post_content' => $content,

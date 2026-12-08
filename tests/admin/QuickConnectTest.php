@@ -15,6 +15,13 @@ use AAFM\Tests\TestCase;
 final class QuickConnectTest extends TestCase {
 
 	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
+	/**
 	 * Reset the wizard flags and OAuth toggle before each case so gating is deterministic.
 	 */
 	public function set_up(): void {
@@ -251,10 +258,39 @@ final class QuickConnectTest extends TestCase {
 	}
 
 	/**
-	 * On a valid privileged call the OAuth handler returns a success payload carrying the resulting
-	 * enabled state, so the wizard's Continue step can trust the write before it advances. Turning it
-	 * on returns success + '1'; turning it back off returns success + '0'. This is the contract the
-	 * JS relies on to stop advancing on a failed write.
+	 * On a new install the wizard renders the switch on but OAuth is still off in the database. The
+	 * markup must say so, so the JS saves OAuth when the URL is copied, and the copy must tell the
+	 * operator that copying is what turns it on. Rendering writes nothing.
+	 */
+	public function test_wizard_render_reports_oauth_off_and_says_copying_turns_it_on(): void {
+		$this->acting_as( 'administrator' );
+		ob_start();
+		aafm_quickconnect_render();
+		$html = (string) ob_get_clean();
+
+		$this->assertFalse( get_option( 'aafm_oauth_enabled', false ), 'Rendering the wizard must never write the OAuth option.' );
+		$this->assertStringContainsString( 'data-qc-oauth-saved="0"', $html, 'The switch must carry the stored state, so the JS knows a copy has to save it.' );
+		$this->assertStringContainsString( 'Copying the URL turns OAuth on.', $html );
+		$this->assertStringContainsString( 'Copy the URL to turn OAuth on, then continue.', $html );
+		$this->assertStringNotContainsString( 'It stays off until you continue', $html, 'The old line sent users to paste a URL that could not connect yet.' );
+	}
+
+	/**
+	 * When OAuth is already on (a reopened wizard), the switch reports it and the hint says so.
+	 */
+	public function test_wizard_render_reports_oauth_on_when_already_saved(): void {
+		$this->acting_as( 'administrator' );
+		update_option( 'aafm_oauth_enabled', '1' );
+		ob_start();
+		aafm_quickconnect_render();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'data-qc-oauth-saved="1"', $html );
+		$this->assertStringContainsString( 'OAuth is on. Paste the URL into your agent, then continue.', $html );
+	}
+
+	/**
+	 * The paste line names the same client menu paths the readme does.
 	 */
 	public function test_wizard_paste_line_follows_the_readme_client_paths(): void {
 		$this->acting_as( 'administrator' );
@@ -266,6 +302,12 @@ final class QuickConnectTest extends TestCase {
 		$this->assertStringContainsString( 'Claude &rarr; Customize &rarr; Connectors', $html );
 	}
 
+	/**
+	 * On a valid privileged call the OAuth handler returns a success payload carrying the resulting
+	 * enabled state, so the wizard's Continue step can trust the write before it advances. Turning it
+	 * on returns success + '1'; turning it back off returns success + '0'. This is the contract the
+	 * JS relies on to stop advancing on a failed write.
+	 */
 	public function test_oauth_handler_returns_success_and_resulting_state(): void {
 		$this->acting_as( 'administrator' );
 

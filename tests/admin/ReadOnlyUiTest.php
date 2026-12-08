@@ -14,6 +14,13 @@ use AAFM\Tests\TestCase;
 
 final class ReadOnlyUiTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function set_up(): void {
 		parent::set_up();
 		aafm_install_activity_log();

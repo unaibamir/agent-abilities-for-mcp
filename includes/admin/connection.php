@@ -25,6 +25,8 @@ defined( 'ABSPATH' ) || exit;
  * between the pretty-permalink (/wp-json/) and plain-permalink (?rest_route=) forms,
  * matching exactly what rest_url() would have returned.
  *
+ * On a WPML site the address never carries a language directory; see the comment in the body.
+ *
  * @return string Full URL of the MCP REST endpoint.
  */
 function aafm_endpoint_url(): string {
@@ -33,7 +35,22 @@ function aafm_endpoint_url(): string {
 	$route = aafm_mcp_rest_namespace_route();
 
 	if ( isset( $GLOBALS['wp_rewrite'] ) && $GLOBALS['wp_rewrite'] instanceof \WP_Rewrite ) {
-		return rest_url( $route );
+		// WPML with languages in directories rewrites rest_url() into the current language's
+		// directory (WPML_URL_Converter_Subdir_Strategy::convertRestUrl(), read in WPML 5.3.0). With
+		// the admin language set to a secondary language the Connection tab then showed
+		// /en/wp-json/..., an address whose OAuth discovery documents do not exist. The filter is
+		// WPML's own switch for leaving one URL alone; without WPML nothing reads it.
+		$skip = static fn(): bool => true;
+		add_filter( 'wpml_skip_convert_url_string', $skip, PHP_INT_MAX );
+		try {
+			$url = rest_url( $route );
+		} finally {
+			remove_filter( 'wpml_skip_convert_url_string', $skip, PHP_INT_MAX );
+		}
+		// With index.php permalinks WPML adds ?lang= in a branch that never asks the skip filter
+		// (the same method, :88-97), so that argument is taken off again. An address without it
+		// is returned untouched.
+		return false === strpos( $url, 'lang=' ) ? $url : remove_query_arg( 'lang', $url );
 	}
 
 	// $wp_rewrite is not yet available. Reconstruct without touching it.

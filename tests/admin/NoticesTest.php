@@ -17,6 +17,13 @@ require_once AAFM_PLUGIN_DIR . 'includes/admin/notices.php';
 
 final class NoticesTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function test_each_variant_maps_to_class_and_svg_icon(): void {
 		// Each variant renders its variant class and an inline SVG icon (no Dashicons).
 		$variants = array( 'warning', 'info', 'success', 'error' );

@@ -16,6 +16,13 @@ use AAFM\Tests\TestCase;
  */
 class LifetimesCardTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function tear_down(): void {
 		delete_option( 'aafm_oauth_access_ttl' );
 		delete_option( 'aafm_oauth_refresh_ttl' );

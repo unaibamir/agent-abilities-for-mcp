@@ -261,7 +261,13 @@ function aafm_hard_blocked_meta_keys( array $keys, string $scope = 'post' ): arr
 			array_keys( aafm_page_builder_markers() ),
 			// The Bricks mode and area keys: the leading underscore is not enough, since
 			// is_protected_meta() is filterable and a site can unprotect them.
-			aafm_page_builder_bricks_keys()
+			aafm_page_builder_bricks_keys(),
+			// The Colibri key, whose value decides ownership: an agent that dropped its `json`
+			// entry would pass the guard on the next call.
+			aafm_page_builder_colibri_keys(),
+			// Thrive Architect, Droip and Brizy keep the layout in a key of its own that core does
+			// not protect. The marker refuses a content write; this refuses a rewrite of the layout.
+			aafm_page_builder_layout_keys()
 		);
 		/**
 		 * Filters EXTRA meta keys to hard-block. Built-ins are re-merged after, so this
@@ -271,7 +277,11 @@ function aafm_hard_blocked_meta_keys( array $keys, string $scope = 'post' ): arr
 		 */
 		$extra   = (array) apply_filters( 'aafm_hard_blocked_meta_keys', array() );
 		$subtype = 'post';
-		$pattern = '/^' . preg_quote( $wpdb->prefix, '/' ) . '\d*_?capabilities$/i';
+		// Thrive Architect reads its own keys through tve_get_post_meta(), which unserializes the
+		// value a second time and adds "_{template}" to the key on a landing page (3.9.3
+		// inc/functions.php:2967-2984). A serialized string written there as plain text would be
+		// built into objects by Thrive, so the meta tools keep out of every key it reads that way.
+		$pattern = '/^(?:' . preg_quote( $wpdb->prefix, '/' ) . '\d*_?capabilities|tve_.+|thrive_(?:tcb_post_fonts|icon_pack)(?:_.+)?)$/i';
 	}
 	$blocked = array_merge( $builtin, array_map( 'strval', $extra ) );
 	$lower   = array_map( 'strtolower', $blocked );

@@ -150,6 +150,25 @@ class AAFM_Rate_Limited_Ability extends WP_Ability {
 	}
 
 	/**
+	 * Sanitize input (WordPress 7.2 and later), and govern a refusal from the adapter's pre-permission check.
+	 *
+	 * 7.2's prepare_input() sanitizes after validating, and sanitizing can refuse input validation
+	 * passed: ["1","01"] holds two distinct items for uniqueItems and the same integer once cast. See
+	 * govern_adapter_input_refusal(). Below 7.2 core has no sanitize stage and never calls this.
+	 *
+	 * @param mixed $input Validated input.
+	 * @return mixed|\WP_Error The sanitized input, or a WP_Error.
+	 */
+	protected function sanitize_input( $input ) {
+		if ( ! method_exists( WP_Ability::class, 'sanitize_input' ) ) {
+			return $input;
+		}
+		// @phpstan-ignore-next-line staticMethod.notFound (WordPress 7.2 core; the stubs predate it, and method_exists() guards it above)
+		$sanitized = parent::sanitize_input( $input );
+		return is_wp_error( $sanitized ) ? $this->govern_adapter_input_refusal( $sanitized, $input, 'sanitize_input' ) : $sanitized;
+	}
+
+	/**
 	 * Answer an input refusal the MCP adapter hit before consulting our permission callback.
 	 *
 	 * MCP Adapter 0.7.2 prepares input inside McpTool::check_permission() (via
@@ -166,9 +185,9 @@ class AAFM_Rate_Limited_Ability extends WP_Ability {
 	 * from the stack only after a refusal, because the adapter fires no hook before this check and a
 	 * request-wide flag would also catch a probe or a nested call made in the same request.
 	 *
-	 * @param \WP_Error $refusal The normalize or validate error.
+	 * @param \WP_Error $refusal The normalize, validate or sanitize error.
 	 * @param mixed     $input   The input the adapter passed in.
-	 * @param string    $stage   normalize_input or validate_input, for the row's detail.
+	 * @param string    $stage   normalize_input, validate_input or sanitize_input, for the row's detail.
 	 * @return \WP_Error
 	 */
 	private function govern_adapter_input_refusal( WP_Error $refusal, $input, string $stage ): WP_Error {
@@ -200,10 +219,11 @@ class AAFM_Rate_Limited_Ability extends WP_Ability {
 	}
 
 	/**
-	 * Whether the running normalize/validate call came from the adapter's pre-permission check.
+	 * Whether the running normalize, validate or sanitize call came from the adapter's pre-permission check.
 	 *
-	 * Skips this ability's own input methods (prepare_input() on WordPress 7.2+ calls normalize and
-	 * validate), then asks whether the first caller outside them is AbilityPermissionChecker::check().
+	 * Skips this ability's own input methods (prepare_input() on WordPress 7.2+ calls normalize,
+	 * validate and sanitize), then asks whether the first caller outside them is
+	 * AbilityPermissionChecker::check().
 	 * Inside execute() that caller is WP_Ability::execute(), so a nested adapter call made while
 	 * another ability executes is still recognised as its own call.
 	 *
@@ -215,7 +235,7 @@ class AAFM_Rate_Limited_Ability extends WP_Ability {
 		foreach ( array_slice( $frames, 2 ) as $frame ) {
 			$class    = $frame['class'] ?? '';
 			$function = $frame['function'];
-			if ( in_array( $class, array( 'WP_Ability', self::class ), true ) && in_array( $function, array( 'prepare_input', 'normalize_input', 'validate_input' ), true ) ) {
+			if ( in_array( $class, array( 'WP_Ability', self::class ), true ) && in_array( $function, array( 'prepare_input', 'normalize_input', 'validate_input', 'sanitize_input' ), true ) ) {
 				continue;
 			}
 			return 'WP\\MCP\\Domain\\Utils\\AbilityPermissionChecker' === $class && 'check' === $function;

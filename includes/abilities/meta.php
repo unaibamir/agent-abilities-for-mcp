@@ -296,7 +296,7 @@ function aafm_args_update_post_meta(): array {
 					'description' => __( 'The post-meta key to write. Must be on the operator\'s post-meta allowlist (or the allow-all wildcard) and not explicitly denied or hard-blocked; protected (underscore-prefixed), auth, and capability keys can never be exposed. A key that fails any of those checks is rejected before the write runs, never silently ignored. Attachment alt text is stored under _wp_attachment_image_alt, a protected key, so it can never be written here. Call aafm-update-media and pass its alt parameter instead. The featured image is stored under _thumbnail_id, also protected; call aafm-set-featured-image, or pass "featured_media" to aafm-update-post or aafm-update-page.', 'agent-abilities-for-mcp' ),
 				),
 				'value'    => array(
-					'type'        => array( 'string', 'number', 'boolean', 'integer' ),
+					'type'        => array( 'string', 'integer', 'number', 'boolean' ),
 					'description' => __( 'The scalar value to store. Only text, number, or boolean values are accepted; the value is plain-text sanitized (meta is not rendered as post content, so no markup is preserved) and then run through any registered sanitize_post_meta_{key} callback. Line breaks and tabs become single spaces, so send multi-line text knowing it is saved on one line.', 'agent-abilities-for-mcp' ),
 				),
 			),

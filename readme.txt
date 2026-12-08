@@ -2,9 +2,9 @@
 Contributors: unaibamir
 Tags: mcp-server, ai-agent, claude, mcp, abilities-api
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.1
+Stable tag: 1.13.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Once connected, you can ask things like:
 * "Which WooCommerce orders are still on hold?"
 * "Write a post about the spring sale and save it as a draft."
 
-There are 229 abilities (the tools an AI client can call), 97 for WordPress itself and 132 for plugins such as WooCommerce, ACF and Yoast SEO. Every one starts switched off.
+There are 229 abilities (the tools an AI client can call), 97 for WordPress itself and 132 for plugins such as WooCommerce, ACF and Yoast SEO. All start switched off, except the read tools first-run setup turns on.
 
 = What is a WordPress MCP server? =
 
@@ -61,7 +61,7 @@ The Needs review card on the Dashboard lists those drafts with Preview, Open in 
 
 = Give an AI agent read-only access to WordPress =
 
-Turn on read-only mode in Settings and this plugin unloads every write tool, including write tools bridged from other plugins, so the AI can search and read but can't change anything through it. Your selections come back when you switch it off. To limit a single connection instead, pick the Read only preset when you approve it.
+Turn on read-only mode in Settings and this plugin unloads every write tool, including write tools bridged from other plugins, so the AI can search and read but can't change anything through it. To limit a single connection instead, pick the Read only preset when you approve it.
 
 = Update ACF fields and edit one block =
 
@@ -71,15 +71,15 @@ With ACF active, the AI can read a post's fields and write new values, each sani
 
 These controls cover this plugin's own tools, plus any other plugin's tool you switch on from the Plugins' own tools tab. Each call is checked against the capabilities of the WordPress user the AI connects as, over OAuth or an Application Password.
 
-**Pause all access** on the Connection tab is the emergency stop, the one switch that pauses all agents at once. It refuses every MCP request through your site, OAuth apps and Application Passwords alike. An Application Password can still use the rest of the REST API, so revoke it too for a full cut-off. To pause an AI agent without disconnecting it, use Pause and Resume next to Revoke on an OAuth connection. An OAuth connection can also get an end date, for access that expires, and a lower rate limit of its own; an Application Password has neither.
+**Pause all access** on the Connection tab is the emergency stop, the one switch that pauses all agents at once. It refuses every MCP request through your site, OAuth apps and Application Passwords alike. An Application Password can still use the rest of the REST API, so revoke it too for a full cut-off. To pause an AI agent without disconnecting it, use Pause and Resume next to Revoke on an OAuth connection.
 
 When you approve an app, or run Quick Connect, you pick an access preset (Read only, Content editor, Shop manager or Custom) that only ever narrows what is already switched on. Per-role and per-connection allowlists narrow it further, since a tool has to be in the global list, the role's list and the connection's list before the AI can call it. The **rate limit**, the **IP allowlist**, Force draft on create and a maximum title length sit on the Settings tab and do nothing until you set them.
 
-Ten WooCommerce tools that move money or grant authority (refunds, creating and changing orders, customer updates, payment gateways, coupons and tax rates) stay locked until you unlock them in Settings, even if you've ticked them. Deletes work differently: the tools named Trash post and Trash page move content to the Trash, but most Delete tools, such as Delete post, Delete page and Delete media, remove it permanently.
+Ten WooCommerce tools that move money or grant authority (refunds, creating and changing orders, customer updates, payment gateways, coupons and tax rates) stay locked until you unlock them in Settings, even if you've ticked them. Deletes work differently: the tools named Trash post and Trash page move content to the Trash, but most Delete tools, such as Delete post, Delete page and Delete media, remove it permanently. The backup gate in Settings, which starts off, refuses the tools you tick unless UpdraftPlus has a checked backup from the last 24 hours, so a backup exists before those changes.
 
 = What these controls do not cover =
 
-The MCP Adapter has a built-in default server that other plugins can publish their own tools to. Tools on that server sit outside this plugin's controls, so its read-only mode, allowlists, IP allowlist, rate limit and audit log do not apply to them. Pause all access is the exception, since it refuses requests to that server too. A Settings choice, Allow the MCP Adapter's default server, takes Automatic (the default, which runs it only when another plugin publishes tools there), Always on or Always off. This plugin's own tools are never on that server.
+The MCP Adapter has a built-in default server that other plugins can publish their own tools to. Tools on that server sit outside this plugin's controls, so its read-only mode, allowlists, IP allowlist, rate limit and audit log do not apply to them. Pause all access is the exception, since it refuses requests to that server too. This plugin's own tools are never on that server.
 
 = Audit log: see what the AI did on your site =
 
@@ -97,7 +97,7 @@ Two read tools, List playbooks and Get playbook, stay off until you enable them 
 
 When one of these plugins is active, its abilities appear on the Integrations tab. WooCommerce has the most, 52, covering products, variations, orders, customers, coupons, shipping, tax, payment gateways and reports, and because they reach names, emails and addresses an admin notice flags them. ACF adds 7 for field groups and the field values on posts, terms and users, and Rank Math (5), Yoast SEO (3), All in One SEO (3) and Slim SEO (2) let the AI read and edit a post's SEO data.
 
-The Events Calendar has 13 abilities, Event Tickets 3, Avada 18 and WPBakery Page Builder 12, both for editing pages and builder settings. GeoDirectory's 4 business listing tools stay off until you enable that integration, even with GeoDirectory active.
+The Events Calendar has 13 abilities, Event Tickets 3, Avada 18 and WPBakery Page Builder 12, both for editing pages and builder settings. GeoDirectory's 4 business listing tools stay off until you enable that integration, even with GeoDirectory active. Page cache tools ask your cache plugin to clear a post, a URL or the whole cache, and 13 plugins are supported, LiteSpeed Cache among them. Other tools read redirects, report UpdraftPlus backups and read Site Health results.
 
 Minimum versions: WooCommerce 9.1, All in One SEO 4.9.8, The Events Calendar 6.17.3.1 and Event Tickets 5.29.3.1. Below these, their tools stay hidden and the Integrations tab says why.
 
@@ -109,11 +109,11 @@ A plugin that doesn't declare its reads as read-only has them treated as writes,
 
 = Built on the Abilities API and the MCP Adapter =
 
-WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install, and if you also run the standalone Adapter plugin, this plugin uses whichever copy loads first.
+WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install.
 
 = Page builders: Avada and WPBakery editable, the rest refused =
 
-A page builder owns its page's layout, so an edit to the post text can report success and change nothing. For Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Bricks and WPBakery the plugin's general content tools refuse the write, though an excerpt-only edit goes through unless the plugin can't tell which builder owns the post. Avada and WPBakery pages get their own editing tools, which refuse any save that changes anything else; Restore revision also works there.
+A page builder owns its page's layout, so an edit to the post text can report success and change nothing. For Elementor, Divi, Enfold, WPBakery and the other builders listed in the FAQ, the plugin's general content tools refuse the write, though an excerpt-only edit goes through unless the plugin can't tell which builder owns the post. Avada and WPBakery pages get their own editing tools, which refuse any save that changes anything else; Restore revision also works there.
 
 = Is this the right WordPress MCP plugin for you? =
 
@@ -168,7 +168,7 @@ You don't need to turn on Developer Mode first, and the steps are under Connect 
 
 = Is it safe to connect ChatGPT or Claude to my WordPress site? =
 
-It can be, as long as you keep the access small: the AI works as one WordPress user you choose, this plugin's tools start off, and each call to them is checked against that user's capabilities and logged. I'd start with read-only mode or Force draft on create and widen from there once you've seen what it does.
+It can be, as long as you keep the access small: the AI works as one WordPress user you choose, this plugin's tools start off (apart from the read tools first-run setup turns on), and each call to them is checked against that user's capabilities and logged. I'd start with read-only mode or Force draft on create and widen from there once you've seen what it does.
 
 What ChatGPT or Claude does with the content it reads is up to that vendor, and text on your own site (a comment, say) can try to steer an AI, a risk called prompt injection that the [post on indirect prompt injection](https://agentabilitieswp.com/blog/indirect-prompt-injection-wordpress-ai-agents/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) covers.
 
@@ -251,7 +251,7 @@ For layout, the AI can list block types and read one block's attributes, plus fi
 
 A page builder owns its page's layout, so an edit to the post text could report success and change nothing. Before any write, update-post, update-page, replace-in-post and the other general content tools check whether a page builder owns the post, and if one does they refuse with an error that names the builder.
 
-Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Bricks and WPBakery are covered. The one write they let through is an edit that only sets the excerpt, which leaves the stored content as it was, and even that is refused when the plugin can't tell which builder owns the post. Pages built with the other eight builders are edited in the builder itself.
+Elementor, Divi, Beaver Builder, Avada, Visual Composer, Oxygen, Breakdance, Brizy, Enfold, Thrive Architect, SiteOrigin, Themify Builder, Live Composer, SeedProd, Zion Builder, Droip, BeTheme, Nicepage, Bricks, Colibri, WPBakery, Pagelayer and Bold Page Builder are covered. The one write they let through is an edit that only sets the excerpt, which leaves the stored content as it was, and even that is refused when the plugin can't tell which builder owns the post. Apart from Avada and WPBakery pages, which have the tools described next, these pages are edited in the builder itself. Some builders leave their data on a page after you stop using them, and the plugin goes on refusing that page; others, such as Divi, Enfold and Bricks, mark the page as no longer theirs when you switch back, and it can be written again. The Avada and WPBakery tools refuse a page while a second builder's data is on it. For most of these builders a developer can lift the refusal with the `aafm_page_builder_markers` filter.
 
 Avada and WPBakery Page Builder pages have editing tools of their own: they read a page as an outline of elements, change an element's settings or text, add, move and remove elements, and place a saved template or Library item. Each write is refused, with nothing saved, if saving the page as your user would change anything else on it.
 
@@ -259,7 +259,7 @@ Restore revision works on these pages too, and when WordPress keeps a revision t
 
 = What can an agent change on a WPBakery or Avada page? =
 
-Text, links, images and an element's own colour settings work for anyone who can edit the page, and so does spacing on Avada. Code blocks, raw HTML and JS, page CSS and JS, and settings that can carry script need a user who may post unfiltered HTML, and so do square brackets, percent-encoded brackets and data-* attributes in body text. On WPBakery that also covers Design Options, where its margins, padding, borders and background colours live.
+Text, links, images and an element's own colour settings work for anyone who can edit the page, and so does spacing on Avada. Code blocks, raw HTML and JS, page CSS and JS, and settings that can carry script need a user who may post unfiltered HTML, and so do square brackets, percent-encoded brackets and data-* attributes in body text. On WPBakery that also covers Design Options, where its margins, padding, borders and background colours live. From WordPress 7.2 there is one more limit. When a user who can't post unfiltered HTML saves a page, WordPress 7.2 rewrites some of its markup (self-closing tags such as line breaks and images, the order of a tag's attributes, and some numeric character references), and these tools refuse a save that would change anything outside the edit asked for. So that user is refused on any WPBakery or Avada page holding such markup, for example a line break or image tag written in self-closing form, or a link whose attributes are not in alphabetical order. On a multisite network that means every site administrator and editor, and with DISALLOW_UNFILTERED_HTML set it means everyone.
 
 The site-wide tools (WPBakery settings, Avada Global Options, Avada layouts and their sections, Avada Slider settings and both Avada Studio tools) need a user who can manage options, and so does editing the elements of an Avada layout section. Neither builder's Role Manager gives the agent extra access. The agent gets what its WordPress user can do and no more. WPBakery's Role Manager can still narrow that in two places: custom JS is refused when the Role Manager would not let that user save it, and an empty post can only take its first element if WPBakery's editor is on for that post type and that user.
 
@@ -269,7 +269,7 @@ With Avada Core active, an agent can change an Avada Slider's settings, and Avad
 
 The Avada Studio tools start switched off. The import has its own switch, which no Enable all button ticks, and the list tool is refused until the import is on. When an agent uses them, Avada downloads the catalogue and items from avada.studio under your site's Avada registration; this plugin sends nothing in that exchange and only checks with Avada that Studio is available. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
 
-Refused on both builders: an element type the builder's own element map doesn't list, and a stale element index or page fingerprint. A global Avada Library element is edited in the Library, not on the page that shows it. Adding an element to a WPBakery flexbox or grid container item, or moving one into it, isn't supported yet, though elements already inside one can be reordered, updated and removed.
+Refused on both builders: an element type the builder's own element map doesn't list, a stale element index or fingerprint, and, for an insert, move or removal, a stale page fingerprint. A global Avada Library element is edited in the Library, not on the page that shows it. Adding an element to a WPBakery flexbox or grid container item, or moving one into it, isn't supported yet, though elements already inside one can be reordered, updated and removed.
 
 = Can an AI agent manage my WooCommerce store? =
 
@@ -277,7 +277,7 @@ With WooCommerce active, 52 abilities cover products and variations, orders with
 
 = Can an AI agent clear my page cache, check redirects or see my backups? =
 
-Yes, with 13 tools that start switched off and need a user who can manage options. Four work with your page cache plugin: one reports which supported cache plugins are active, and three clear one post, one URL or the whole site. Each result says, per plugin, whether a cached copy was found and removed, the purge was only requested, or it failed or was skipped. LiteSpeed Cache, W3 Total Cache and Proxy Cache Purge can't confirm a removal, so their results say requested. Supported: WP Super Cache, WP Fastest Cache, W3 Total Cache, WP-Optimize, Cache Enabler, Hummingbird, Jetpack Boost, SpeedyCache, Breeze, SiteGround Speed Optimizer, LiteSpeed Cache, Nginx Helper and Proxy Cache Purge.
+Yes, with 13 tools that need a user who can manage options. All start switched off, but first-run setup turns on the three health tools below with its other read tools. Four work with your page cache plugin: one reports which supported cache plugins are active, and three clear one post, one URL or the whole site. Each result says, per plugin, whether a cached copy was found and removed, the purge was only requested, or it failed or was skipped. LiteSpeed Cache, W3 Total Cache and Proxy Cache Purge can't confirm a removal, so their results say requested. Supported: WP Super Cache, WP Fastest Cache, W3 Total Cache, WP-Optimize, Cache Enabler, Hummingbird, Jetpack Boost, SpeedyCache, Breeze, SiteGround Speed Optimizer, LiteSpeed Cache, Nginx Helper and Proxy Cache Purge.
 
 Four more tools read redirects from Redirection, Rank Math, Safe Redirect Manager, 301 Redirects and Slim SEO. They list redirects, read one and test which redirect a URL would hit, and they list not-found addresses for every plugin except Safe Redirect Manager, which keeps no such log. They change nothing. Two tools report UpdraftPlus backups, and three report Site Health results, waiting updates and scheduled tasks. On a multisite network the purge and backup tools are refused and the health tools need a super admin.
 
@@ -297,13 +297,13 @@ Under Settings, Allow the MCP Adapter's default server starts on Automatic, whic
 
 = Why do I see "Another version of MCP Adapter is already loaded"? =
 
-That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone MCP Adapter plugin is active too, this plugin asks it to step aside quietly, unless your site already sets the WP_MCP_AUTOLOAD constant.
+That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
 
 If the notice still shows, another plugin ships its own copy of the adapter. The Connection Doctor report on the Connection tab shows which copy is running. If it says bundled, this plugin's copy is in use and the notice comes from the other plugin's copy, so update or remove the plugin that bundles its own MCP Adapter.
 
 = How is this different from other WordPress MCP plugins? =
 
-Because this plugin's tools are all off until you switch them on, it's a poor fit if you want everything available from day one. In exchange the AI acts as a user you choose, each OAuth connection can be paused or given an end date, and the plugin builds on the Abilities API and the MCP Adapter instead of implementing the protocol itself.
+Because this plugin's tools start off, apart from the read tools first-run setup turns on, it's a poor fit if you want everything available from day one. In exchange the AI acts as a user you choose, each OAuth connection can be paused or given an end date, and the plugin builds on the Abilities API and the MCP Adapter instead of implementing the protocol itself.
 
 = Does it send my content to OpenAI, Anthropic or Google? =
 
@@ -335,7 +335,7 @@ Under Settings, Notifications, pick Admin notice only, Email alerts as they happ
 
 = Can I undo what an AI agent changed? =
 
-Yes, for edits made with 25 of this plugin's tools: posts, pages and custom post types, creates, trashes, block edits, terms, custom fields (post and term meta), featured images and SEO fields. The Changes tab keeps up to 30 days and reverts a change if the item hasn't been edited since, and it refuses a revert that would overwrite a newer edit. It lists field names, never contents, though the earlier values are stored in a table in your site's database, and when the history is full the oldest values go first.
+Yes, for edits made with 25 of this plugin's tools: posts, pages and custom post types, creates, trashes, block edits, terms, custom fields (post and term meta), featured images and SEO fields. The Changes tab keeps up to 30 days and reverts a change if the item hasn't been edited since, and it refuses a revert that would overwrite a newer edit. It lists field names, never contents, though the earlier values are stored in a table in your site's database, and when the history is full the oldest values go first. From WordPress 7.2 a user who can't post unfiltered HTML, which on a multisite network is every site administrator and editor, is often refused a revert of post content that was last saved before that update, because WordPress would now store the earlier text differently; the post's revision can still be restored.
 
 No other tool of this plugin's can be undone, including permanent deletes, orders, refunds, user accounts, file uploads, WooCommerce products, ACF field values, menus, comments and events, and each of them says so in its response. That includes the WPBakery and Avada tools, but a page edit keeps a WordPress revision when revisions are on, and the tools that edit page content return it for restore-revision; their settings tools return the previous values instead, and an imported Avada Studio item is removed by deleting it in Avada's Library. Tools from other plugins aren't recorded either. Notifications, webhooks and anything already read are not recalled. Some plugins, GeoDirectory among them, turn revisions off for the whole site; a WP_POST_REVISIONS line in wp-config.php turns them back on.
 
@@ -352,7 +352,7 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 == Screenshots ==
 
 1. First-run setup walks you through connecting an agent in three steps: turn the connection on, choose what it can touch, then hand the endpoint to your AI client.
-2. The Abilities tab. Nothing from this plugin is exposed until you switch it on. Abilities are grouped by section, here Menus with its reads on and its writes off, and each section has buttons to enable all reads or all writes.
+2. The Abilities tab. Apart from the read tools first-run setup turns on, nothing from this plugin is exposed until you switch it on. Abilities are grouped by section, here Menus with its reads on and its writes off, and each section has buttons to enable all reads or all writes.
 3. Read-only mode on. The header badge says Read-only and the Enable all writes button is gone.
 4. The Read-only mode switch under Safety controls on the Settings tab. While it is on, the high-risk unlock beneath it is held too, and says so.
 5. WooCommerce tools that change orders, issue refunds or touch payment settings stay locked behind a second switch on the Settings tab.
@@ -369,6 +369,14 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 16. Application Passwords: the agent users' passwords with when each was created and last used, the address it was last used from, and a Revoke button.
 
 == Changelog ==
+
+= 1.13.2 =
+
+* **Fix:** Agent writes to pages built with Enfold, Thrive Architect, SiteOrigin, BeTheme and nine other page builders (the FAQ lists them) reported success but could change nothing or damage the layout; they are now refused, as for Elementor and the rest. Only an excerpt-only edit goes through, so title, status and term changes sent with the update tools are refused too, and a title, content or status change made on such a page before the update can't be undone from change history.
+* **Fix:** On WordPress 7.2, a whole number in the 64-bit integer range sent as a custom field value no longer loses digits, and WordPress 7.2's default theme, Ipsum, no longer starts the MCP Adapter's default server in Automatic mode.
+* **Fix:** On WordPress 7.2 the WPBakery and Avada text tools let a user who can't post unfiltered HTML write a square bracket as a character reference with no semicolon; it is now refused. On a WPML site the Connection tab could show the endpoint inside a language directory, where OAuth sign-in fails; it now shows the main address. The setup wizard now turns OAuth on when you copy the URL, so a client can connect before you click Continue.
+* **Fix:** Requests that failed with an MCP protocol error (an unknown method or tool, an unsupported protocol version) left no row in the Activity Log; they are logged again, and a request refused over its Mcp-Method or Mcp-Name header is now logged too. An unknown method inside a session is answered in band again, not with an HTTP 404 that a client reads as a closed session, and browser clients can send the Mcp-Method and Mcp-Name headers.
+* **Chore:** Tested up to WordPress 7.2. The FAQ lists every page builder the guard covers and explains which WPBakery and Avada edits, and which reverts, a user who can't post unfiltered HTML is refused from WordPress 7.2.
 
 = 1.13.1 =
 
@@ -504,6 +512,10 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 [Full release history](https://agentabilitieswp.com/changelog/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
 == Upgrade Notice ==
+
+= 1.13.2 =
+
+Tested with WordPress 7.2. Agent writes to pages built with Enfold and 12 other page builders are now refused, as for Elementor and the rest, and that includes title and status edits. Custom fields that mark a builder page or hold its layout are closed to the custom field tools, for reading too.
 
 = 1.13.1 =
 

@@ -80,6 +80,18 @@ final class CorsHeadersTest extends TestCase {
 	}
 
 	/**
+	 * MCP 2026-07-28 requires Mcp-Method on every request and Mcp-Name on a tools/call, so a browser
+	 * client must be allowed to send both. They are request headers: no response carries them.
+	 */
+	public function test_allowed_headers_include_the_2026_07_28_request_headers(): void {
+		$headers = aafm_oauth_filter_allowed_cors_headers( array( 'Authorization', 'Content-Type' ) );
+
+		$this->assertContains( 'Mcp-Method', $headers );
+		$this->assertContains( 'Mcp-Name', $headers );
+		$this->assertNotContains( 'Mcp-Method', aafm_oauth_filter_exposed_cors_headers( array() ) );
+	}
+
+	/**
 	 * Neither filter introduces duplicates, even when the header is already present.
 	 */
 	public function test_no_duplicate_headers(): void {

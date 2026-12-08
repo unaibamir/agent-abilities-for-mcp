@@ -281,9 +281,11 @@ function aafm_quickconnect_apply_abilities( bool $write, ?bool &$read_only_persi
  * AJAX: enable or disable OAuth from the wizard's connection step.
  *
  * This is the ONLY path by which the wizard writes aafm_oauth_enabled, and it runs solely on an
- * explicit operator action (clicking "Continue" past the connection step). Rendering the wizard
- * never touches the option, so a new install keeps OAuth off until the operator actively proceeds -
- * the 1.3.0 off-by-default posture is preserved. Nonce + manage_options gated.
+ * explicit operator action: copying the endpoint URL, flipping the switch, or clicking "Continue"
+ * past the connection step. Copying saves in the background because a pasted URL is useless until
+ * OAuth is on, and pasting before Continue was a dead end. Rendering the wizard never touches the
+ * option, so a new install keeps OAuth off until the operator acts - the 1.3.0 off-by-default
+ * posture is preserved. Nonce + manage_options gated.
  *
  * Dynamic Client Registration is on by default and has its own Settings toggle, so the wizard does
  * not write it here: turning OAuth on is enough to leave a state a real MCP client can connect to,
@@ -473,7 +475,7 @@ function aafm_quickconnect_render(): void {
 
 						<div class="aafm-qc-control">
 							<label class="aafm-switch aafm-switch--lg">
-								<input type="checkbox" data-qc-oauth checked aria-label="<?php esc_attr_e( 'Enable OAuth', 'agent-abilities-for-mcp' ); ?>">
+								<input type="checkbox" data-qc-oauth data-qc-oauth-saved="<?php echo aafm_oauth_enabled() ? '1' : '0'; ?>" checked aria-label="<?php esc_attr_e( 'Enable OAuth', 'agent-abilities-for-mcp' ); ?>">
 								<span class="aafm-switch-track"></span>
 							</label>
 							<div class="cx">
@@ -484,7 +486,7 @@ function aafm_quickconnect_render(): void {
 
 						<p class="aafm-qc-byline">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-							<span><?php esc_html_e( 'It stays off until you continue past this step, and you can change it later in Settings.', 'agent-abilities-for-mcp' ); ?></span>
+							<span><?php esc_html_e( 'Copying the URL turns OAuth on. You can switch it off later in Settings.', 'agent-abilities-for-mcp' ); ?></span>
 						</p>
 
 						<div class="aafm-qc-urlwrap">
@@ -564,7 +566,7 @@ function aafm_quickconnect_render(): void {
 
 						<div class="aafm-qc-btnrow">
 							<button type="button" class="aafm-btn aafm-btn-primary" data-qc-next="2"><?php esc_html_e( 'Continue', 'agent-abilities-for-mcp' ); ?></button>
-							<span class="aafm-qc-hint" data-qc-hint><?php esc_html_e( 'OAuth is on. Copy the URL, then continue.', 'agent-abilities-for-mcp' ); ?></span>
+							<span class="aafm-qc-hint" data-qc-hint aria-live="polite"><?php echo esc_html( aafm_oauth_enabled() ? __( 'OAuth is on. Paste the URL into your agent, then continue.', 'agent-abilities-for-mcp' ) : __( 'Copy the URL to turn OAuth on, then continue.', 'agent-abilities-for-mcp' ) ); ?></span>
 						</div>
 
 					</div></div></div>

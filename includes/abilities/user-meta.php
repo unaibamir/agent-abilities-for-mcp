@@ -179,7 +179,7 @@ function aafm_args_update_user_meta(): array {
 					'description' => __( 'The same key under the name the post and term meta tools use. Send key or meta_key; when both are sent they must be the same.', 'agent-abilities-for-mcp' ),
 				),
 				'value'    => array(
-					'type'        => array( 'string', 'number', 'boolean', 'integer' ),
+					'type'        => array( 'string', 'integer', 'number', 'boolean' ),
 					'description' => __( 'The scalar value to store. Only text, number, or boolean values are accepted; the value is plain-text sanitized and then run through any registered sanitize_user_meta_{key} callback.', 'agent-abilities-for-mcp' ),
 				),
 			),

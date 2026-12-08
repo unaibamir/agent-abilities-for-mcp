@@ -83,6 +83,30 @@ function aafm_is_own_ability_name( string $name ): bool {
 }
 
 /**
+ * Whether an ability is one a theme that ships with WordPress registers, while that theme is active.
+ *
+ * Ipsum, the WordPress 7.2 default theme, registers a public ipsum/get-design-guide, which would
+ * otherwise start the default server on every fresh site; it counts as WordPress, the same as core/.
+ * Only the listed names are exempt, and only while their theme is the active theme (or its parent)
+ * and still carries WordPress's author header, so an inactive copy of the theme or a plugin
+ * registering another name under its namespace cannot keep Automatic from starting the server.
+ *
+ * @param string $name Ability name.
+ * @return bool
+ */
+function aafm_is_bundled_theme_ability_name( string $name ): bool {
+	$bundled = array( 'ipsum/get-design-guide' => 'ipsum' );
+	if ( ! isset( $bundled[ $name ] ) ) {
+		return false;
+	}
+	$slug = $bundled[ $name ];
+	if ( get_stylesheet() !== $slug && get_template() !== $slug ) {
+		return false;
+	}
+	return 'the WordPress team' === wp_get_theme( $slug )->get( 'Author' );
+}
+
+/**
  * Whether the loaded adapter has the exposure resolver the publisher scan calls.
  *
  * Another plugin's older adapter copy can win the class-declaration race, and the adapter's own
@@ -97,7 +121,7 @@ function aafm_adapter_exposure_resolver_available(): bool {
 
 /**
  * Names of the abilities that publish themselves to the default server and are not ours,
- * WordPress core's or the adapter's own.
+ * WordPress core's (core/ and the active default theme's own) or the adapter's own.
  *
  * Exposure is decided by the adapter's own resolver, so an explicit `meta.mcp.public` wins, an
  * absent one inherits `meta.public`, and a malformed `meta.mcp` fails closed.
@@ -117,7 +141,7 @@ function aafm_default_server_publishers( iterable $abilities ): array {
 		if ( aafm_is_own_ability_name( $name ) || str_starts_with( $name, 'core/' ) || str_starts_with( $name, 'mcp-adapter/' ) ) {
 			continue;
 		}
-		if ( \WP\MCP\Abilities\McpAbilityExposure::is_meta_public( $ability->get_meta() ) ) {
+		if ( \WP\MCP\Abilities\McpAbilityExposure::is_meta_public( $ability->get_meta() ) && ! aafm_is_bundled_theme_ability_name( $name ) ) {
 			$names[] = $name;
 		}
 	}

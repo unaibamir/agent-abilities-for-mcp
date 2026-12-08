@@ -16,6 +16,13 @@ use AAFM\Tests\TestCase;
  */
 class DirtyDotMarkupTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	public function test_every_nav_tab_link_carries_its_slug_and_a_hidden_dot_that_survives_kses(): void {
 		$this->acting_as( 'administrator' );
 		ob_start();

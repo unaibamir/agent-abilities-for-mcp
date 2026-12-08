@@ -115,6 +115,13 @@ final class PageBuilderExcerptOnlyTest extends TestCase {
 				),
 			),
 			'wpbakery'        => array( 'wpbakery', '[vc_row el_class="a\\b"][vc_column]<script>keep()</script>1 < 2[/vc_column][/vc_row]', array() ),
+			// Added in 1.13.2: one fixture for each way a new builder is detected.
+			'enfold'          => array( 'enfold', self::BODY, array( '_aviaLayoutBuilder_active' => 'active' ) ),
+			'siteorigin'      => array( 'siteorigin', self::BODY, array( 'panels_data' => array( 'widgets' => array( array( 'text' => 'Hi' ) ) ) ) ),
+			'betheme'         => array( 'betheme', self::BODY, array( 'mfn-page-items' => 'YToxOntpOjA7YToxOntzOjQ6InR5cGUiO3M6Nzoic2VjdGlvbiI7fX0=' ) ),
+			'colibri'         => array( 'colibri', self::BODY, array( 'extend_builder' => array( 'json' => 4711 ) ) ),
+			'pagelayer'       => array( 'pagelayer', '<!-- wp:pagelayer/pl_row --><script>keep()</script>1 < 2<!-- /wp:pagelayer/pl_row -->', array() ),
+			'bold'            => array( 'bold-page-builder', '[bt_bb_section el_class="a\\b"]<script>keep()</script>1 < 2[/bt_bb_section]', array() ),
 		);
 	}
 

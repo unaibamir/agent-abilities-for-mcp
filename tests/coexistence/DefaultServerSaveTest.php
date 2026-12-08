@@ -14,6 +14,13 @@ use AAFM\Tests\TestCase;
 
 final class DefaultServerSaveTest extends TestCase {
 
+	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
 	use AjaxHarness;
 
 	public function tear_down(): void {

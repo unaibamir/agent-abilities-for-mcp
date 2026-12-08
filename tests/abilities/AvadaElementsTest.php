@@ -517,6 +517,7 @@ final class AvadaElementsTest extends TestCase {
 	}
 
 	public function test_body_text_refuses_each_class_for_a_restricted_editor(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$this->act_as_restricted_editor();
 		$cases = array(
 			'aafm_avada_brackets_need_unfiltered_html' => array( '<p>a [x]</p>', '<p>a &#91;x&#93;</p>', '<p>a &lbrack;x</p>' ),

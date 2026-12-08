@@ -931,6 +931,7 @@ final class WpbakeryElementsTest extends TestCase {
 	}
 
 	public function test_update_writes_a_two_line_heading(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$content = '[vc_row][vc_column][vc_custom_heading text="One line"][/vc_column][/vc_row]';
 		$id      = $this->page( $content );
 		$this->act_as_restricted_editor();
@@ -1022,6 +1023,7 @@ final class WpbakeryElementsTest extends TestCase {
 	}
 
 	public function test_update_sets_the_text_of_a_leaf(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$id = $this->page( $this->fixture() );
 		$this->acting_as( 'editor' );
 
@@ -1173,6 +1175,7 @@ final class WpbakeryElementsTest extends TestCase {
 	 * decoded, whatever WPBakery's editor would later do to the rest of it.
 	 */
 	public function test_body_text_with_a_bracket_needs_unfiltered_html(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$id = $this->page( $this->fixture() );
 		$this->act_as_restricted_editor();
 
@@ -1189,6 +1192,7 @@ final class WpbakeryElementsTest extends TestCase {
 	 * since WordPress's TinyMCE plugins turn some data attributes into URL-decoded page text on the editor's save.
 	 */
 	public function test_body_text_refuses_encoded_brackets_and_data_attributes_without_unfiltered_html(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$id = $this->page( $this->fixture() );
 		$this->act_as_restricted_editor();
 		$cases = array(
@@ -1258,6 +1262,7 @@ final class WpbakeryElementsTest extends TestCase {
 	 * R3-1: quote entities inside the HTML stay encoded, so an attribute holding one keeps all of its text.
 	 */
 	public function test_body_text_keeps_quote_entities_inside_attributes(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$this->assertSame( '<p><img src="x.jpg" alt="the &quot;best&quot; view &quot;x&quot; &apos;y&apos;" /></p>', $this->encode( 'vc_column_text', 'content', '<p><img src="x.jpg" alt="the &quot;best&quot; view &#34;x&#x22; &#39;y&#x27;" /></p>' ) );
 	}
 
@@ -1474,6 +1479,7 @@ final class WpbakeryElementsTest extends TestCase {
 	}
 
 	public function test_a_restricted_editor_can_write_a_value_with_an_ampersand_a_less_than_and_a_quote(): void {
+		$this->use_legacy_kses(); // Expects the legacy serialization; Wp72KsesBuilderTest covers the HTML API parser.
 		$id = $this->page( $this->fixture() );
 		$this->act_as_restricted_editor();
 

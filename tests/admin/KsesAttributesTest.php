@@ -18,6 +18,13 @@ use AAFM\Tests\TestCase;
 class KsesAttributesTest extends TestCase {
 
 	/**
+	 * Expected markup is the legacy kses serialization; see TestCase::use_legacy_kses().
+	 *
+	 * @var bool
+	 */
+	protected $legacy_kses = true;
+
+	/**
 	 * Attributes this release renders. Later tasks add theirs here.
 	 *
 	 * @return array<string,array{0:string}>

@@ -97,7 +97,11 @@ jobs:
         uses: ./.github/actions/setup-php-composer
         with:
           php-version: '8.3'
-          tools: wp-cli
+          # Pinned: WP-CLI versions write different POT files. Keep in step with ensure-wp-cli
+          # and the X-Generator line of the committed POT. No @sha256 suffix: the setup-php commit
+          # the composite action pins cannot verify one. This job's token is read-only and the
+          # checkout does not persist it; ensure-wp-cli hashes the phar before the job runs it.
+          tools: wp-cli:3.0.1
           install-composer: 'false'
 
       - name: Regenerate the template and compare
@@ -207,11 +211,18 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 20
+    # The beta leg runs the newest WordPress beta or RC (the latest release when none is in
+    # testing), so a core change shows up before it ships. It reports but does not gate: a
+    # defect in a pre-release core must not block a release of this plugin.
+    continue-on-error: ${{ matrix.wp == 'beta' }}
     strategy:
       fail-fast: false
       matrix:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
         wp: ['6.9', 'latest']
+        include:
+          - php: '8.3'
+            wp: 'beta'
     services:
       mysql:
         image: mysql:8.0
@@ -278,11 +289,18 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 20
+    # The beta leg runs the newest WordPress beta or RC (the latest release when none is in
+    # testing), so a core change shows up before it ships. It reports but does not gate: a
+    # defect in a pre-release core must not block a release of this plugin.
+    continue-on-error: ${{ matrix.wp == 'beta' }}
     strategy:
       fail-fast: false
       matrix:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
         wp: ['6.9', 'latest']
+        include:
+          - php: '8.3'
+            wp: 'beta'
     services:
       mysql:
         image: mysql:8.0

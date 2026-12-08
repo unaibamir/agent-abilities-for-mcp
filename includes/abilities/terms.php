@@ -565,7 +565,7 @@ function aafm_args_update_term_meta(): array {
 					'description' => __( 'Meta key to write. Must clear this plugin\'s meta-key allow/deny gate; keys WordPress marks protected, or that are on the sensitive-key hard-block list, can never be written even if explicitly allowed.', 'agent-abilities-for-mcp' ),
 				),
 				'value'    => array(
-					'type'        => array( 'string', 'number', 'boolean', 'integer' ),
+					'type'        => array( 'string', 'integer', 'number', 'boolean' ),
 					'description' => __( 'New value to store. Must be a string, number, or boolean; arrays and objects are rejected. Runs through WordPress\'s sanitize_meta filters for this key before saving.', 'agent-abilities-for-mcp' ),
 				),
 			),

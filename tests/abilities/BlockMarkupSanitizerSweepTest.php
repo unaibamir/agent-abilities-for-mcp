@@ -48,7 +48,6 @@ final class BlockMarkupSanitizerSweepTest extends TestCase {
 			'$sideloaded_content'             => 'Attachment description.',
 			"(string) \$input['description']" => 'Attachment description.',
 		),
-		'posts.php'                  => array( '$replace' => 'replace-in-post and replace-sitewide inserted text, text-only by design.' ),
 		'terms.php'                  => array( "(string) \$input['description']" => 'Term description (create and update).' ),
 		'wpbakery.php'               => array( '$decoded' => 'WPBakery body text (an element\'s inner content or a replace-text replacement) at its one choke point, aafm_wpbakery_body_text(): entities decoded to the editor\'s form, brackets refused without unfiltered_html, and the structure check after it.' ),
 		'woocommerce/products.php'   => array( "(string) \$input['short_description']" => 'Stored as post_excerpt, not block markup.' ),
@@ -62,7 +61,6 @@ final class BlockMarkupSanitizerSweepTest extends TestCase {
 	 */
 	private const EXCLUDED_COUNTS = array(
 		"comments.php|(string) \$input['content']"  => 2,
-		'posts.php|$replace'                        => 2,
 		"terms.php|(string) \$input['description']" => 2,
 	);
 
@@ -170,7 +168,7 @@ final class BlockMarkupSanitizerSweepTest extends TestCase {
 		}
 		sort( $expected );
 
-		$this->assertCount( 16, $expected, 'Fixture: sixteen excluded calls.' );
+		$this->assertCount( 14, $expected, 'Fixture: fourteen excluded calls.' );
 		$this->assertSame( $expected, self::calls_to( 'wp_kses_post' ), 'A wp_kses_post( call in includes/abilities/ is neither routed through aafm_kses_block_markup() nor on the exclusion list.' );
 	}
 
@@ -184,6 +182,15 @@ final class BlockMarkupSanitizerSweepTest extends TestCase {
 
 		$this->assertSame( self::ROUTED, $per_file );
 		$this->assertSame( 10, array_sum( $per_file ) );
+	}
+
+	/**
+	 * Both replace tools (replace-in-post and replace-sitewide) sanitize their inserted text with
+	 * aafm_kses_post(), the pass the block sanitizer runs, and nothing else under includes/abilities/
+	 * calls it.
+	 */
+	public function test_the_two_replace_tools_sanitize_inserted_text_with_the_plugins_own_pass(): void {
+		$this->assertSame( array( 'posts.php|$replace', 'posts.php|$replace' ), self::calls_to( 'aafm_kses_post' ) );
 	}
 
 	/**

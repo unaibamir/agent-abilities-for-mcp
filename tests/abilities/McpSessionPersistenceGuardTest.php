@@ -239,6 +239,31 @@ final class McpSessionPersistenceGuardTest extends TestCase {
 	}
 
 	/**
+	 * MCP Adapter 0.7.0 and later answers initialize with a schema record, a stdClass, not an array.
+	 * The error that replaces it still carries the request id, or the client cannot match it to its
+	 * initialize call. McpRecordResponseTest proves the record shape against the real adapter.
+	 */
+	public function test_an_unpersisted_session_keeps_the_request_id_of_a_record_response(): void {
+		$this->login_user();
+		$response = new WP_REST_Response(
+			(object) array(
+				'jsonrpc' => '2.0',
+				'id'      => 'init-7',
+				'result'  => (object) array( 'protocolVersion' => '2025-11-25' ),
+			),
+			200
+		);
+		$response->header( 'Mcp-Session-Id', self::SESSION_ID );
+
+		$out = $this->guard( $response, $this->mcp_request() );
+
+		$this->assertSame( 500, $out->get_status() );
+		$this->assertSame( 'init-7', $out->get_data()['id'], 'The JSON-RPC request id must be preserved on the error.' );
+		$this->assertSame( -32603, $out->get_data()['error']['code'] );
+		$this->assertSame( '', $this->header_value( $out ), 'The unpersisted session header must be stripped.' );
+	}
+
+	/**
 	 * Core dispatches a route with one trailing newline to the MCP handler, so an unpersisted session
 	 * on that spelling is failed exactly as on the plain route.
 	 */

@@ -612,14 +612,14 @@ function aafm_block_guard_evaluate( string $content ): array {
 /**
  * The plugin's own wp_kses_post() pass over markup an agent sent.
  *
- * WordPress 7.2 runs kses on the HTML API, which also decodes character references in text: &#91;
- * becomes "[" and &quot; becomes a quote. Core's Code block stores every "[" as &#91; so a
- * shortcode shown as an example is not run, and a shortcode attribute keeps a quote as &quot;. Core
- * does not filter a user who may post unfiltered HTML, so for that user this pass is the only kses
- * the content meets, and on 7.2 it would turn the example into a live shortcode and end the
- * attribute early. For that user the pass runs on core's legacy parser, as it did before 7.2. A
- * user without the capability keeps core's default parser, because core's own save filter puts
- * the content through it anyway. Below 7.2 nothing reads the filter and nothing changes.
+ * WordPress 7.2 runs kses on the HTML API. Its release candidates decoded character references in
+ * text (&#91; became "[" and &quot; a quote, so a Code block's escaped shortcode went live and a
+ * shortcode attribute ended early); 7.2.0 keeps the references but still rewrites other markup.
+ * Core does not filter a user who may post unfiltered HTML, so for that user this pass is the only
+ * kses the content meets, and it runs on core's legacy parser so the content is stored as it was
+ * before 7.2 on any 7.2 build. A user without the capability keeps core's default parser, because
+ * core's own save filter puts the content through it anyway. Below 7.2 nothing reads the filter
+ * and nothing changes.
  *
  * @param string $html Markup.
  * @return string

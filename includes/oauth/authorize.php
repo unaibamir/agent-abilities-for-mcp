@@ -601,7 +601,7 @@ function aafm_oauth_local_error_help( WP_Error $error ): string {
 		$help .= '<p>' . esc_html__( 'Remove this connection in the app and add it again. If the app lets you choose, pick automatic registration.', 'agent-abilities-for-mcp' ) . '</p>';
 	}
 	if ( in_array( $code, $without_cimd, true ) ) {
-		$help .= '<p>' . esc_html__( 'If that does not help, a site administrator can turn off "Let apps identify themselves with a web address" under Connection, Advanced, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting.', 'agent-abilities-for-mcp' ) . '</p>';
+		$help .= '<p>' . esc_html__( 'If that does not help, a site administrator can turn off "Let apps identify themselves with a web address" on the Connection screen, under Token lifetimes and client registration, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting.', 'agent-abilities-for-mcp' ) . '</p>';
 	}
 	return $help;
 }

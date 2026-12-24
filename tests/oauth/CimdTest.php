@@ -1093,7 +1093,7 @@ final class CimdTest extends TestCase {
 
 	public function test_every_cause_shows_its_own_text_and_no_other(): void {
 		$add   = 'Remove this connection in the app and add it again. If the app lets you choose, pick automatic registration.';
-		$off   = 'If that does not help, a site administrator can turn off "Let apps identify themselves with a web address" under Connection, Advanced, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting.';
+		$off   = 'If that does not help, a site administrator can turn off "Let apps identify themselves with a web address" on the Connection screen, under Token lifetimes and client registration, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting.';
 		$texts = array(
 			'aafm_cimd_bad_id'       => 'This app sent a web address that this site cannot use to identify it.',
 			'aafm_cimd_off'          => 'This site does not let apps identify themselves with a web address.',

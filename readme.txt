@@ -323,7 +323,7 @@ Click Check my connection on the Connection tab and the Connection Doctor runs i
 
 = An app shows a 403 error before the approval page appears. What can I do? =
 
-A firewall on your host or CDN may be refusing the request, because it contains the app's web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`) and to `/wp-json/agent-abilities-for-mcp/`. If they cannot, turn off "Let apps identify themselves with a web address" under Connection, Advanced, keep Dynamic client registration on, wait ten minutes, then remove the app's connection and add it again.
+A firewall on your host or CDN may be refusing the request, because it contains the app's web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`) and to `/wp-json/agent-abilities-for-mcp/`. If they cannot, turn off "Let apps identify themselves with a web address" on the Connection screen, under Token lifetimes and client registration, keep Dynamic client registration on, wait ten minutes, then remove the app's connection and add it again.
 
 = Why does ChatGPT say my server must advertise PKCE? =
 

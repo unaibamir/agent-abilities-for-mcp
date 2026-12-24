@@ -1314,6 +1314,37 @@ final class CimdTest extends TestCase {
 		$this->assertTrue( $this->works( $new['access_token'] ) );
 	}
 
+	public function test_a_repeat_page_left_open_gives_no_access_after_a_revoke(): void {
+		$user     = $this->acting_as( 'administrator' );
+		$removals = array(
+			'the app'            => fn(): bool => $this->revoke(),
+			'only this approval' => static fn(): bool => aafm_oauth_delete_consent( $user, self::APP ),
+		);
+		foreach ( $removals as $what => $remove ) {
+			$this->submit_form( $this->open()['html'], 'approve', array( 'aafm_oauth_preset' => 'read_only' ) );
+			$old = $this->open()['html'];
+			$this->assertStringContainsString( 'It keeps the same access: Read only.', $old );
+			$this->assertTrue( $remove(), $what );
+			$this->empty_codes();
+			$clients = $this->rows( 'clients' );
+
+			$page = $this->submit_form( $old );
+			$this->assertNull( $page['redirect'], $what );
+			$this->assertSame( 200, $page['status'], $what );
+			$this->assertStringContainsString( 'name="aafm_oauth_preset"', $page['html'], $what );
+			$this->assertStringNotContainsString( 'You approved this app before.', $page['html'], $what );
+			$this->assertSame( $clients, $this->rows( 'clients' ), $what );
+			$this->assertSame( 0, $this->rows( 'consents' ), $what );
+			$this->assertSame( 0, $this->rows( 'codes' ), $what );
+
+			// The page that came back works like any first approval, and Deny on the old one still denies.
+			$this->assertSame( 'access_denied', $this->query_of( $this->submit_form( $old, 'deny' )['redirect'] )['error'] ?? null );
+			$this->submit_form( $page['html'], 'approve', array( 'aafm_oauth_preset' => 'content_editor' ) );
+			$this->assertSame( 'content_editor', aafm_oauth_grant_state( $user, self::APP )['preset'], $what );
+			aafm_oauth_delete_consent( $user, self::APP );
+		}
+	}
+
 	public function test_a_removal_that_failed_half_way_keeps_the_app_out_until_it_is_finished(): void {
 		global $wpdb;
 		$this->acting_as( 'administrator' );

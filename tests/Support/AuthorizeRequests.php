@@ -124,7 +124,7 @@ trait AuthorizeRequests {
 	}
 
 	/**
-	 * The hidden fields of the approval form, read the way a browser reads them.
+	 * The fields the approval form posts when nothing in it is changed, read the way a browser reads them.
 	 *
 	 * @param string $html Page HTML.
 	 * @return array<string,string>
@@ -137,7 +137,7 @@ trait AuthorizeRequests {
 		libxml_use_internal_errors( $quiet );
 		$fields = array();
 		foreach ( $document->getElementsByTagName( 'input' ) as $input ) {
-			if ( 'hidden' === $input->getAttribute( 'type' ) ) {
+			if ( 'hidden' === $input->getAttribute( 'type' ) || $input->hasAttribute( 'checked' ) ) {
 				$fields[ $input->getAttribute( 'name' ) ] = $input->getAttribute( 'value' );
 			}
 		}

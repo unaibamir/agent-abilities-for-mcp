@@ -1084,6 +1084,15 @@ function aafm_oauth_handle_authorize(): void {
 			aafm_oauth_redirect_error( $valid['redirect_uri'], 'access_denied', $valid['state'] );
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified above; normalized against the preset list below.
+		$posted = isset( $_POST['aafm_oauth_preset'] ) ? wp_unslash( $_POST['aafm_oauth_preset'] ) : null;
+
+		// The page of a repeat approval has no access choice, and says that the old access stays. When
+		// that approval was revoked while the page was open, this is a first approval: ask again.
+		if ( null === $grant && null === $posted && isset( $valid['document'] ) ) {
+			aafm_oauth_show_consent( $valid );
+		}
+
 		// An app that uses a web address gets its client row now, from the document that was just
 		// checked. Nothing of the form is used for it.
 		if ( isset( $valid['document'] ) ) {
@@ -1105,8 +1114,6 @@ function aafm_oauth_handle_authorize(): void {
 		// A first approval stores the picked preset, clamped to the owner's default for anyone who is not
 		// an owner; garbage falls back to the default, never to Custom. A repeat approval or a renewal
 		// ignores it: aafm_oauth_record_consent() keeps the stored preset.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified above; normalized against the preset list.
-		$posted = isset( $_POST['aafm_oauth_preset'] ) ? wp_unslash( $_POST['aafm_oauth_preset'] ) : null;
 		$preset = aafm_preset_clamp( aafm_preset_normalize( $posted, aafm_default_preset() ), current_user_can( 'manage_options' ) );
 		if ( ! aafm_oauth_record_consent( $user_id, $valid['client_id'], $preset ) ) {
 			aafm_oauth_render_local_error(

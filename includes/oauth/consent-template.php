@@ -186,6 +186,14 @@ function aafm_oauth_connector_icon( string $client_name, string $redirect_host )
  * @param array<string,mixed> $view View data: client_name, user_login, site_name,
  *                                  action_url, nonce_field (pre-rendered hidden input),
  *                                  and hidden_inputs (string[] of pre-escaped inputs).
+ *                                  Optional: client_source ('registered', the default, or 'metadata'
+ *                                  for an app described by a document at its own address),
+ *                                  client_id_host (the host of that address), copy_used (bool, the
+ *                                  details come from the copy shipped with the plugin), loopback
+ *                                  (bool, the redirect address is on the user's own computer),
+ *                                  older_connection ('admin' or 'user' when the user already approved
+ *                                  an app of the same name, by who may revoke it) and repeat_label
+ *                                  (the access an earlier approval keeps, '' when there is none).
  * @return void
  */
 function aafm_oauth_render_consent_page( array $view ): void {
@@ -198,6 +206,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	$is_admin      = ! array_key_exists( 'is_administrator', $view ) || ! empty( $view['is_administrator'] );
 	$action_url    = isset( $view['action_url'] ) ? (string) $view['action_url'] : '';
 	$nonce_field   = isset( $view['nonce_field'] ) ? (string) $view['nonce_field'] : '';
+	$repeat_label  = isset( $view['repeat_label'] ) ? (string) $view['repeat_label'] : '';
 	$hidden_inputs = isset( $view['hidden_inputs'] ) && is_array( $view['hidden_inputs'] )
 		? $view['hidden_inputs']
 		: array();
@@ -224,6 +233,33 @@ function aafm_oauth_render_consent_page( array $view ): void {
 		'<strong>' . esc_html__( 'as your WordPress account', 'agent-abilities-for-mcp' ) . '</strong>',
 		'<span class="who">' . esc_html( $user_login ) . '</span>'
 	);
+
+	// Who vouches for the app: nobody. Where its name and address came from differs.
+	$unverified = 'metadata' === ( $view['client_source'] ?? '' )
+		? sprintf(
+			/* translators: %s: host name the app's details were read from, for example claude.ai. */
+			__( 'This app\'s details come from %s. This site has not reviewed it. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' ),
+			(string) ( $view['client_id_host'] ?? '' )
+		)
+		: __( 'This app registered itself and has not been reviewed by anyone. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' );
+
+	if ( 'metadata' === ( $view['client_source'] ?? '' ) ) {
+		if ( ! empty( $view['loopback'] ) ) {
+			$unverified .= ' ' . __( 'It sends access to a program on this computer.', 'agent-abilities-for-mcp' );
+		}
+		if ( ! empty( $view['copy_used'] ) ) {
+			$unverified .= ' ' . __( 'This site could not read the live details just now, so it used a copy that comes with the plugin and may be out of date.', 'agent-abilities-for-mcp' );
+		}
+	}
+
+	$older = (string) ( $view['older_connection'] ?? '' );
+	if ( 'admin' === $older ) {
+		/* translators: %s: app name. */
+		$older = __( 'You already have a connection called %s. This is a new, separate connection. The access level, limits, pause and allowed abilities set for the old one do not apply to this one. If you no longer need the old connection, revoke it on the Connection screen. Any app can use this name, so check where it is sending access.', 'agent-abilities-for-mcp' );
+	} elseif ( '' !== $older ) {
+		/* translators: %s: app name. */
+		$older = __( 'You already have a connection called %s. This is a new, separate connection. The access level, limits, pause and allowed abilities set for the old one do not apply to this one. If you no longer need the old connection, ask a site administrator to revoke it. Any app can use this name, so check where it is sending access.', 'agent-abilities-for-mcp' );
+	}
 
 	// The page's stylesheet lives in assets/consent.css and is linked below under the
 	// consent CSP (style-src 'self'). It is a plain file rather than inline CSS so the
@@ -306,11 +342,11 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	echo '</div>';
 
 	// Destination + unverified-app caution. The redirect host is the single most decision-relevant
-	// fact for the human - it says WHERE approving this sends account access - and the app was
-	// self-registered through public dynamic client registration, so it is flagged as unverified
-	// rather than presented as a vetted integration. Both are plain text (esc_html); the SVGs go
-	// through the SVG kses allowlist. This block is styled by assets/consent.css under the consent
-	// CSP, but the words alone convey the warning even if the stylesheet is blocked.
+	// fact for the human - it says WHERE approving this sends account access - and nobody has
+	// checked the app, whether it registered itself or published its own details, so it is flagged
+	// as unverified rather than presented as a vetted integration. Both are plain text (esc_html);
+	// the SVGs go through the SVG kses allowlist. This block is styled by assets/consent.css under
+	// the consent CSP, but the words alone convey the warning even if the stylesheet is blocked.
 	echo '<div class="destination">';
 	if ( '' !== $redirect_host ) {
 		echo '<div class="dest-line">';
@@ -320,9 +356,13 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	}
 	echo '<p class="unverified">';
 	echo '<span class="badge">' . wp_kses( $warn_icon, aafm_svg_allowed_html() ) . esc_html__( 'Unverified app', 'agent-abilities-for-mcp' ) . '</span> ';
-	echo esc_html__( 'This app registered itself and has not been reviewed by anyone. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' );
+	echo esc_html( $unverified );
 	echo '</p>';
 	echo '</div>';
+
+	if ( '' !== $older ) {
+		echo '<div class="acting">' . wp_kses( $acting_icon, aafm_svg_allowed_html() ) . '<p>' . esc_html( sprintf( $older, $client_name ) ) . '</p></div>';
+	}
 
 	// "Acting as" note.
 	echo wp_kses( '<div class="acting">' . $acting_icon . '<p>' . $acting . '</p></div>', aafm_admin_allowed_html() );
@@ -365,6 +405,9 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	if ( ! empty( $view['renewing'] ) ) {
 		/* translators: %s: access preset name, for example "Read only". */
 		echo '<p class="presets-renew">' . esc_html( sprintf( __( 'This connection ended. Approving renews it with the same access: %s.', 'agent-abilities-for-mcp' ), (string) $view['current_label'] ) ) . '</p>';
+	} elseif ( '' !== $repeat_label ) {
+		/* translators: %s: access preset name, for example "Read only". */
+		echo '<p class="presets-renew">' . esc_html( sprintf( __( 'You approved this app before. It keeps the same access: %s.', 'agent-abilities-for-mcp' ), $repeat_label ) ) . '</p>';
 	} elseif ( ! empty( $view['presets'] ) && is_array( $view['presets'] ) ) {
 		echo '<fieldset class="presets"><legend>' . esc_html__( 'What may this app do?', 'agent-abilities-for-mcp' ) . '</legend>';
 		foreach ( $view['presets'] as $preset ) {

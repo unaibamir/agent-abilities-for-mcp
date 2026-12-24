@@ -1049,6 +1049,30 @@ class AuthorizeTest extends TestCase {
 		$this->assertStringNotContainsString( '<img', $html );
 	}
 
+	public function test_the_consent_page_says_where_an_apps_details_come_from(): void {
+		$own = 'This app registered itself and has not been reviewed by anyone.';
+		$this->assertStringContainsString( $own, $this->consent_html() );
+		$this->assertStringContainsString( $own, $this->consent_html( array( 'client_source' => 'registered' ) ) );
+
+		$html = $this->consent_html(
+			array(
+				'client_source'  => 'metadata',
+				'client_id_host' => 'app.example<script>',
+			)
+		);
+		$this->assertStringContainsString( 'Unverified app<', $html );
+		$this->assertStringContainsString( 'details come from app.example&lt;script&gt;.', $html );
+		$this->assertStringNotContainsString( $own, $html );
+	}
+
+	public function test_a_repeat_approval_names_its_access_and_offers_no_choice(): void {
+		$this->acting_as( 'administrator' );
+		$html = $this->consent_html( array( 'repeat_label' => 'Read only' ) );
+		$this->assertStringContainsString( 'You approved this app before. It keeps the same access: Read only.', $html );
+		$this->assertSame( array(), $this->offered( $html ) );
+		$this->assertCount( 4, $this->offered( $this->consent_html( array( 'repeat_label' => '' ) ) ) );
+	}
+
 	/**
 	 * The high-privilege warning shows only when the approving account can administer the site.
 	 */

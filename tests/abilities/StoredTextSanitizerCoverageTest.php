@@ -287,6 +287,12 @@ final class StoredTextSanitizerCoverageTest extends TestCase {
 			),
 			'reason' => 'The eight OAuth authorize parameters. Each is compared rather than displayed: redirect_uri is exact-matched against the client\'s registered URIs, response_type/code_challenge_method/scope against fixed supported sets, client_id is a lookup key, and code_challenge is a PKCE digest that either verifies against the verifier or does not. None is stored prose a person reads.',
 		),
+		'includes/oauth/cimd.php::aafm_oauth_cimd_validate_id::sanitize_text_field' => array(
+			'calls'  => array(
+				'sanitize_text_field( $raw_client_id )',
+			),
+			'reason' => 'Compared with the value itself: a client address that sanitizing would change is refused. The result is never used.',
+		),
 		'includes/oauth/clients.php::aafm_oauth_register_client::sanitize_text_field' => array(
 			'calls'  => array(
 				'array_map( \'sanitize_text_field\', $req[\'grant_types\'] )',

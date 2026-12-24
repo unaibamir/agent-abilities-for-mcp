@@ -147,11 +147,11 @@ function aafm_render_clients_card( array $data ): void {
 
 		foreach ( $data['rows'] as $client ) {
 			$full_id  = $client['client_id'];
-			$short_id = strlen( $full_id ) > 14 ? substr( $full_id, 0, 14 ) . '…' : $full_id;
+			$short_id = aafm_oauth_is_cimd_id( $full_id ) ? aafm_oauth_client_short_id( $full_id ) : ( strlen( $full_id ) > 14 ? substr( $full_id, 0, 14 ) . '…' : $full_id );
 			$name     = '' !== $client['client_name'] ? $client['client_name'] : __( '(unnamed client)', 'agent-abilities-for-mcp' );
 
 			printf( '<tr data-client-row="%s">', esc_attr( $full_id ) );
-			printf( '<td>%s</td>', esc_html( $name ) );
+			printf( '<td>%1$s%2$s</td>', esc_html( $name ), aafm_connection_app_host_html( $full_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper.
 			// The cell cannot hold a full client id without breaking the table layout, so the
 			// column stays truncated; a copy control carries the full id.
 			echo '<td>';
@@ -224,6 +224,20 @@ function aafm_render_clients_card( array $data ): void {
 			'body'        => (string) ob_get_clean(),
 		)
 	);
+}
+
+/**
+ * The line under an app's name that tells two apps with one name apart, or '' for a registered app.
+ *
+ * @param string $client_id OAuth client id.
+ * @return string Escaped HTML.
+ */
+function aafm_connection_app_host_html( string $client_id ): string {
+	if ( ! aafm_oauth_is_cimd_id( $client_id ) ) {
+		return '';
+	}
+	/* translators: %s: host name of the web address the app uses as its ID, for example claude.ai. */
+	return '<br><span class="aafm-muted">' . esc_html( sprintf( __( 'Identified by %s', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $client_id ) ) ) . '</span>';
 }
 
 /**
@@ -389,7 +403,7 @@ function aafm_render_grants_card( array $data ): void {
 			}
 			echo '</td>';
 
-			printf( '<td>%s</td>', esc_html( $client_name ) );
+			printf( '<td>%1$s%2$s</td>', esc_html( $client_name ), aafm_connection_app_host_html( $grant['client_id'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper.
 
 			/* translators: %s: user login and app name. */
 			printf( '<td><select class="aafm-grant-preset" data-aafm-saved="%1$s" aria-label="%2$s">', esc_attr( $preset ), esc_attr( sprintf( __( 'Access for %s', 'agent-abilities-for-mcp' ), $who ) ) );
@@ -462,6 +476,9 @@ function aafm_render_grants_card( array $data ): void {
 			echo ' ' . esc_html( sprintf( __( 'A connection limit cannot go above the site limit (%d).', 'agent-abilities-for-mcp' ), $site_limit ) );
 		}
 		echo '</p>';
+		if ( array() !== array_filter( array_column( $data['rows'], 'client_id' ), 'aafm_oauth_is_cimd_id' ) ) {
+			echo '<p class="aafm-card-desc">' . esc_html__( 'Every device that uses an app identified by a web address with the same account shares one connection. Revoking it disconnects all of them.', 'agent-abilities-for-mcp' ) . '</p>';
+		}
 	}
 	aafm_render_section(
 		array(
@@ -859,7 +876,7 @@ function aafm_ajax_oauth_update_grant(): void {
 		wp_send_json_error( array( 'message' => __( 'The change did not take. Reload the page and try again.', 'agent-abilities-for-mcp' ) ) );
 	}
 	foreach ( $logs as $detail ) {
-		aafm_log_setting_change( 'aafm/oauth-grant', $detail . sprintf( ' (user ID %1$d, app %2$s)', $user_id, substr( $client, 0, 8 ) ) );
+		aafm_log_setting_change( 'aafm/oauth-grant', $detail . sprintf( ' (user ID %1$d, app %2$s)', $user_id, aafm_oauth_client_short_id( $client ) ) );
 	}
 	wp_send_json_success( aafm_connection_grant_row( $user_id, $client ) );
 }

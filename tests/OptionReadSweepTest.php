@@ -153,6 +153,7 @@ final class OptionReadSweepTest extends TestCase {
 		'includes/audit/log.php|aafm_denial_log_within_cap|1',
 		'includes/audit/notifications.php|aafm_notify_send_overdue|1',
 		'includes/helpers.php|aafm_transient_count|1',
+		'includes/oauth/cimd.php|aafm_oauth_cimd_document|1',
 		'includes/oauth/schema.php|aafm_oauth_engine_admin_notice|1',
 		'includes/oauth/schema.php|aafm_oauth_schema_admin_notice|1',
 		'includes/server.php|aafm_preflight_bound_server_tools_cached|1',
@@ -419,7 +420,7 @@ final class OptionReadSweepTest extends TestCase {
 	public function test_every_get_transient_call_is_listed_exactly_once(): void {
 		$found = $this->plugin_calls();
 
-		$this->assertCount( 13, $found['get_transient'] );
+		$this->assertCount( 14, $found['get_transient'] );
 		$this->assertSame( $this->sorted( self::GET_TRANSIENT ), $this->keys_of( $found, 'get_transient' ) );
 	}
 

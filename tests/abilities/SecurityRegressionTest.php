@@ -817,6 +817,13 @@ final class SecurityRegressionTest extends TestCase {
 			'includes/adapter-loader.php'   => array(
 				'file_get_contents(http)' => 1,
 			),
+			// Client documents: WP_Http only answers block_request(), whether the site blocks outside
+			// requests, and sends nothing; the file read is a copy shipped in cimd-documents/. The
+			// request itself goes through aafm_ssrf_safe_fetch_url() in media.php.
+			'includes/oauth/cimd.php'       => array(
+				'WP_Http'                 => 1,
+				'file_get_contents(http)' => 1,
+			),
 		);
 
 		foreach ( $files as $file ) {

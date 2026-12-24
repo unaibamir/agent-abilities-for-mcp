@@ -80,39 +80,57 @@ function aafm_oauth_register_client( array $req ) {
 		$response_types = $supported_responses;
 	}
 
-	$client_id = bin2hex( random_bytes( 16 ) );
-
-	global $wpdb;
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$inserted = $wpdb->insert(
-		$wpdb->prefix . 'aafm_oauth_clients',
-		array(
-			'client_id'      => $client_id,
-			'client_name'    => $client_name,
-			'redirect_uris'  => wp_json_encode( $redirect_uris ),
-			'grant_types'    => wp_json_encode( $grant_types ),
-			'response_types' => wp_json_encode( $response_types ),
-			'created_by_ip'  => aafm_source_ip(),
-			'is_active'      => 1,
-			'created_at'     => gmdate( 'Y-m-d H:i:s' ), // The column default is the server's local time.
-		),
-		array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' )
+	$client = array(
+		'client_id'      => bin2hex( random_bytes( 16 ) ),
+		'client_name'    => $client_name,
+		'redirect_uris'  => $redirect_uris,
+		'grant_types'    => $grant_types,
+		'response_types' => $response_types,
 	);
-
-	if ( false === $inserted ) {
+	if ( ! aafm_oauth_insert_client( $client ) ) {
 		return new WP_Error(
 			'registration_failed',
 			__( 'Could not store the client registration.', 'agent-abilities-for-mcp' )
 		);
 	}
 
+	return $client;
+}
+
+/**
+ * What a client says about itself, as columns of its row.
+ *
+ * @param array<string,mixed> $client client_name, redirect_uris, grant_types and response_types, already checked.
+ * @return array<string,string>
+ */
+function aafm_oauth_client_columns( array $client ): array {
 	return array(
-		'client_id'      => $client_id,
-		'client_name'    => $client_name,
-		'redirect_uris'  => $redirect_uris,
-		'grant_types'    => $grant_types,
-		'response_types' => $response_types,
+		'client_name'    => (string) $client['client_name'],
+		'redirect_uris'  => (string) wp_json_encode( $client['redirect_uris'] ),
+		'grant_types'    => (string) wp_json_encode( $client['grant_types'] ),
+		'response_types' => (string) wp_json_encode( $client['response_types'] ),
 	);
+}
+
+/**
+ * Insert the row of a new, active client.
+ *
+ * @param array<string,mixed> $client client_id and the fields of aafm_oauth_client_columns(), already checked.
+ * @return bool
+ */
+function aafm_oauth_insert_client( array $client ): bool {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$inserted = $wpdb->insert(
+		$wpdb->prefix . 'aafm_oauth_clients',
+		array( 'client_id' => (string) $client['client_id'] ) + aafm_oauth_client_columns( $client ) + array(
+			'created_by_ip' => aafm_source_ip(),
+			'is_active'     => 1,
+			'created_at'    => gmdate( 'Y-m-d H:i:s' ), // The column default is the server's local time.
+		),
+		array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' )
+	);
+	return false !== $inserted;
 }
 
 /**
@@ -378,6 +396,25 @@ function aafm_oauth_count_active_clients_view(): array {
 		'ok'    => $view['ok'],
 		'count' => $view['ok'] ? max( 0, (int) $view['value'] ) : 0,
 	);
+}
+
+/**
+ * Whether the site already has as many active clients as it takes.
+ *
+ * @return bool|null Null when the count could not be read; a caller must then refuse a new client too.
+ */
+function aafm_oauth_client_limit_reached(): ?bool {
+	/**
+	 * Soft cap on active clients. Filterable so a large fleet can lift it deliberately.
+	 *
+	 * @param int $max Maximum active clients. Default AAFM_OAUTH_MAX_ACTIVE_CLIENTS.
+	 */
+	$max = (int) apply_filters( 'aafm_oauth_max_clients', AAFM_OAUTH_MAX_ACTIVE_CLIENTS );
+	if ( $max <= 0 ) {
+		return false;
+	}
+	$active = aafm_oauth_count_active_clients_view();
+	return $active['ok'] ? $active['count'] >= $max : null;
 }
 
 /**

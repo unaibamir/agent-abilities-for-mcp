@@ -74,9 +74,10 @@ function aafm_oauth_log_event( string $event, string $status, array $ctx = array
 	// or state - only identifiers an operator needs to trace the event.
 	$keys      = array();
 	$client_id = isset( $ctx['client_id'] ) ? (string) $ctx['client_id'] : '';
-	if ( '' !== $client_id ) {
+	if ( '' !== $client_id && ! aafm_oauth_is_cimd_id( $client_id ) ) {
 		// The ID this site gives out is a 32-character hex string, so sanitize_key() (applied by
-		// aafm_log_activity) leaves it as it is.
+		// aafm_log_activity) leaves it as it is. It would mangle a web address, which the client
+		// column holds in full.
 		$keys[] = 'client_' . $client_id;
 	}
 	if ( isset( $ctx['redirect_host'] ) && '' !== (string) $ctx['redirect_host'] ) {

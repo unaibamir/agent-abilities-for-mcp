@@ -361,14 +361,14 @@ function aafm_render_allowlist_section(): void {
 		echo '<option value="">' . esc_html__( 'Choose a connection…', 'agent-abilities-for-mcp' ) . '</option>';
 		foreach ( $clients as $client ) {
 			$client_id       = (string) ( $client['client_id'] ?? '' );
-			$client_short_id = strlen( $client_id ) > 14 ? substr( $client_id, 0, 14 ) . '…' : $client_id;
+			$client_short_id = aafm_oauth_is_cimd_id( $client_id ) ? aafm_oauth_client_short_id( $client_id ) : ( strlen( $client_id ) > 14 ? substr( $client_id, 0, 14 ) . '…' : $client_id );
 			// Same "(unnamed client)" fallback the registered-clients table already uses, so an
 			// unnamed connection is still identifiable rather than showing an empty option label.
 			$client_name = '' !== ( $client['client_name'] ?? '' ) ? (string) $client['client_name'] : __( '(unnamed client)', 'agent-abilities-for-mcp' );
 			printf(
 				'<option value="%1$s">%2$s</option>',
 				esc_attr( $client_id ),
-				/* translators: 1: client display name, 2: truncated client id. */
+				/* translators: 1: client display name, 2: truncated client id, or the host name of an app that uses a web address as its id. */
 				esc_html( sprintf( __( '%1$s (%2$s)', 'agent-abilities-for-mcp' ), $client_name, $client_short_id ) )
 			);
 		}

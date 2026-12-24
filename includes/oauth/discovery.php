@@ -86,14 +86,14 @@ function aafm_oauth_enabled(): bool {
 /**
  * Whether Dynamic Client Registration (RFC 7591) is enabled.
  *
- * DCR has its own Settings toggle and is ON by default. The MCP clients this OAuth
- * surface exists to serve - ChatGPT and Claude - only ever connect through DCR, so a
- * default-off registration endpoint was a dead end that advertised an authorization
- * server no supported client could actually reach (issue #90). Shipping it on by
- * default removes that footgun; the operator can still turn it off in Settings when
- * they register clients by hand. The public /oauth/register route is rate-limited
- * (per-IP and global, see includes/oauth/http.php) and the real authorization gate is
- * the human consent screen, so open registration alongside OAuth is low-risk.
+ * DCR has its own Settings toggle and is ON by default. Many MCP clients can only
+ * register themselves. ChatGPT and Claude can also identify themselves with a web
+ * address (includes/oauth/cimd.php), but they register on a site that does not announce
+ * that, so with DCR off by default such a site would advertise an authorization server
+ * they could not use (issue #90). The operator can still turn it off in Settings. The
+ * public /oauth/register route is rate-limited (per-IP and global, see
+ * includes/oauth/http.php) and the real authorization gate is the human consent screen,
+ * so open registration alongside OAuth is low-risk.
  *
  * DCR is only reachable when OAuth is on: the register route gates on both toggles and
  * the discovery metadata is served only once OAuth is enabled, so a default-on DCR
@@ -133,12 +133,12 @@ function aafm_oauth_dcr_enabled(): bool {
  * get the off default.
  *
  * DCR is seeded '1' (on by default): the whole point of the OAuth surface is to let
- * ChatGPT and Claude connect, and both only ever register dynamically, so a fresh
- * install ships registration open and the operator turns it off in Settings if they
- * prefer to register clients by hand. Seeding writes the explicit '1' so the Settings
- * toggle renders in its true (on) state from the first load. It stays inert until
- * OAuth itself is switched on, since the register route and discovery both gate on
- * OAuth as well.
+ * apps connect, and many of them can only register themselves. ChatGPT and Claude
+ * register too while the site does not announce the web address way. So a fresh
+ * install ships registration open and the operator can turn it off in Settings.
+ * Seeding writes the explicit '1' so the Settings toggle renders in its true (on)
+ * state from the first load. It stays inert until OAuth itself is switched on, since
+ * the register route and discovery both gate on OAuth as well.
  *
  * @return void
  */
@@ -248,10 +248,10 @@ function aafm_oauth_preserve_toggle_on_upgrade(): void {
  *
  * Dynamic client registration used to default OFF, and its activation seed wrote an
  * explicit '0', so most installs that predate this release hold a stored '0'. That
- * default was the #90 footgun: ChatGPT and Claude only connect through DCR, so a site
- * with OAuth on but DCR off advertised an authorization server no supported client
- * could reach. This release makes DCR on by default, and the same stored '0' would
- * otherwise keep those installs broken.
+ * default was the #90 footgun: ChatGPT and Claude could only connect through DCR then, so
+ * a site with OAuth on but DCR off advertised an authorization server no supported client
+ * could reach. That release made DCR on by default, and the same stored '0' would
+ * otherwise have kept those installs broken.
  *
  * So, once per install: when the DCR row is absent or reads falsy, write '1'. A stored
  * '0' is treated as the old default rather than a deliberate opt-out - the old UI made

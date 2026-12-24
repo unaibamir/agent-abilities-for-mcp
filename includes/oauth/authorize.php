@@ -47,10 +47,39 @@ function aafm_oauth_error_is_redirectable( WP_Error $error ): bool {
  *
  * @param string $code    OAuth-style error code.
  * @param string $message Human-readable message.
+ * @param string $cause   Short machine-readable cause, for the log and the help text.
  * @return \WP_Error
  */
-function aafm_oauth_local_error( string $code, string $message ): WP_Error {
-	return new WP_Error( $code, $message, array( 'aafm_local' => true ) );
+function aafm_oauth_local_error( string $code, string $message, string $cause = '' ): WP_Error {
+	return new WP_Error(
+		$code,
+		$message,
+		array(
+			'aafm_local' => true,
+			'cause'      => $cause,
+		)
+	);
+}
+
+/**
+ * Whether an app's `state` can be sent back exactly as it came: not too long, valid UTF-8 and no
+ * control characters. Anything else is refused, never rewritten.
+ *
+ * @param string $state The raw value.
+ * @return bool
+ */
+function aafm_oauth_state_is_valid( string $state ): bool {
+	return ! aafm_oauth_field_too_long( $state ) && 1 === preg_match( '/\A[^\x00-\x1F\x7F]*\z/u', $state );
+}
+
+/**
+ * The local error for a sign-in request with a missing, broken or oversized part.
+ *
+ * @param string $cause What was wrong.
+ * @return \WP_Error
+ */
+function aafm_oauth_bad_request_error( string $cause ): WP_Error {
+	return aafm_oauth_local_error( 'invalid_request', __( 'The app sent a sign-in request that this site cannot use. Start again from the app.', 'agent-abilities-for-mcp' ), $cause );
 }
 
 /**
@@ -92,7 +121,7 @@ function aafm_oauth_get_active_client( string $client_id ): ?array {
  * other failure is a redirectable OAuth error. The order matters: client_id and
  * redirect_uri are resolved FIRST so an open-redirect can never seed a later error.
  *
- * @param array<string,mixed> $params Raw, already-sanitized request parameters.
+ * @param array<string,mixed> $params Request parameters from aafm_oauth_read_authorize_params().
  * @return array<string,string>|\WP_Error Normalized params, or a validation error.
  */
 function aafm_oauth_validate_authorize_params( array $params ) {
@@ -104,6 +133,10 @@ function aafm_oauth_validate_authorize_params( array $params ) {
 	$resource      = isset( $params['resource'] ) ? (string) $params['resource'] : '';
 	$state         = isset( $params['state'] ) ? (string) $params['state'] : '';
 	$scope         = isset( $params['scope'] ) ? (string) $params['scope'] : '';
+
+	if ( ! aafm_oauth_state_is_valid( $state ) ) {
+		return aafm_oauth_bad_request_error( 'state' );
+	}
 
 	// 1. Resolve the client. Unknown/inactive => local error (never redirect).
 	$client = aafm_oauth_get_active_client( $client_id );
@@ -299,8 +332,10 @@ function aafm_oauth_record_consent( int $user_id, string $client_id, string $pre
  * Read and sanitize the authorize parameters from the active request.
  *
  * Reads from $_POST on a POST, $_GET otherwise. Every value is unslashed and run
- * through sanitize_text_field(). Nonce verification for the POST happens in the
- * handler before this is trusted to act, so the read itself is recommended-only.
+ * through sanitize_text_field(), except `state`: the app must get back exactly what it
+ * sent, so it stays raw here and the validator refuses what cannot be sent back.
+ * Nonce verification for the POST happens in the handler before this is trusted to act,
+ * so the read itself is recommended-only.
  *
  * @return array<string,string>
  */
@@ -315,6 +350,8 @@ function aafm_oauth_read_authorize_params(): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above; values are sanitized here.
 		$params[ $key ] = isset( $source[ $key ] ) ? sanitize_text_field( wp_unslash( $source[ $key ] ) ) : '';
 	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above; checked by aafm_oauth_state_is_valid() and escaped or encoded wherever it goes.
+	$params['state'] = isset( $source['state'] ) && is_string( $source['state'] ) ? wp_unslash( $source['state'] ) : '';
 
 	return $params;
 }
@@ -688,10 +725,13 @@ function aafm_oauth_show_consent( array $valid, ?array $renewing = null ): void 
 	$hidden_keys   = array( 'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource' );
 	$hidden_inputs = array();
 	foreach ( $hidden_keys as $key ) {
+		// Not esc_attr(): it leaves an "&amp;" that is already in the value alone, and the browser would
+		// post "&". The backslash is written as an entity because wp_kses() drops one that stands
+		// right before the closing quote.
 		$hidden_inputs[] = sprintf(
 			'<input type="hidden" name="%1$s" value="%2$s">',
 			esc_attr( $key ),
-			esc_attr( isset( $valid[ $key ] ) ? $valid[ $key ] : '' )
+			str_replace( '\\', '&#92;', _wp_specialchars( $valid[ $key ] ?? '', ENT_QUOTES, 'UTF-8', true ) )
 		);
 	}
 
@@ -793,6 +833,11 @@ function aafm_oauth_handle_authorize(): void {
 	// front-end login state, so gate on is_user_logged_in() instead and send only
 	// genuinely logged-out users to wp-login, returning to this exact authorize URL.
 	if ( ! is_user_logged_in() ) {
+		// The login page would drop a control character without a word, so a broken state stops here.
+		if ( ! aafm_oauth_state_is_valid( aafm_oauth_read_authorize_params()['state'] ) ) {
+			aafm_oauth_render_local_error( 400, aafm_oauth_bad_request_error( 'state' )->get_error_message() );
+		}
+
 		// Reconstruct the current authorize URL from the request path so the user
 		// returns to this exact endpoint after signing in. Built off home_url() + the
 		// raw REQUEST_URI rather than add_query_arg( array(), null ), which reads the
@@ -810,10 +855,21 @@ function aafm_oauth_handle_authorize(): void {
 		// esc_url_raw() is WordPress's own function for a URL string headed back out (not a
 		// display string) and leaves valid percent-encoding intact - verified directly against
 		// the same input above.
+		//
+		// esc_url_raw() and the redirect after the login drop characters that browsers send as they
+		// are ("{", "|", "$", "\" and others), so everything outside a plain address is
+		// percent-encoded first.
 		$request_uri = isset( $_SERVER['REQUEST_URI'] )
-			? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) )
+			? esc_url_raw(
+				(string) preg_replace_callback(
+					'/[^A-Za-z0-9\-._~%:\/?#@!()*,=&+\[\]]/',
+					static fn( array $found ): string => rawurlencode( $found[0] ),
+					// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() around it.
+					wp_unslash( $_SERVER['REQUEST_URI'] )
+				)
+			)
 			: '';
-		$return_to   = home_url( '/' );
+		$return_to = home_url( '/' );
 		if ( '' !== $request_uri ) {
 			$return_to = home_url( $request_uri );
 		}

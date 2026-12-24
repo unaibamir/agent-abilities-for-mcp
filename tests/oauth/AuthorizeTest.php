@@ -15,6 +15,7 @@ declare( strict_types=1 );
 
 namespace AAFM\Tests\OAuth;
 
+use AAFM\Tests\Support\AuthorizeRequests;
 use AAFM\Tests\Support\QueryFaultInjector;
 use AAFM\Tests\TestCase;
 use WP_Error;
@@ -23,6 +24,7 @@ use WP_Error;
  * Verifies authorize-request validation, consent persistence, and the consent render.
  */
 class AuthorizeTest extends TestCase {
+	use AuthorizeRequests;
 
 	/**
 	 * Install the OAuth tables before each test (they are TEMPORARY under the suite).
@@ -1620,6 +1622,61 @@ class AuthorizeTest extends TestCase {
 		aafm_oauth_render_consent_page( $base );
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'This is an administrator account.', $html );
+	}
+
+	public function test_state_comes_back_byte_for_byte(): void {
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$this->assert_state_comes_back_unchanged( $client, 'https://app.example/cb' );
+	}
+
+	/**
+	 * WordPress 7.2 parses markup with the HTML API; older versions use the regular expressions.
+	 */
+	public function test_state_comes_back_byte_for_byte_with_the_older_markup_filter(): void {
+		$this->use_legacy_kses();
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$this->assert_state_comes_back_unchanged( $client, 'https://app.example/cb' );
+	}
+
+	public function test_an_error_sent_to_the_app_carries_the_unchanged_state(): void {
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		foreach ( $this->awkward_states() as $state ) {
+			$out = $this->query_of(
+				$this->authorize(
+					$this->authorize_query(
+						$client,
+						'https://app.example/cb',
+						array(
+							'response_type' => 'token',
+							'state'         => $state,
+						)
+					)
+				)['redirect']
+			);
+			$this->assertSame( 'unsupported_response_type', $out['error'] ?? null );
+			$this->assertSame( $state, $out['state'] ?? null );
+		}
+	}
+
+	public function test_a_state_that_cannot_be_sent_back_is_refused_and_never_rewritten(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$text   = 'The app sent a sign-in request that this site cannot use. Start again from the app.';
+		foreach ( array( "a\nb", "a\0b", "a\x7fb", "\xC3\x28", str_repeat( 's', 4097 ) ) as $state ) {
+			foreach ( array( $user, 0 ) as $who ) {
+				wp_set_current_user( $who );
+				$out = $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => $state ) ) );
+				$this->assertNull( $out['redirect'] );
+				$this->assertSame( 400, $out['status'] );
+				$this->assertStringContainsString( $text, $out['html'] );
+			}
+		}
+		wp_set_current_user( $user );
+		$this->assertSame( 200, $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => str_repeat( 's', 4096 ) ) ) )['status'] );
+		$this->assertSame( '', $this->form_fields( $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => '' ) ) . '&state[]=x' )['html'] )['state'] );
 	}
 
 	/**

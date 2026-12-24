@@ -218,7 +218,7 @@ class OauthAuditTest extends TestCase {
 	public function test_an_event_that_names_its_client_is_still_no_tool_call(): void {
 		aafm_oauth_log_event( 'token', 'success', array( 'client_id' => 'c0ffee' ) );
 		$this->assertSame( 0, aafm_activity_summary( true )['total'] );
-		$this->assertSame( array(), aafm_recent_agent_calls( 5 )['value'] );
+		$this->assertSame( 0, aafm_recent_agent_count(), 'The Dashboard.' );
 		$this->assertSame( array(), aafm_query_activity( array( 'conn' => 'none' ) ) );
 	}
 }

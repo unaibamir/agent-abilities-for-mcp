@@ -353,7 +353,7 @@ function aafm_oauth_dcr_adopt_on_by_default(): void {
 function aafm_oauth_protected_resource_metadata(): array {
 	return array(
 		'resource'                 => aafm_endpoint_url(),
-		'authorization_servers'    => array( home_url() ),
+		'authorization_servers'    => array( aafm_oauth_issuer() ),
 		'bearer_methods_supported' => array( 'header' ),
 	);
 }
@@ -361,7 +361,8 @@ function aafm_oauth_protected_resource_metadata(): array {
 /**
  * This site's OAuth issuer identifier.
  *
- * Single-sourced so the `issuer` the AS metadata publishes (RFC 8414) and the
+ * Single-sourced so the `issuer` the AS metadata publishes (RFC 8414), the
+ * `authorization_servers` entry of the protected resource (RFC 9728) and the
  * `iss` parameter RFC 9207 requires on every authorization response are always
  * the same value. Two independent home_url() calls would drift, and a drifted
  * `iss` is worse than an absent one: a client that validates it rejects an

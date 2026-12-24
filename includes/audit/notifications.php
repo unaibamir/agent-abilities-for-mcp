@@ -273,13 +273,17 @@ function aafm_notify_pool_for( string $trigger ): string {
 }
 
 /**
- * A short identifier: letters, digits and the few characters tool names and ids use.
+ * A short identifier: letters, digits and the few characters tool names and ids use. The ID of an app
+ * that uses a web address passes unchanged, because its own check is just as strict.
  *
  * @param string $value Raw value.
  * @param int    $max   Maximum length.
  * @return string
  */
 function aafm_notify_clean_identifier( string $value, int $max = 120 ): string {
+	if ( true === aafm_oauth_cimd_validate_id( $value ) ) {
+		return $value;
+	}
 	return substr( (string) preg_replace( '/[^A-Za-z0-9_\/.\-]/', '', $value ), 0, $max );
 }
 

@@ -183,6 +183,15 @@ final class NotificationDetectionTest extends TestCase {
 		$this->assertStringNotContainsString( 'Claude', $this->sent()[0]['subject'], 'An app-chosen name is never in the subject.' );
 	}
 
+	public function test_the_id_of_an_app_that_uses_a_web_address_arrives_unchanged(): void {
+		aafm_install_oauth_tables();
+		$id = 'https://app.example/@team/client+a,b;c=(1)/client-metadata.json';
+		$this->assertTrue( aafm_oauth_cimd_validate_id( $id ) );
+		aafm_oauth_log_event( 'authorize', 'success', array( 'client_id' => $id ) );
+		$this->assertStringContainsString( 'App id: ' . $id . "\n", $this->sent()[0]['message'] );
+		$this->assertSame( $id, aafm_notify_pending_list()[0]['client_id'] );
+	}
+
 	public function test_creating_an_application_password_notifies(): void {
 		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		\WP_Application_Passwords::create_new_application_password( $user_id, array( 'name' => 'Demo' ) );

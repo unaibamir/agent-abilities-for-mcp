@@ -469,10 +469,10 @@ function aafm_result_magnitude( $result ): ?int {
  * callback to log denials and the execute callback to log before + after with real status.
  *
  * Also defaults the MCP `openWorldHint` annotation to false for our own `aafm/*` abilities,
- * unless the ability already declared a value. Nothing native makes an outbound network call
- * (verified: the plugin's one remote HTTP request is an admin-side loopback in
- * includes/admin/connection.php, not an ability), so false is a true statement about the whole
- * native set. A bridged `aafm-bridge/*` wrapper fronts a third-party ability we cannot vouch
+ * unless the ability already declared a value. The requests of the admin checks and of the OAuth
+ * code belong to no ability. aafm/upload-media-from-url does fetch the address it is given;
+ * it declares no value of its own, so it carries this default too.
+ * A bridged `aafm-bridge/*` wrapper fronts a third-party ability we cannot vouch
  * for, so this never touches those; an absent key there still reads as "unknown, assume open"
  * per the MCP schema default, which is the honest state for a foreign ability.
  *

@@ -1679,6 +1679,30 @@ class AuthorizeTest extends TestCase {
 		$this->assertSame( '', $this->form_fields( $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => '' ) ) . '&state[]=x' )['html'] )['state'] );
 	}
 
+	public function test_a_login_on_a_subfolder_site_comes_back_to_the_folder_once(): void {
+		$client = $this->register_client();
+		$query  = $this->authorize_query( $client, 'https://app.example/cb' );
+		$home   = static fn(): string => 'https://example.org/blog';
+		add_filter( 'pre_option_home', $home );
+		$back   = array();
+		foreach ( array( '/blog/', '/blog', '/blogger/', '/' ) as $path ) {
+			$url           = $this->login_return( $query, $path );
+			$back[ $path ] = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$this->assertSame( 'https://app.example/cb', $this->query_of( $url )['redirect_uri'] ?? null );
+		}
+		remove_filter( 'pre_option_home', $home );
+		$this->assertSame(
+			array(
+				'/blog/'    => '/blog/',
+				'/blog'     => '/blog/',
+				'/blogger/' => '/blog/blogger/',
+				'/'         => '/blog/',
+			),
+			$back
+		);
+		$this->assertSame( '/', (string) wp_parse_url( $this->login_return( $query ), PHP_URL_PATH ) );
+	}
+
 	/**
 	 * The policy also governs the redirect after Approve, and it cannot name a bracketed IPv6 host.
 	 */

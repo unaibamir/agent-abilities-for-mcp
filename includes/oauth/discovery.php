@@ -551,6 +551,19 @@ function aafm_oauth_filter_allowed_cors_headers( array $headers ): array {
 }
 
 /**
+ * A request path relative to the site's home, without the leading slash. The home path is cut as a
+ * whole segment, so /blog never matches /blogger.
+ *
+ * @param string $path Request path, with or without a query.
+ * @return string
+ */
+function aafm_oauth_strip_home_path( string $path ): string {
+	$path = ltrim( $path, '/' );
+	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	return '' === $home ? $path : (string) preg_replace( '~^' . preg_quote( $home, '~' ) . '(?:/|(?=\?)|$)~', '', $path );
+}
+
+/**
  * Match a request path against the two supported .well-known documents.
  *
  * The leading slash is optional and any query string is ignored by the caller
@@ -563,15 +576,10 @@ function aafm_oauth_filter_allowed_cors_headers( array $headers ): array {
  * @return string 'protected-resource', 'authorization-server', or '' for no match.
  */
 function aafm_oauth_match_well_known( string $path ): string {
-	$path = ltrim( $path, '/' );
-
 	// A subfolder install only sees requests under its own path, so a client following the
-	// challenge header asks for /blog/.well-known/... Strip the home path, as a whole segment so
-	// /blog never matches /blogger, then match as a root install would.
+	// challenge header asks for /blog/.well-known/... Match as a root install would.
 	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
-	if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
-		$path = substr( $path, strlen( $home ) + 1 );
-	}
+	$path = aafm_oauth_strip_home_path( $path );
 
 	if ( '.well-known/oauth-protected-resource' === $path ) {
 		return 'protected-resource';

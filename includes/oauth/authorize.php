@@ -871,7 +871,7 @@ function aafm_oauth_handle_authorize(): void {
 			: '';
 		$return_to = home_url( '/' );
 		if ( '' !== $request_uri ) {
-			$return_to = home_url( $request_uri );
+			$return_to = home_url( aafm_oauth_strip_home_path( $request_uri ) );
 		}
 		// wp-login on our own host; redirect_to is WP's own param, so wp_safe_redirect
 		// is appropriate (it rejects off-host targets).

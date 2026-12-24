@@ -923,6 +923,7 @@ function aafm_oauth_handle_authorize(): void {
 	if ( 'authorize' !== $marker ) {
 		return;
 	}
+	aafm_oauth_no_page_cache();
 
 	// Surface disabled: behave as if the endpoint does not exist.
 	if ( ! aafm_oauth_enabled() ) {

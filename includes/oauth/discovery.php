@@ -654,6 +654,7 @@ function aafm_oauth_maybe_serve_well_known(): void {
 	if ( '' === $which ) {
 		return;
 	}
+	aafm_oauth_no_page_cache();
 
 	if ( aafm_oauth_https_required() && ! is_ssl() ) {
 		header( 'Cache-Control: no-store' );
@@ -726,6 +727,7 @@ function aafm_oauth_register_discovery_routes(): void {
 			array(
 				'methods'             => 'GET',
 				'callback'            => static function () use ( $which ): WP_REST_Response {
+					aafm_oauth_no_page_cache();
 					if ( aafm_oauth_https_required() && ! is_ssl() ) {
 						$refused = new WP_REST_Response( null, 403 );
 						$refused->header( 'Cache-Control', 'no-store' );

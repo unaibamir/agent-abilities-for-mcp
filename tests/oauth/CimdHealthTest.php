@@ -294,6 +294,99 @@ final class CimdHealthTest extends TestCase {
 	}
 
 	/**
+	 * Run a piece of code that ends in exit up to its status line. The headers of the test process
+	 * are already sent, so PHP's complaint about that is dropped.
+	 *
+	 * @param callable $callback Code.
+	 * @return int Status.
+	 * @throws \RuntimeException When the code itself throws one.
+	 */
+	private function status_of( callable $callback ): int {
+		$stop   = new \RuntimeException( 'aafm_test_stop' );
+		$status = 0;
+		add_filter(
+			'status_header',
+			static function ( $header, $code ) use ( &$status, $stop ) {
+				$status = (int) $code;
+				throw $stop;
+			},
+			1,
+			2
+		);
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- see the docblock.
+		set_error_handler( static fn( $errno, $errstr ) => false !== strpos( $errstr, 'Cannot modify header information' ), E_WARNING );
+		try {
+			$callback();
+		} catch ( \RuntimeException $e ) {
+			if ( $e !== $stop ) {
+				throw $e;
+			}
+		} finally {
+			restore_error_handler();
+			remove_all_filters( 'status_header' );
+		}
+		return $status;
+	}
+
+	/**
+	 * Cache plugins that ignore no-store are told not to keep the document.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_root_documents_ask_page_caches_to_stay_out(): void {
+		$_SERVER['HTTPS']       = 'on';
+		$_SERVER['REQUEST_URI'] = '/some-page/';
+		aafm_oauth_maybe_serve_well_known();
+		$this->assertFalse( defined( 'DONOTCACHEPAGE' ), 'Other pages stay cacheable.' );
+		$_SERVER['REQUEST_URI'] = '/.well-known/oauth-authorization-server';
+		$this->assertSame( 200, $this->status_of( 'aafm_oauth_maybe_serve_well_known' ) );
+		$this->assertTrue( constant( 'DONOTCACHEPAGE' ) );
+	}
+
+	/**
+	 * The same for the copies under the REST API.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_rest_copies_ask_page_caches_to_stay_out(): void {
+		$_SERVER['HTTPS']          = 'on';
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- core REST server, rebuilt on next use.
+		rest_get_server();
+		$this->assertFalse( defined( 'DONOTCACHEPAGE' ) );
+		$response = rest_do_request( new \WP_REST_Request( 'GET', '/agent-abilities-for-mcp/oauth/authorization-server' ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertTrue( constant( 'DONOTCACHEPAGE' ) );
+	}
+
+	/**
+	 * The same for the approval page.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_approval_page_asks_page_caches_to_stay_out(): void {
+		aafm_oauth_handle_authorize();
+		$this->assertFalse( defined( 'DONOTCACHEPAGE' ) );
+		$this->acting_as( 'administrator' );
+		$this->assertSame( 400, $this->authorize( '' )['status'] );
+		$this->assertTrue( constant( 'DONOTCACHEPAGE' ) );
+	}
+
+	/**
+	 * A constant a cache plugin or the owner set already is left alone.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_constant_that_exists_is_left_alone(): void {
+		define( 'DONOTCACHEPAGE', false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name cache plugins read.
+		aafm_oauth_no_page_cache();
+		$this->assertFalse( constant( 'DONOTCACHEPAGE' ) );
+	}
+
+	/**
 	 * Save the card with the switch, as an administrator.
 	 *
 	 * @param array<string,mixed> $fields POST fields over the stored values.

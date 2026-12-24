@@ -19,9 +19,10 @@ final class AdminCssTokensTest extends TestCase {
 
 	/**
 	 * Hex colours in the two token blocks (`:root` and the `.aafm-wrap` custom properties) as they
-	 * stood at b16dcc96, before the scheme rule existed, plus the brand navy of `--aafm-heading`.
+	 * stood at b16dcc96, before the scheme rule existed, plus the brand navy of `--aafm-heading`
+	 * and the light blue of `--aafm-accent-on-navy`.
 	 */
-	private const TOKEN_HEX_AT_BASE = array( '#00a32a', '#007017', '#0a4b78', '#10263a', '#135e96', '#1d2327', '#2271b1', '#50575e', '#646970', '#815f00', '#b32d2e', '#c3c4c7', '#d63638', '#dba617', '#dcdcde', '#edfaef', '#f0f6fc', '#f6f7f7', '#fcf0f1', '#fcf9e8', '#fff' );
+	private const TOKEN_HEX_AT_BASE = array( '#00a32a', '#007017', '#0a4b78', '#10263a', '#135e96', '#1d2327', '#2271b1', '#50575e', '#646970', '#72aee6', '#815f00', '#b32d2e', '#c3c4c7', '#d63638', '#dba617', '#dcdcde', '#edfaef', '#f0f6fc', '#f6f7f7', '#fcf0f1', '#fcf9e8', '#fff' );
 
 	/**
 	 * Selectors that may still set a text colour from the raw accent, each with its reason. Empty:

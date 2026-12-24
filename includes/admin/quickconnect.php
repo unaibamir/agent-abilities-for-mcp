@@ -425,8 +425,8 @@ function aafm_quickconnect_render(): void {
 		admin_url( 'admin.php' )
 	);
 
-	// The logo's small cut in its own two colours; the mark renders at 21px.
-	$brandmark = '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#10263a" d="M20.1 224C16.4 224 14 220.1 15.6 216.8L106.6 34.8C107.5 33.1 109.2 32 111.1 32L144.9 32C146.8 32 148.5 33.1 149.4 34.8L240.4 216.8C242 220.1 239.6 224 235.9 224L205.1 224C203.2 224 201.5 222.9 200.6 221.2L129.8 79.6C129.1 78.1 126.9 78.1 126.2 79.6L55.4 221.2C54.5 222.9 52.8 224 50.9 224Z"/><path fill="#2271b1" d="M84.5 224C81.5 224 79.6 220.9 80.9 218.2L120.9 138.2C121.6 136.9 123 136 124.5 136L131.5 136C133 136 134.4 136.9 135.1 138.2L175.1 218.2C176.4 220.9 174.5 224 171.5 224L147.5 224C146 224 144.6 223.1 143.9 221.8L129.8 193.6C129.1 192.1 126.9 192.1 126.2 193.6L112.1 221.8C111.4 223.1 110 224 108.5 224Z"/></svg>';
+	// The logo's small cut in its colours for the navy header; the mark renders at 24px.
+	$brandmark = '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#f0f6fc" d="M20.1 224C16.4 224 14 220.1 15.6 216.8L106.6 34.8C107.5 33.1 109.2 32 111.1 32L144.9 32C146.8 32 148.5 33.1 149.4 34.8L240.4 216.8C242 220.1 239.6 224 235.9 224L205.1 224C203.2 224 201.5 222.9 200.6 221.2L129.8 79.6C129.1 78.1 126.9 78.1 126.2 79.6L55.4 221.2C54.5 222.9 52.8 224 50.9 224Z"/><path fill="#72aee6" d="M84.5 224C81.5 224 79.6 220.9 80.9 218.2L120.9 138.2C121.6 136.9 123 136 124.5 136L131.5 136C133 136 134.4 136.9 135.1 138.2L175.1 218.2C176.4 220.9 174.5 224 171.5 224L147.5 224C146 224 144.6 223.1 143.9 221.8L129.8 193.6C129.1 192.1 126.9 192.1 126.2 193.6L112.1 221.8C111.4 223.1 110 224 108.5 224Z"/></svg>';
 
 	?>
 	<?php // With page JS off, every close path (X, scrim, Escape, Continue, opt-out) is dead, so hide the overlay and let the server-rendered admin behind it show through. ?>

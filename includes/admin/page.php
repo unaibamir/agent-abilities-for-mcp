@@ -1712,7 +1712,13 @@ function aafm_render_admin_page(): void {
 	echo '<div class="wrap aafm-wrap">';
 
 	// Header: title + lede on the left; the status pills and the support links on the right.
-	echo '<div class="aafm-page-head"><div class="title-wrap">';
+	echo '<div class="aafm-page-head">';
+	// The logo in its colours for a dark background. Decorative: the name follows in the h1.
+	echo wp_kses(
+		'<svg class="aafm-page-head-logo" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#f0f6fc" d="M21.7 224C17.2 224 14.3 219.3 16.3 215.3L106.3 35.3C107.4 33.3 109.4 32 111.7 32L144.3 32C146.6 32 148.6 33.3 149.7 35.3L239.7 215.3C241.7 219.3 238.8 224 234.3 224L203.7 224C201.4 224 199.4 222.7 198.3 220.7L130.7 85.4C129.6 83.2 126.4 83.2 125.3 85.4L57.7 220.7C56.6 222.7 54.6 224 52.3 224Z"/><path fill="#72aee6" d="M78.1 224C74.4 224 72 220.1 73.6 216.8L117.6 128.8C118.5 127.1 120.2 126 122.1 126L133.9 126C135.8 126 137.5 127.1 138.4 128.8L182.4 216.8C184 220.1 181.6 224 177.9 224L149.1 224C147.2 224 145.5 222.9 144.6 221.2L130.7 193.4C129.6 191.2 126.4 191.2 125.3 193.4L111.4 221.2C110.5 222.9 108.8 224 106.9 224Z"/></svg>',
+		aafm_svg_allowed_html()
+	);
+	echo '<div class="title-wrap">';
 	echo '<h1>' . esc_html__( 'Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '</h1>';
 	echo '<p class="aafm-page-lede">' . esc_html__( 'Give an AI agent scoped, audited access to this site. Nothing from this plugin is exposed until you turn it on, and every call to its tools is logged.', 'agent-abilities-for-mcp' ) . '</p>';
 	echo '</div>';

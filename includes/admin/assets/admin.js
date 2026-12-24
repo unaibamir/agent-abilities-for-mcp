@@ -4143,6 +4143,10 @@
 					th.textContent = text;
 					headRow.append( th );
 				} );
+				const action = document.createElement( 'span' );
+				action.className = 'screen-reader-text';
+				action.textContent = this.#t( 'allowlistActionHeading', 'Action' );
+				headRow.lastElementChild.append( action );
 				thead.append( headRow );
 
 				const tbody = document.createElement( 'tbody' );

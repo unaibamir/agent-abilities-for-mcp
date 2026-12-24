@@ -338,6 +338,7 @@ function aafm_enqueue_admin_assets( string $hook ): void {
 				'allowlistConnectionLabel' => __( 'Connection: %s', 'agent-abilities-for-mcp' ),
 				'allowlistScope'           => __( 'Scope', 'agent-abilities-for-mcp' ),
 				'allowlistAllowedHeading'  => __( 'Allowed abilities', 'agent-abilities-for-mcp' ),
+				'allowlistActionHeading'   => __( 'Action', 'agent-abilities-for-mcp' ),
 				'allowlistRemove'          => __( 'Remove', 'agent-abilities-for-mcp' ),
 				'allowlistSaved'           => __( 'Saved.', 'agent-abilities-for-mcp' ),
 				'allowlistSaveFailed'      => __( 'Could not save. Please try again.', 'agent-abilities-for-mcp' ),

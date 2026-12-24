@@ -520,6 +520,7 @@ final class AllowlistAdminTest extends TestCase {
 		$html = $this->render_card();
 
 		$this->assertStringContainsString( 'id="aafm-allowlist-table"', $html );
+		$this->assertDoesNotMatchRegularExpression( '#<th[^>]*>\s*</th>#', $html, 'A column without a visible heading has one for screen readers.' );
 		$this->assertStringNotContainsString( 'aafm-allowlist-empty', $html );
 		$this->assertStringNotContainsString( 'notice-error', $html );
 	}

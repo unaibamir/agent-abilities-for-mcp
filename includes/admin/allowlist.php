@@ -309,7 +309,7 @@ function aafm_render_allowlist_section(): void {
 		echo '<thead><tr>';
 		echo '<th>' . esc_html__( 'Scope', 'agent-abilities-for-mcp' ) . '</th>';
 		echo '<th>' . esc_html__( 'Allowed abilities', 'agent-abilities-for-mcp' ) . '</th>';
-		echo '<th></th>';
+		echo '<th><span class="screen-reader-text">' . esc_html__( 'Action', 'agent-abilities-for-mcp' ) . '</span></th>';
 		echo '</tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$scope_type  = (string) ( $row['scope_type'] ?? '' );

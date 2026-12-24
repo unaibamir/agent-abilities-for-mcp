@@ -125,4 +125,12 @@ final class AdminCssTokensTest extends TestCase {
 
 		$this->assertSame( $base, $found );
 	}
+
+	/**
+	 * Text for screen readers is positioned, so it only scrolls with a table whose wrapper is positioned too.
+	 * Otherwise it widens the whole page on a phone.
+	 */
+	public function test_a_scrolling_table_holds_its_screen_reader_text(): void {
+		$this->assertStringContainsString( '.aafm-table-wrap{position:relative;overflow-x:auto;}', self::squash( self::css() ) );
+	}
 }

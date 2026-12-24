@@ -61,6 +61,9 @@ update_option( 'aafm_enabled_abilities', array_values( array_unique( $enabled ) 
 // OAuth and two apps.
 aafm_install_oauth_tables();
 update_option( 'aafm_oauth_enabled', '1' );
+// A fresh result of the check for outside addresses. Without one, the clean-up task runs the check during the
+// first visit, and its log entry is one more than the log was given here.
+update_option( 'aafm_oauth_cimd_health', array( 'ok' => true, 'checked' => time(), 'cause' => '' ) );
 $claude    = aafm_oauth_register_client( array( 'redirect_uris' => array( 'https://claude.ai/api/mcp/auth_callback' ), 'client_name' => 'Claude' ) );
 $gpt       = aafm_oauth_register_client( array( 'redirect_uris' => array( 'https://chatgpt.com/connector_platform_oauth_redirect' ), 'client_name' => 'ChatGPT' ) );
 $claude_id = is_array( $claude ) ? $claude['client_id'] : '';

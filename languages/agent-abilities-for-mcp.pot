@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T22:06:22+00:00\n"
+"POT-Creation-Date: 2026-12-24T22:23:30+00:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -5850,12 +5850,12 @@ msgid "Success rate"
 msgstr ""
 
 #: includes/admin/activity-log.php:108
-#: includes/admin/page.php:2827
+#: includes/admin/page.php:2873
 msgid "Denied"
 msgstr ""
 
 #: includes/admin/activity-log.php:109
-#: includes/admin/page.php:2826
+#: includes/admin/page.php:2872
 msgid "Errors"
 msgstr ""
 
@@ -6198,7 +6198,7 @@ msgstr ""
 #: includes/admin/backup-gate.php:276
 #: includes/admin/bridge-directory.php:842
 #: includes/admin/integrations.php:731
-#: includes/admin/page.php:2385
+#: includes/admin/page.php:2431
 msgid "high-risk"
 msgstr ""
 
@@ -6430,7 +6430,7 @@ msgstr ""
 
 #: includes/admin/bridge-directory.php:109
 #: includes/admin/integrations.php:473
-#: includes/admin/page.php:2247
+#: includes/admin/page.php:2293
 msgid "Save changes"
 msgstr ""
 
@@ -6537,7 +6537,7 @@ msgstr ""
 
 #: includes/admin/bridge-directory.php:599
 #: includes/admin/integrations.php:653
-#: includes/admin/page.php:2281
+#: includes/admin/page.php:2327
 msgid "Enable all reads"
 msgstr ""
 
@@ -6734,21 +6734,21 @@ msgstr ""
 #: includes/admin/changes.php:271
 #: includes/admin/connection-cards.php:319
 #: includes/admin/page.php:343
-#: includes/admin/page.php:2910
+#: includes/admin/page.php:2956
 msgid "Previous"
 msgstr ""
 
 #: includes/admin/changes.php:272
 #: includes/admin/connection-cards.php:328
 #: includes/admin/page.php:344
-#: includes/admin/page.php:2925
+#: includes/admin/page.php:2971
 msgid "Next"
 msgstr ""
 
 #. translators: 1: current page number, 2: total number of pages.
 #: includes/admin/changes.php:281
 #: includes/admin/page.php:224
-#: includes/admin/page.php:2916
+#: includes/admin/page.php:2962
 #, php-format
 msgid "Page %1$s of %2$s"
 msgstr ""
@@ -6836,14 +6836,14 @@ msgid "See more"
 msgstr ""
 
 #: includes/admin/components.php:276
-#: includes/admin/page.php:2057
+#: includes/admin/page.php:2103
 #: includes/admin/playbooks.php:141
 msgid "Search abilities"
 msgstr ""
 
 #: includes/admin/components.php:281
 #: includes/admin/page.php:327
-#: includes/admin/page.php:2061
+#: includes/admin/page.php:2107
 #: includes/admin/playbooks.php:141
 msgid "Search abilities…"
 msgstr ""
@@ -6853,8 +6853,8 @@ msgid "Filter by risk"
 msgstr ""
 
 #: includes/admin/components.php:287
-#: includes/admin/page.php:2110
-#: includes/admin/page.php:2824
+#: includes/admin/page.php:2156
+#: includes/admin/page.php:2870
 msgid "All"
 msgstr ""
 
@@ -6935,7 +6935,7 @@ msgstr ""
 #: includes/admin/connection.php:1054
 #: includes/admin/connection.php:1116
 #: includes/admin/dashboard.php:559
-#: includes/admin/page.php:3288
+#: includes/admin/page.php:3334
 #: includes/admin/quickconnect.php:497
 msgid "Copy"
 msgstr ""
@@ -7374,7 +7374,7 @@ msgid "Passwords on other accounts are managed on each user's profile."
 msgstr ""
 
 #: includes/admin/connection-cards.php:954
-#: includes/admin/page.php:1891
+#: includes/admin/page.php:1937
 msgid "Users"
 msgstr ""
 
@@ -7819,7 +7819,7 @@ msgstr ""
 
 #. translators: %d: total number of abilities in the catalog.
 #: includes/admin/dashboard.php:449
-#: includes/admin/page.php:2036
+#: includes/admin/page.php:2082
 #, php-format
 msgid "of %d"
 msgstr ""
@@ -7847,7 +7847,7 @@ msgid "Audit log"
 msgstr ""
 
 #: includes/admin/dashboard.php:482
-#: includes/admin/page.php:2956
+#: includes/admin/page.php:3002
 msgid "entry"
 msgid_plural "entries"
 msgstr[0] ""
@@ -9203,12 +9203,12 @@ msgid "These abilities can empty your whole page cache, and pages load slower un
 msgstr ""
 
 #: includes/admin/integrations.php:652
-#: includes/admin/page.php:2280
+#: includes/admin/page.php:2326
 msgid "Enable all / Disable all"
 msgstr ""
 
 #: includes/admin/integrations.php:725
-#: includes/admin/page.php:2378
+#: includes/admin/page.php:2424
 msgid "read-only"
 msgstr ""
 
@@ -9331,7 +9331,7 @@ msgstr ""
 #: includes/admin/page.php:40
 #: includes/admin/page.php:41
 #: includes/admin/page.php:1329
-#: includes/admin/page.php:1722
+#: includes/admin/page.php:1742
 #: includes/admin/quickconnect.php:441
 #: includes/catalog.php:105
 #: includes/oauth/consent-template.php:236
@@ -9579,12 +9579,12 @@ msgid "Loading…"
 msgstr ""
 
 #: includes/admin/page.php:226
-#: includes/admin/page.php:3144
+#: includes/admin/page.php:3190
 msgid "No activity recorded yet."
 msgstr ""
 
 #: includes/admin/page.php:227
-#: includes/admin/page.php:3144
+#: includes/admin/page.php:3190
 msgid "No entries match these filters."
 msgstr ""
 
@@ -9969,8 +9969,8 @@ msgid "Application password"
 msgstr ""
 
 #: includes/admin/page.php:361
-#: includes/admin/page.php:1830
-#: includes/admin/page.php:2247
+#: includes/admin/page.php:1876
+#: includes/admin/page.php:2293
 msgid "Unsaved changes"
 msgstr ""
 
@@ -10018,24 +10018,24 @@ msgstr ""
 
 #: includes/admin/page.php:377
 #: includes/admin/page.php:829
-#: includes/admin/page.php:2501
+#: includes/admin/page.php:2547
 msgid "Exposed content types"
 msgstr ""
 
 #: includes/admin/page.php:378
-#: includes/admin/page.php:2670
+#: includes/admin/page.php:2716
 msgid "Exposed meta keys"
 msgstr ""
 
 #: includes/admin/page.php:379
 #: includes/admin/page.php:1122
-#: includes/admin/page.php:2717
+#: includes/admin/page.php:2763
 msgid "Exposed user meta keys"
 msgstr ""
 
 #: includes/admin/page.php:380
 #: includes/admin/page.php:1132
-#: includes/admin/page.php:2764
+#: includes/admin/page.php:2810
 msgid "Exposed term meta keys"
 msgstr ""
 
@@ -10060,12 +10060,12 @@ msgid "Denied post meta keys"
 msgstr ""
 
 #: includes/admin/page.php:1123
-#: includes/admin/page.php:2726
+#: includes/admin/page.php:2772
 msgid "Denied user meta keys"
 msgstr ""
 
 #: includes/admin/page.php:1133
-#: includes/admin/page.php:2773
+#: includes/admin/page.php:2819
 msgid "Denied term meta keys"
 msgstr ""
 
@@ -10173,796 +10173,796 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: includes/admin/page.php:1706
+#: includes/admin/page.php:1726
 msgid "Endpoint live"
 msgstr ""
 
-#: includes/admin/page.php:1709
+#: includes/admin/page.php:1729
 msgid "Adapter not loaded"
 msgstr ""
 
-#: includes/admin/page.php:1723
+#: includes/admin/page.php:1743
 msgid "Give an AI agent scoped, audited access to this site. Nothing from this plugin is exposed until you turn it on, and every call to its tools is logged."
 msgstr ""
 
-#: includes/admin/page.php:1738
+#: includes/admin/page.php:1758
 msgid "Access paused"
 msgstr ""
 
-#: includes/admin/page.php:1742
+#: includes/admin/page.php:1762
 msgid "Shows what your settings allow. Only abilities you switched on are exposed through this plugin."
 msgstr ""
 
-#: includes/admin/page.php:1770
+#: includes/admin/page.php:1790
 msgid "Website"
 msgstr ""
 
-#: includes/admin/page.php:1775
+#: includes/admin/page.php:1795
 msgid "Review"
 msgstr ""
 
-#: includes/admin/page.php:1780
+#: includes/admin/page.php:1800
 msgid "Get Help"
 msgstr ""
 
-#: includes/admin/page.php:1785
+#: includes/admin/page.php:1805
 msgid "Watch the demo"
 msgstr ""
 
-#: includes/admin/page.php:1796
+#: includes/admin/page.php:1816
 #: includes/admin/playbooks.php:101
 #: includes/admin/review-request.php:511
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin/page.php:1811
+#: includes/admin/page.php:1857
 msgid "Plugin sections"
 msgstr ""
 
-#: includes/admin/page.php:1888
+#: includes/admin/page.php:1934
 msgid "Content"
 msgstr ""
 
-#: includes/admin/page.php:1889
+#: includes/admin/page.php:1935
 msgid "Taxonomies & Terms"
 msgstr ""
 
-#: includes/admin/page.php:1890
+#: includes/admin/page.php:1936
 msgid "Comments"
 msgstr ""
 
-#: includes/admin/page.php:1892
+#: includes/admin/page.php:1938
 msgid "Media"
 msgstr ""
 
-#: includes/admin/page.php:1893
+#: includes/admin/page.php:1939
 msgid "Site & structure"
 msgstr ""
 
-#: includes/admin/page.php:1913
+#: includes/admin/page.php:1959
 msgid "Site settings"
 msgstr ""
 
-#: includes/admin/page.php:1926
+#: includes/admin/page.php:1972
 msgid "Plugins"
 msgstr ""
 
-#: includes/admin/page.php:1932
+#: includes/admin/page.php:1978
 msgid "Themes & styles"
 msgstr ""
 
-#: includes/admin/page.php:1943
+#: includes/admin/page.php:1989
 msgid "Blocks"
 msgstr ""
 
-#: includes/admin/page.php:1955
+#: includes/admin/page.php:2001
 msgid "Menus"
 msgstr ""
 
-#: includes/admin/page.php:1971
+#: includes/admin/page.php:2017
 msgid "Site search"
 msgstr ""
 
-#: includes/admin/page.php:1977
+#: includes/admin/page.php:2023
 msgid "Site health"
 msgstr ""
 
-#: includes/admin/page.php:2022
+#: includes/admin/page.php:2068
 msgid "Total abilities"
 msgstr ""
 
-#: includes/admin/page.php:2025
+#: includes/admin/page.php:2071
 msgid "Enabled"
 msgstr ""
 
-#: includes/admin/page.php:2083
+#: includes/admin/page.php:2129
 msgid "Reads"
 msgstr ""
 
-#: includes/admin/page.php:2084
-#: includes/admin/page.php:2517
+#: includes/admin/page.php:2130
+#: includes/admin/page.php:2563
 msgid "Writes"
 msgstr ""
 
-#: includes/admin/page.php:2113
+#: includes/admin/page.php:2159
 msgid "Ability subjects"
 msgstr ""
 
 #. translators: 1: number of built-in abilities listed here, 2: number of abilities listed on other tabs.
-#: includes/admin/page.php:2144
+#: includes/admin/page.php:2190
 #, php-format
 msgid "All lists the %1$s built-in abilities. The other %2$s is on the Integrations tab."
 msgid_plural "All lists the %1$s built-in abilities. The other %2$s are on the Integrations tab."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/page.php:2182
+#: includes/admin/page.php:2228
 msgid "enabled"
 msgstr ""
 
-#: includes/admin/page.php:2314
+#: includes/admin/page.php:2360
 msgid "Enable all writes"
 msgstr ""
 
-#: includes/admin/page.php:2315
+#: includes/admin/page.php:2361
 msgid "Writes only. Deletes and high-risk abilities stay switched off."
 msgstr ""
 
-#: includes/admin/page.php:2501
+#: includes/admin/page.php:2547
 msgid "Posts and pages are always available. Any custom content type is off until you turn it on here. The agent can read only these fields of an exposed type: title, slug, excerpt, status, link, dates, author id."
 msgstr ""
 
-#: includes/admin/page.php:2505
+#: includes/admin/page.php:2551
 msgid "No custom content types on this site are eligible to expose. Only public, non-internal types can be offered here."
 msgstr ""
 
-#: includes/admin/page.php:2515
+#: includes/admin/page.php:2561
 msgid "Expose"
 msgstr ""
 
-#: includes/admin/page.php:2516
+#: includes/admin/page.php:2562
 msgid "Type"
 msgstr ""
 
-#: includes/admin/page.php:2518
+#: includes/admin/page.php:2564
 msgid "REST"
 msgstr ""
 
-#: includes/admin/page.php:2535
+#: includes/admin/page.php:2581
 msgid "Allowed"
 msgstr ""
 
-#: includes/admin/page.php:2536
+#: includes/admin/page.php:2582
 msgid "read-only (writes need map_meta_cap)"
 msgstr ""
 
-#: includes/admin/page.php:2537
+#: includes/admin/page.php:2583
 msgid "yes"
 msgstr ""
 
-#: includes/admin/page.php:2537
+#: includes/admin/page.php:2583
 msgid "no"
 msgstr ""
 
 #. translators: %s: the content type's singular label, e.g. "Product".
-#: includes/admin/page.php:2541
+#: includes/admin/page.php:2587
 #, php-format
 msgid "Expose %s to agents"
 msgstr ""
 
-#: includes/admin/page.php:2550
+#: includes/admin/page.php:2596
 msgid "Exposed types are still gated by that type's capabilities and your low-privilege agent user. Only expose types whose title, slug, and excerpt are not sensitive. For example, a type that stores a person's name in the title would make that name readable."
 msgstr ""
 
-#: includes/admin/page.php:2605
+#: includes/admin/page.php:2651
 msgid "One key per line. * matches any key."
 msgstr ""
 
-#: includes/admin/page.php:2608
+#: includes/admin/page.php:2654
 msgid "Detected on your exposed types"
 msgstr ""
 
-#: includes/admin/page.php:2610
+#: includes/admin/page.php:2656
 msgid "Nothing detected yet on the types you expose."
 msgstr ""
 
-#: includes/admin/page.php:2635
+#: includes/admin/page.php:2681
 msgid "Denied keys win over exposed, even with *. One per line."
 msgstr ""
 
-#: includes/admin/page.php:2671
+#: includes/admin/page.php:2717
 msgid "One meta key per line. These are the only meta keys an agent can read or write on a post it can already edit. Everything else stays hidden."
 msgstr ""
 
-#: includes/admin/page.php:2672
+#: includes/admin/page.php:2718
 msgid "Meta can hold private data. Only expose keys whose values are safe for an agent to read and write. Protected keys (anything starting with an underscore) and authentication keys are blocked for good and can't be added."
 msgstr ""
 
-#: includes/admin/page.php:2679
+#: includes/admin/page.php:2725
 msgid "Denied meta keys"
 msgstr ""
 
-#: includes/admin/page.php:2718
+#: includes/admin/page.php:2764
 msgid "These are the only user meta keys an agent can read or write on a user it can already edit. Denied keys always win, even when the exposed list uses *."
 msgstr ""
 
-#: includes/admin/page.php:2719
+#: includes/admin/page.php:2765
 msgid "User meta can hold private data. Only expose keys whose values are safe for an agent to read and write. Authentication keys, capabilities, and password keys are blocked for good and cannot be added."
 msgstr ""
 
-#: includes/admin/page.php:2765
+#: includes/admin/page.php:2811
 msgid "These are the only term meta keys an agent can read or write on a term it can already edit. Denied keys always win, even when the exposed list uses *."
 msgstr ""
 
-#: includes/admin/page.php:2766
+#: includes/admin/page.php:2812
 msgid "Term meta can hold private data. Only expose keys whose values are safe for an agent to read and write. Protected keys (anything starting with an underscore) and authentication keys are blocked for good and cannot be added."
 msgstr ""
 
-#: includes/admin/page.php:2817
+#: includes/admin/page.php:2863
 msgid "Log entries"
 msgstr ""
 
-#: includes/admin/page.php:2822
+#: includes/admin/page.php:2868
 msgid "Filter by status"
 msgstr ""
 
-#: includes/admin/page.php:2825
+#: includes/admin/page.php:2871
 msgid "Success"
 msgstr ""
 
-#: includes/admin/page.php:2828
+#: includes/admin/page.php:2874
 msgid "Started"
 msgstr ""
 
-#: includes/admin/page.php:2875
+#: includes/admin/page.php:2921
 msgid "Export CSV"
 msgstr ""
 
-#: includes/admin/page.php:2877
+#: includes/admin/page.php:2923
 msgid "Clear log"
 msgstr ""
 
-#: includes/admin/page.php:2878
+#: includes/admin/page.php:2924
 msgid "Live"
 msgstr ""
 
-#: includes/admin/page.php:2886
+#: includes/admin/page.php:2932
 msgid "Showing one entry."
 msgstr ""
 
-#: includes/admin/page.php:2888
+#: includes/admin/page.php:2934
 msgid "Show all"
 msgstr ""
 
 #. translators: %s: number of days of activity the log keeps.
-#: includes/admin/page.php:2947
+#: includes/admin/page.php:2993
 #, php-format
 msgid "keeping the last %s day"
 msgid_plural "keeping the last %s days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/page.php:2951
+#: includes/admin/page.php:2997
 msgid "keeping everything"
 msgstr ""
 
 #. translators: 1: "entry" or "entries", 2: what the log keeps, for example "keeping the last 30 days".
-#: includes/admin/page.php:2955
+#: includes/admin/page.php:3001
 #, php-format
 msgid "%1$s, %2$s"
 msgstr ""
 
-#: includes/admin/page.php:3001
+#: includes/admin/page.php:3047
 msgid "EXPORT INCOMPLETE: a database read failed partway through. Rows after this point were NOT exported. Re-run the export."
 msgstr ""
 
-#: includes/admin/page.php:3337
+#: includes/admin/page.php:3383
 msgid "Common connection and permission problems, with the fix for each. Cross-references the Connection tab where a built-in check or generated config already covers the case."
 msgstr ""
 
-#: includes/admin/page.php:3341
+#: includes/admin/page.php:3387
 msgid "Connecting"
 msgstr ""
 
-#: includes/admin/page.php:3345
+#: includes/admin/page.php:3391
 msgid "My client won't connect, or the endpoint looks unreachable"
 msgstr ""
 
-#: includes/admin/page.php:3347
+#: includes/admin/page.php:3393
 msgid "Start on the Connection tab: click \"Check my connection\". If you connect with an Application Password, also run Step 3 \"Check the endpoint is reachable\" on the Application Passwords tab, then look at the checks listed under it and confirm \"MCP adapter active and compatible\" and \"MCP REST endpoint registered\" both show green."
 msgstr ""
 
-#: includes/admin/page.php:3348
+#: includes/admin/page.php:3394
 msgid "The endpoint URL depends on your permalink mode. With pretty permalinks it is the /wp-json/ form; with plain permalinks it is the index.php?rest_route= form. Always copy whatever the Connection tab shows under \"Endpoint\" rather than typing it by hand:"
 msgstr ""
 
-#: includes/admin/page.php:3350
-#: includes/admin/page.php:3367
+#: includes/admin/page.php:3396
+#: includes/admin/page.php:3413
 msgid "Pretty:"
 msgstr ""
 
-#: includes/admin/page.php:3351
-#: includes/admin/page.php:3368
+#: includes/admin/page.php:3397
+#: includes/admin/page.php:3414
 msgid "Plain:"
 msgstr ""
 
-#: includes/admin/page.php:3359
+#: includes/admin/page.php:3405
 msgid "The client connects but the AI backend gets blocked (403 / 406 / 429)"
 msgstr ""
 
-#: includes/admin/page.php:3361
+#: includes/admin/page.php:3407
 msgid "This is the most common failure, and it is not an auth problem: the JSON-RPC POST never reaches WordPress at all. A CDN, WAF, or managed-host security rule sees automated traffic and rejects it before PHP runs, so you get a 403 (blocked), 406 (request looks like a bot), or 429 (rate limited) instead of a real MCP reply."
 msgstr ""
 
-#: includes/admin/page.php:3362
+#: includes/admin/page.php:3408
 msgid "Cloudflare:"
 msgstr ""
 
-#: includes/admin/page.php:3362
+#: includes/admin/page.php:3408
 msgid "in Cloudflare Security Settings use \"Configure AI bot policies\" to allow the AI client (the older \"Block AI bots\" switch is deprecated), turn off Bot Fight Mode for this site, and add a WAF skip (allow) rule for the MCP route so it is never challenged or blocked. If the site is behind Cloudflare Zero Trust / Access, exempt the route there too."
 msgstr ""
 
-#: includes/admin/page.php:3363
+#: includes/admin/page.php:3409
 msgid "WP Engine:"
 msgstr ""
 
-#: includes/admin/page.php:3363
+#: includes/admin/page.php:3409
 msgid "check Edge traffic rules under Insights, Traffic and Security, Settings, and remove any bot category rule that covers your AI client. If calls fail with HTTP 429 errors, ask WP Engine support to review the limit for your site."
 msgstr ""
 
-#: includes/admin/page.php:3364
+#: includes/admin/page.php:3410
 msgid "ModSecurity / managed-host rules:"
 msgstr ""
 
-#: includes/admin/page.php:3364
+#: includes/admin/page.php:3410
 msgid "a generic rule returning 406 or 429 on POSTs from HTTP libraries is common on managed WordPress hosts. Ask the host to allow the MCP route, or add the path to the firewall allowlist."
 msgstr ""
 
-#: includes/admin/page.php:3365
+#: includes/admin/page.php:3411
 msgid "Add the allow / skip rule for whichever endpoint form your site uses (copy the exact one from the Connection tab):"
 msgstr ""
 
-#: includes/admin/page.php:3370
+#: includes/admin/page.php:3416
 msgid "To confirm it is the edge and not WordPress, run the curl probe below: if curl from your own machine gets a 200 but the AI client still fails, the block is on the proxy or IP path the AI backend uses, not on your endpoint."
 msgstr ""
 
-#: includes/admin/page.php:3377
+#: includes/admin/page.php:3423
 msgid "A page cache or CDN is intercepting the endpoint"
 msgstr ""
 
-#: includes/admin/page.php:3379
+#: includes/admin/page.php:3425
 msgid "Full-page caching (a caching plugin) or edge caching (the CDN) can serve a cached or empty response for the MCP route instead of letting the request hit PHP. The symptom is a stale, blank, or HTML response where JSON-RPC was expected."
 msgstr ""
 
-#: includes/admin/page.php:3380
+#: includes/admin/page.php:3426
 msgid "Exclude the MCP endpoint path from both full-page cache and edge cache. REST routes are dynamic and must never be cached:"
 msgstr ""
 
-#: includes/admin/page.php:3382
+#: includes/admin/page.php:3428
 msgid "(pretty permalinks)"
 msgstr ""
 
-#: includes/admin/page.php:3383
+#: includes/admin/page.php:3429
 msgid "(plain permalinks)"
 msgstr ""
 
-#: includes/admin/page.php:3391
+#: includes/admin/page.php:3437
 msgid "A redirect is breaking the request (trailing slash or http to https)"
 msgstr ""
 
-#: includes/admin/page.php:3393
+#: includes/admin/page.php:3439
 msgid "A 301 redirect (adding or removing a trailing slash, or forcing http to https) can drop the POST body or the Authorization header on the way through, so the request that finally reaches WordPress is empty or unauthenticated. This is the request not arriving intact, not a credentials problem."
 msgstr ""
 
-#: includes/admin/page.php:3394
+#: includes/admin/page.php:3440
 msgid "Use the exact endpoint URL the Connection tab shows, with the right scheme (https) and no extra trailing slash, so no redirect is triggered. If your server force-redirects http to https, make sure the config URL already starts with https so the POST is never redirected."
 msgstr ""
 
-#: includes/admin/page.php:3401
+#: includes/admin/page.php:3447
 msgid "Test the endpoint yourself with curl"
 msgstr ""
 
-#: includes/admin/page.php:3403
+#: includes/admin/page.php:3449
 msgid "This one-liner sends a real MCP \"initialize\" call to your endpoint with the agent user's Application Password. It tells you in one shot whether the endpoint is reachable, whether auth works, and, if it fails, which layer to blame. Replace the host, the username, and the Application Password (the password is the one shown once when you created it; keep its spaces):"
 msgstr ""
 
-#: includes/admin/page.php:3405
+#: includes/admin/page.php:3451
 msgid "If your permalinks are plain, use the index.php form instead:"
 msgstr ""
 
-#: includes/admin/page.php:3407
+#: includes/admin/page.php:3453
 msgid "How to read the result (the HTTP status on the first line):"
 msgstr ""
 
-#: includes/admin/page.php:3409
+#: includes/admin/page.php:3455
 msgid "200"
 msgstr ""
 
-#: includes/admin/page.php:3409
+#: includes/admin/page.php:3455
 msgid "reachable and authenticated; the body is a JSON-RPC result. Everything is working. If the AI client still fails, the block is on its side (see the 403/406/429 entry above)."
 msgstr ""
 
-#: includes/admin/page.php:3410
+#: includes/admin/page.php:3456
 msgid "401"
 msgstr ""
 
-#: includes/admin/page.php:3410
+#: includes/admin/page.php:3456
 msgid "reached WordPress but auth failed: wrong or expired Application Password, or the Authorization header is being stripped (see the Authentication section). A membership or security plugin that keeps the REST API to signed-in members stops OAuth sign-in, not a correct Application Password; \"Check my connection\" on the Connection tab names the plugins it recognises."
 msgstr ""
 
-#: includes/admin/page.php:3411
+#: includes/admin/page.php:3457
 msgid "403 / 406 / 429"
 msgstr ""
 
-#: includes/admin/page.php:3411
+#: includes/admin/page.php:3457
 msgid "a WAF, CDN, or host security rule is blocking the request before WordPress (see the 403/406/429 entry above)."
 msgstr ""
 
-#: includes/admin/page.php:3412
+#: includes/admin/page.php:3458
 msgid "404"
 msgstr ""
 
-#: includes/admin/page.php:3412
+#: includes/admin/page.php:3458
 msgid "the route is not registered for this URL: flush permalinks (Settings → Permalinks → Save) and confirm you copied the endpoint exactly from the Connection tab."
 msgstr ""
 
-#: includes/admin/page.php:3413
+#: includes/admin/page.php:3459
 msgid "5xx"
 msgstr ""
 
-#: includes/admin/page.php:3413
+#: includes/admin/page.php:3459
 msgid "a server-side error: check your PHP error log and the host status."
 msgstr ""
 
-#: includes/admin/page.php:3421
+#: includes/admin/page.php:3467
 msgid "Windows: my client config won't start"
 msgstr ""
 
-#: includes/admin/page.php:3423
+#: includes/admin/page.php:3469
 msgid "Windows MCP clients cannot spawn the npx shim by its name alone. The launcher has to be wrapped so the command resolves:"
 msgstr ""
 
-#: includes/admin/page.php:3424
+#: includes/admin/page.php:3470
 msgid "You do not need to hand-edit anything. Switch to the \"Windows\" tab in Connection → Step 2 and copy the config it generates. It already wraps the launcher correctly."
 msgstr ""
 
-#: includes/admin/page.php:3431
+#: includes/admin/page.php:3477
 msgid "My local or staging site won't connect (self-signed certificate)"
 msgstr ""
 
-#: includes/admin/page.php:3433
+#: includes/admin/page.php:3479
 msgid "Local stacks (DDEV, Local, Valet) serve a certificate Node does not trust, so the proxy refuses the TLS handshake. For local testing only, you can tell Node to accept it. The Connection tab already adds this for you when it detects a local site."
 msgstr ""
 
-#: includes/admin/page.php:3434
+#: includes/admin/page.php:3480
 msgid "The quickest way, and the least safe, is to add this to the config env block:"
 msgstr ""
 
-#: includes/admin/page.php:3436
+#: includes/admin/page.php:3482
 msgid "A better way is to point Node at your local CA instead of disabling verification entirely (for example mkcert's rootCA.pem):"
 msgstr ""
 
-#: includes/admin/page.php:3439
+#: includes/admin/page.php:3485
 msgid "Never use any of these on a production site."
 msgstr ""
 
-#: includes/admin/page.php:3446
+#: includes/admin/page.php:3492
 msgid "Connecting a browser or OAuth client"
 msgstr ""
 
-#: includes/admin/page.php:3448
+#: includes/admin/page.php:3494
 msgid "There are two ways for an agent to authenticate. Most desktop clients use an Application Password: create one for the agent user under Users → Profile → Application Passwords, then paste the generated config from Connection → Step 2. Keep the password's spaces when you copy it."
 msgstr ""
 
-#: includes/admin/page.php:3449
+#: includes/admin/page.php:3495
 msgid "OAuth is the other way, and it is off by default. Turn it on under Settings and the agent connects by browser approval instead of a copied secret: you paste your site URL into the client and approve the request in your browser. The Connection tab shows the OAuth card and the endpoint to use once it is enabled."
 msgstr ""
 
-#: includes/admin/page.php:3450
+#: includes/admin/page.php:3496
 msgid "For browser-based clients, the plugin already exposes the session and approval headers a browser needs to read across origins (the MCP session id, the protocol version, and the OAuth challenge), so a web client can complete the handshake. If a browser client still cannot read the session header, check that nothing in front of WordPress is stripping CORS response headers."
 msgstr ""
 
-#: includes/admin/page.php:3459
+#: includes/admin/page.php:3505
 msgid "Authentication"
 msgstr ""
 
-#: includes/admin/page.php:3473
+#: includes/admin/page.php:3519
 msgid "The \"Authorization header reaches WordPress\" diagnostic fails"
 msgstr ""
 
-#: includes/admin/page.php:3475
+#: includes/admin/page.php:3521
 msgid "Some hosts and reverse proxies strip the Authorization header before it reaches PHP, so the Application Password never arrives and auth silently fails. Forward the header at the web-server layer."
 msgstr ""
 
-#: includes/admin/page.php:3476
+#: includes/admin/page.php:3522
 msgid "For Apache (.htaccess), use either of these:"
 msgstr ""
 
-#: includes/admin/page.php:3478
+#: includes/admin/page.php:3524
 msgid "Nginx / FastCGI:"
 msgstr ""
 
-#: includes/admin/page.php:3480
+#: includes/admin/page.php:3526
 msgid "After applying, reload the web server and run Check my connection again on the Connection tab."
 msgstr ""
 
-#: includes/admin/page.php:3487
+#: includes/admin/page.php:3533
 msgid "The Application Passwords option is missing from my profile"
 msgstr ""
 
-#: includes/admin/page.php:3489
+#: includes/admin/page.php:3535
 msgid "WordPress core only offers Application Passwords over a secure (https) connection. Behind a TLS-terminating proxy or load balancer, WordPress can see the request as plain HTTP even though the browser is on https, so it hides the option."
 msgstr ""
 
-#: includes/admin/page.php:3490
+#: includes/admin/page.php:3536
 msgid "Fix the proxy or HTTPS headers (or your site URL) so WordPress correctly detects https. Forwarding the standard X-Forwarded-Proto header from the proxy is the usual fix."
 msgstr ""
 
-#: includes/admin/page.php:3491
+#: includes/admin/page.php:3537
 msgid "Do not enable Application Passwords over genuine plaintext HTTP in production. The credential would travel unencrypted."
 msgstr ""
 
-#: includes/admin/page.php:3500
+#: includes/admin/page.php:3546
 msgid "Abilities & permissions"
 msgstr ""
 
-#: includes/admin/page.php:3504
+#: includes/admin/page.php:3550
 msgid "My agent sees fewer tools than I expected"
 msgstr ""
 
-#: includes/admin/page.php:3506
+#: includes/admin/page.php:3552
 msgid "This is intentional least-privilege behaviour. Each connection is filtered by the agent user's own capabilities, so the agent only ever sees abilities its role allows: reads need read capabilities; writes need the matching edit, publish, moderate, or manage capabilities."
 msgstr ""
 
-#: includes/admin/page.php:3507
+#: includes/admin/page.php:3553
 msgid "To expose more tools, grant the agent user the role or capabilities those abilities require. Granting more widens what the agent can do, so keep it to what the agent genuinely needs."
 msgstr ""
 
-#: includes/admin/page.php:3514
+#: includes/admin/page.php:3560
 msgid "An ability is enabled but the agent still can't use it"
 msgstr ""
 
-#: includes/admin/page.php:3516
+#: includes/admin/page.php:3562
 msgid "Two things both have to be true for an ability to work:"
 msgstr ""
 
-#: includes/admin/page.php:3518
+#: includes/admin/page.php:3564
 msgid "The ability is turned ON on the Abilities tab. Everything is OFF by default."
 msgstr ""
 
-#: includes/admin/page.php:3519
+#: includes/admin/page.php:3565
 msgid "The agent user holds the WordPress capability that ability requires."
 msgstr ""
 
-#: includes/admin/page.php:3521
+#: includes/admin/page.php:3567
 msgid "If the toggle is on but the agent still gets refused, it is almost always the capability. Check the agent user's role."
 msgstr ""
 
-#: includes/admin/page.php:3528
+#: includes/admin/page.php:3574
 msgid "How the exposed and denied meta key lists work (and what * does)"
 msgstr ""
 
-#: includes/admin/page.php:3530
+#: includes/admin/page.php:3576
 msgid "Meta is locked down by default: until you list a key under \"Exposed meta keys\" on the Abilities tab, an agent cannot read or write any post meta. Two keys are always off limits no matter what you list: keys starting with an underscore (protected meta) and authentication keys. Those stay blocked even if you try to add them."
 msgstr ""
 
-#: includes/admin/page.php:3531
+#: includes/admin/page.php:3577
 msgid "A single * in the exposed list means \"allow every key except the ones that are blocked or denied\". The order the plugin checks is fixed: blocked keys lose first, then the denied list, then the exposed list (or the * wildcard). So the deny list always wins. A key in \"Denied meta keys\" stays hidden even when the exposed list is set to *."
 msgstr ""
 
-#: includes/admin/page.php:3532
+#: includes/admin/page.php:3578
 msgid "Reading all of a post's meta at once follows the same rules. Under a bare *, the \"read all meta\" ability returns every key the post has that is not blocked or denied. Empty values and keys that hold arrays are left out, so an empty result does not mean the post has no meta."
 msgstr ""
 
-#: includes/admin/page.php:3539
+#: includes/admin/page.php:3585
 msgid "Exposing term (category and tag) meta"
 msgstr ""
 
-#: includes/admin/page.php:3541
+#: includes/admin/page.php:3587
 msgid "Term meta is off by default. Turn it on under the Taxonomies & Terms panel on the Abilities tab: list the key names you want an agent to read or write in the \"Exposed term meta keys\" field. A \"Denied term meta keys\" field is also there if you need to carve out an exception."
 msgstr ""
 
-#: includes/admin/page.php:3542
+#: includes/admin/page.php:3588
 msgid "If you would rather set this in code, the same list runs through a filter you can add to (a site-specific plugin or your theme's functions.php):"
 msgstr ""
 
-#: includes/admin/page.php:3544
+#: includes/admin/page.php:3590
 msgid "The same protections apply either way: underscore-prefixed and authentication keys are stripped out even if the field or the filter tries to add them."
 msgstr ""
 
-#: includes/admin/page.php:3551
+#: includes/admin/page.php:3597
 msgid "My custom post type is not available to the agent"
 msgstr ""
 
-#: includes/admin/page.php:3553
+#: includes/admin/page.php:3599
 msgid "Out of the box an agent can only touch posts and pages. Every other content type is off until you turn it on under \"Exposed content types\" on the Abilities tab. Only public, non-internal types show up there to choose from."
 msgstr ""
 
-#: includes/admin/page.php:3554
+#: includes/admin/page.php:3600
 msgid "If you would rather set this in code, the same list runs through a filter you can add to:"
 msgstr ""
 
-#: includes/admin/page.php:3556
+#: includes/admin/page.php:3602
 msgid "After exposing a type, the agent still needs the WordPress capabilities for that type, and the relevant abilities still have to be turned on."
 msgstr ""
 
-#: includes/admin/page.php:3565
+#: includes/admin/page.php:3611
 msgid "Clients, privacy & limits"
 msgstr ""
 
-#: includes/admin/page.php:3569
+#: includes/admin/page.php:3615
 msgid "Which AI clients work, and how do I set each one up?"
 msgstr ""
 
-#: includes/admin/page.php:3571
+#: includes/admin/page.php:3617
 msgid "Clients connect in one of two ways. Browser and hosted apps (ChatGPT, Claude, and Manus) connect over OAuth: you paste the site's MCP endpoint URL into the app (a custom MCP server in ChatGPT, a custom connector in Claude) and approve the sign-in, with no config file to edit. Editors and command-line clients (Claude Code, Cursor, VS Code, Windsurf, and Gemini CLI) either take the endpoint URL directly and sign in over OAuth, or connect through the @automattic/mcp-wordpress-remote proxy with an Application Password. The Connection tab generates both configs. The proxy reads your endpoint URL and the agent user's Application Password and builds the auth itself."
 msgstr ""
 
-#: includes/admin/page.php:3573
+#: includes/admin/page.php:3619
 msgid "ChatGPT:"
 msgstr ""
 
-#: includes/admin/page.php:3573
+#: includes/admin/page.php:3619
 msgid "on ChatGPT web, open Plugins, select the plus button, then Add custom MCP server. Name it, paste the endpoint URL under Connection, choose OAuth, tick the risk acknowledgment, select Create as a plugin, and approve the sign-in. You don't need to turn on Developer Mode first."
 msgstr ""
 
-#: includes/admin/page.php:3574
+#: includes/admin/page.php:3620
 msgid "Claude:"
 msgstr ""
 
-#: includes/admin/page.php:3574
+#: includes/admin/page.php:3620
 msgid "open Customize, then Connectors, choose + Add, then Add custom connector, paste the endpoint URL, and approve the sign-in. The claude.ai web app and Claude Desktop use the same flow."
 msgstr ""
 
-#: includes/admin/page.php:3575
+#: includes/admin/page.php:3621
 msgid "Claude Code:"
 msgstr ""
 
-#: includes/admin/page.php:3575
+#: includes/admin/page.php:3621
 msgid "add the server to its MCP config (claude mcp add, or the .mcp.json in your project)."
 msgstr ""
 
-#: includes/admin/page.php:3576
+#: includes/admin/page.php:3622
 msgid "Cursor:"
 msgstr ""
 
-#: includes/admin/page.php:3576
+#: includes/admin/page.php:3622
 msgid "add the block to its MCP config (~/.cursor/mcp.json, or Settings → MCP) and reload."
 msgstr ""
 
-#: includes/admin/page.php:3577
+#: includes/admin/page.php:3623
 msgid "VS Code:"
 msgstr ""
 
-#: includes/admin/page.php:3577
+#: includes/admin/page.php:3623
 msgid "save it as .vscode/mcp.json in your workspace (the key is \"servers\", not \"mcpServers\")."
 msgstr ""
 
-#: includes/admin/page.php:3578
+#: includes/admin/page.php:3624
 msgid "Windsurf:"
 msgstr ""
 
-#: includes/admin/page.php:3578
+#: includes/admin/page.php:3624
 msgid "add it under its MCP config (mcp_config.json) and refresh the server list."
 msgstr ""
 
-#: includes/admin/page.php:3579
+#: includes/admin/page.php:3625
 msgid "Gemini CLI:"
 msgstr ""
 
-#: includes/admin/page.php:3579
+#: includes/admin/page.php:3625
 msgid "add it to the mcpServers block in your settings.json."
 msgstr ""
 
-#: includes/admin/page.php:3581
+#: includes/admin/page.php:3627
 msgid "For the proxy clients, copy the config straight from Connection → Step 2 instead of building it by hand. On Windows, use that tab's \"Windows\" view (it wraps the launcher in cmd /c); for a local or staging site, it adds the certificate handling. Both are covered in the Connecting section above."
 msgstr ""
 
-#: includes/admin/page.php:3582
+#: includes/admin/page.php:3628
 msgid "The Gemini app:"
 msgstr ""
 
-#: includes/admin/page.php:3582
+#: includes/admin/page.php:3628
 msgid "We have not found a way to add a custom MCP server in the Gemini app, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it."
 msgstr ""
 
-#: includes/admin/page.php:3589
+#: includes/admin/page.php:3635
 msgid "What can and can't this plugin do? (the security model in plain language)"
 msgstr ""
 
-#: includes/admin/page.php:3591
+#: includes/admin/page.php:3637
 msgid "The plugin is built to be safe by default. In plain terms:"
 msgstr ""
 
-#: includes/admin/page.php:3593
+#: includes/admin/page.php:3639
 msgid "No phoning home."
 msgstr ""
 
-#: includes/admin/page.php:3593
+#: includes/admin/page.php:3639
 msgid "It never contacts an AI provider or a telemetry service, and your credentials never leave the site. The AI client connects in to you, not the other way round. The one exception is the off-by-default \"Upload media from URL\" ability: turn it on and it will fetch the exact URL your AI client gives it so that file can be added to your media library."
 msgstr ""
 
-#: includes/admin/page.php:3594
+#: includes/admin/page.php:3640
 msgid "A dedicated low-privilege user."
 msgstr ""
 
-#: includes/admin/page.php:3594
+#: includes/admin/page.php:3640
 msgid "The agent authenticates as its own separate WordPress user via an Application Password, not as you and not as an administrator. You choose that user's role, so you set its ceiling."
 msgstr ""
 
-#: includes/admin/page.php:3595
+#: includes/admin/page.php:3641
 msgid "Two locks on every ability."
 msgstr ""
 
-#: includes/admin/page.php:3595
+#: includes/admin/page.php:3641
 msgid "An ability works only if you explicitly enabled it on the Abilities tab AND the agent user's capabilities allow it. Nothing is enabled by default, so the agent starts with zero abilities until you turn them on."
 msgstr ""
 
-#: includes/admin/page.php:3596
+#: includes/admin/page.php:3642
 msgid "Trash and permanent delete are different abilities."
 msgstr ""
 
-#: includes/admin/page.php:3596
+#: includes/admin/page.php:3642
 msgid "Trash abilities (trash a post or page) move content to the Trash, where you can restore it, and the Changes tab lets you revert what agents edited in the last 30 days. Delete abilities erase for good and cannot be undone: deleting a post or page outright, and every media or user deletion, is permanent."
 msgstr ""
 
-#: includes/admin/page.php:3597
+#: includes/admin/page.php:3643
 msgid "Tool calls are logged, free text is not."
 msgstr ""
 
-#: includes/admin/page.php:3597
+#: includes/admin/page.php:3643
 msgid "Every call to this plugin's tools, including denied ones, is recorded on the Activity Log tab. Refusals before a tool is reached, such as repeated failed sign-ins or blocked addresses, are recorded at most 5 times per address in 10 minutes, and tools another plugin publishes to the MCP Adapter's default server are not logged. The arguments column holds the argument KEYS only, never the values, and a separate short identifier-only note holds something like an object id or an error code. When another plugin's bridged ability fails, its error code is recorded behind a \"foreign:\" prefix, kept only when it is a short key-shaped string of letters, digits, underscore and hyphen, and never its message or error data. A plugin that builds that code from its own input can put a short fragment of that input there. You can see what was attempted without the log keeping free-text content."
 msgstr ""
 
-#: includes/admin/page.php:3598
+#: includes/admin/page.php:3644
 msgid "Optional extra guardrails."
 msgstr ""
 
-#: includes/admin/page.php:3598
+#: includes/admin/page.php:3644
 msgid "The Settings tab adds limits you can turn on, such as a per-minute rate limit, an IP allowlist, a force-to-draft switch and a maximum title length. They are off by default, so you turn on only the ones you want."
 msgstr ""
 
-#: includes/admin/page.php:3606
+#: includes/admin/page.php:3652
 msgid "What does the plugin log, and does it call out to anything?"
 msgstr ""
 
-#: includes/admin/page.php:3608
+#: includes/admin/page.php:3654
 msgid "The plugin never sends your content, credentials, or other site data anywhere. It can make two outbound requests of its own: the Connection tab's checks, which only request this site's own address, and, only if you turn on the \"Upload media from URL\" ability, a fetch of the URL your AI client supplies so that file can be added to your media library. Like any HTTP request, that fetch reveals the URL, your site's IP, and its timing to whatever server answers it."
 msgstr ""
 
-#: includes/admin/page.php:3609
+#: includes/admin/page.php:3655
 msgid "The activity log records the argument KEYS of each call (the arguments column never holds the values), a short identifier-only note such as an object id or an error code, and the source IP address of the request. It also records how long a call spent inside the tool, and a denied call records why it was refused. An error code returned by another plugin's bridged ability is recorded behind a \"foreign:\" prefix, kept only when it is a short key-shaped string of letters, digits, underscore and hyphen, and never with its message or error data; a plugin that builds that code from its own input can put a short fragment of that input there. You can clear the log any time from the Activity Log tab. Switch alerts on under Settings, Notifications."
 msgstr ""
 
-#: includes/admin/page.php:3616
+#: includes/admin/page.php:3662
 msgid "Is there rate limiting?"
 msgstr ""
 
-#: includes/admin/page.php:3618
+#: includes/admin/page.php:3664
 msgid "Yes. The Settings tab has a \"Rate limit\" field, set per minute. Set it to a number and each agent user can make at most that many calls per minute; set it to 0 to turn the limit off. The cap is counted per agent user, not per connection, so two connections signed in as the same agent user share one budget between them."
 msgstr ""
 
-#: includes/admin/page.php:3619
+#: includes/admin/page.php:3665
 msgid "On the Connection tab you can also give one OAuth connection a lower limit of its own. Each of its calls still counts against the agent user's limit as well."
 msgstr ""
 
-#: includes/admin/page.php:3620
+#: includes/admin/page.php:3666
 msgid "Calls that go over the limit are denied, and each denial is written to the Activity Log like any other blocked call, so you can see when a connection is hitting the ceiling."
 msgstr ""
 
-#: includes/admin/page.php:3627
+#: includes/admin/page.php:3673
 msgid "What is the backup gate?"
 msgstr ""
 
-#: includes/admin/page.php:3629
+#: includes/admin/page.php:3675
 msgid "The backup gate is a setting on the Settings tab, and it starts off. When it is on, the tools you tick there are refused unless UpdraftPlus has a database backup from the last 24 hours that passed a check. Agents still see those tools, and a refused call says why."
 msgstr ""
 
-#: includes/admin/page.php:3630
+#: includes/admin/page.php:3676
 msgid "A small backup is compared with the checksum UpdraftPlus recorded at the moment a gated tool is called. A larger one is checked in the background about once an hour, and the gate stays closed for it until then. The card shows the newest good backup, says when a check is waiting or cannot finish, and has a Verify now button."
 msgstr ""
 
-#: includes/admin/page.php:3631
+#: includes/admin/page.php:3677
 msgid "These tools cannot start a backup. Run one in UpdraftPlus or let its schedule do it. Without UpdraftPlus, or on a multisite network, every ticked tool is refused while the gate is on."
 msgstr ""
 

@@ -321,12 +321,15 @@ function aafm_render_allowlist_section(): void {
 			$label       = 'role' === $scope_type
 				? sprintf( /* translators: %s: role display name. */ __( 'Role: %s', 'agent-abilities-for-mcp' ), $roles[ $scope_id ] ?? $scope_id )
 				: sprintf( /* translators: %s: OAuth client id. */ __( 'Connection: %s', 'agent-abilities-for-mcp' ), $scope_id );
+			$label       = esc_html( $label );
 			if ( 'oauth_client' === $scope_type && ! in_array( $scope_id, $client_ids, true ) ) {
 				/* translators: %s: the first eight characters of an OAuth client id whose app was removed, or its host name when the id is a web address. */
-				$label = sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $scope_id ) );
+				$label = esc_html( sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $scope_id ) ) );
+				// Two apps can share a host name, so the whole ID follows.
+				$label .= '<br><code class="aafm-muted">' . esc_html( $scope_id ) . '</code>';
 			}
 			echo '<tr data-allowlist-row data-scope-type="' . esc_attr( $scope_type ) . '" data-scope-id="' . esc_attr( $scope_id ) . '">';
-			echo '<td>' . esc_html( $label ) . '</td>';
+			echo '<td>' . wp_kses( $label, aafm_admin_allowed_html() ) . '</td>';
 			echo '<td class="aafm-allowlist-allowed-cell" data-allowed="' . esc_attr( (string) wp_json_encode( $is_all ? 'all' : $names ) ) . '">';
 			echo '<p class="aafm-allowlist-allowed-summary">' . esc_html( $summary ) . '</p>';
 			echo '</td>';

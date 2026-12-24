@@ -1428,7 +1428,8 @@ final class CimdTest extends TestCase {
 		ob_start();
 		aafm_render_allowlist_section();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( '>Removed app (app.example)</td>', $html );
+		$this->assertStringContainsString( '>Removed app (app.example)<', $html );
+		$this->assertStringContainsString( '>' . self::APP . '</code>', $html, 'Two apps can share a host.' );
 		$this->assertStringContainsString( 'data-scope-id="' . self::APP . '"', $html );
 
 		$this->assertTrue(

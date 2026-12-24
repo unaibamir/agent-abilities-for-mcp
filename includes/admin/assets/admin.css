@@ -3184,6 +3184,9 @@ body {
 	.aafm-allowlist-card {
 		.aafm-allowlist-table {
 			margin-block-end: 8px;
+
+			/* The whole ID of a removed app. */
+			code { overflow-wrap: anywhere; }
 		}
 
 		/* No-JS-yet fallback text (aafm_render_allowlist_section()'s data shell), replaced by

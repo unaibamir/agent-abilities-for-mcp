@@ -83,6 +83,32 @@ function aafm_oauth_bad_request_error( string $cause ): WP_Error {
 }
 
 /**
+ * Log one refused sign-in. Only an error with a cause is logged, and only its cause: never the
+ * request address, the state or anything else the app sent.
+ *
+ * @param \WP_Error $error     The local error.
+ * @param string    $client_id The client identifier the app sent.
+ * @return void
+ */
+function aafm_oauth_log_refusal( WP_Error $error, string $client_id ): void {
+	$cause = $error->get_error_data()['cause'] ?? '';
+	if ( '' === $cause ) {
+		return;
+	}
+	$user = wp_get_current_user();
+	aafm_oauth_log_event(
+		'authorize',
+		'denied',
+		array(
+			'client_id'  => $client_id,
+			'user_id'    => $user->ID,
+			'user_login' => $user->user_login,
+			'detail'     => $cause,
+		)
+	);
+}
+
+/**
  * Look up an active OAuth client row by client_id.
  *
  * Same stale-read class as aafm_oauth_get_client() in oauth/clients.php: a bare
@@ -923,6 +949,7 @@ function aafm_oauth_handle_authorize(): void {
 		// Both branches below exit internally; the trailing return makes that terminal
 		// to static analysis so $valid narrows to the array shape past this block.
 		if ( ! aafm_oauth_error_is_redirectable( $valid ) ) {
+			aafm_oauth_log_refusal( $valid, $params['client_id'] );
 			aafm_oauth_render_local_error( 400, $valid->get_error_message(), aafm_oauth_local_error_help( $valid ) );
 		}
 

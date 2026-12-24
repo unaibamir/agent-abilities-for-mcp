@@ -175,4 +175,50 @@ class OauthAuditTest extends TestCase {
 		$this->assertSame( 'localhost:8443', aafm_oauth_audit_host_from_uri( 'https://localhost:8443/callback' ) );
 		$this->assertSame( '', aafm_oauth_audit_host_from_uri( '/relative/only' ) );
 	}
+
+	public function test_every_event_names_the_client_in_its_own_column(): void {
+		$id = 'abc123def456abc123def456abc12345';
+		foreach ( array( 'register', 'authorize', 'token', 'refresh', 'revoke', 'bearer' ) as $event ) {
+			aafm_oauth_log_event( $event, 'denied', array( 'client_id' => $id ) );
+			$this->assertSame( $id, (string) $this->latest_row()['client_id'], $event );
+		}
+		$this->assertCount( 6, aafm_query_activity( array( 'conn' => $id ) ), 'The connection filter finds them.' );
+	}
+
+	/**
+	 * The column holds 191 characters, and a value it cannot store would lose the whole row.
+	 */
+	public function test_an_id_the_column_cannot_hold_still_leaves_a_row(): void {
+		aafm_install_oauth_tables();
+		foreach ( array( str_repeat( 'a', 300 ), "abc\xC3\x28", "a\nb", "caf\xC3\xA9" ) as $id ) {
+			aafm_clear_activity_log();
+			$request = new \WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
+			$request->set_body_params(
+				array(
+					'grant_type'    => 'refresh_token',
+					'refresh_token' => 'unknown',
+					'client_id'     => $id,
+				)
+			);
+			aafm_oauth_rest_token_refresh( $request );
+			$rows = array_values( array_filter( aafm_query_activity( array( 'per_page' => 5 ) ), static fn( array $row ): bool => 'oauth:refresh' === $row['ability'] ) );
+			$this->assertCount( 1, $rows, rawurlencode( $id ) );
+			$this->assertSame( 'denied', $rows[0]['status'] );
+			$this->assertSame( '', (string) $rows[0]['client_id'] );
+		}
+	}
+
+	public function test_an_event_can_carry_a_detail(): void {
+		aafm_oauth_log_event( 'authorize', 'denied', array( 'detail' => 'state' ) );
+		$this->assertSame( 'state', (string) $this->latest_row()['detail'] );
+		aafm_oauth_log_event( 'authorize', 'denied' );
+		$this->assertSame( '', (string) $this->latest_row()['detail'] );
+	}
+
+	public function test_an_event_that_names_its_client_is_still_no_tool_call(): void {
+		aafm_oauth_log_event( 'token', 'success', array( 'client_id' => 'c0ffee' ) );
+		$this->assertSame( 0, aafm_activity_summary( true )['total'] );
+		$this->assertSame( array(), aafm_recent_agent_calls( 5 )['value'] );
+		$this->assertSame( array(), aafm_query_activity( array( 'conn' => 'none' ) ) );
+	}
 }

@@ -1714,4 +1714,24 @@ class AuthorizeTest extends TestCase {
 		$this->assertStringContainsString( "form-action 'self' http:;", $policy( 'http://[::1]/oauth_callback' ) );
 		$this->assertStringContainsString( "form-action 'self' https://app.example;", $policy( 'https://app.example/[::1]' ) );
 	}
+
+	public function test_a_refused_state_leaves_one_row_that_does_not_hold_it(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		aafm_clear_activity_log();
+		$this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => "secret\nstate" ) ) );
+		$rows = aafm_query_activity( array( 'per_page' => 5 ) );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'oauth:authorize', $rows[0]['ability'] );
+		$this->assertSame( 'denied', $rows[0]['status'] );
+		$this->assertSame( 'state', $rows[0]['detail'] );
+		$this->assertSame( $client, $rows[0]['client_id'] );
+		$this->assertSame( $user, (int) $rows[0]['principal_user_id'] );
+		$this->assertStringNotContainsString( 'secret', (string) wp_json_encode( $rows ) );
+
+		aafm_clear_activity_log();
+		wp_set_current_user( 0 );
+		$this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => "a\nb" ) ) );
+		$this->assertSame( array(), aafm_query_activity( array( 'per_page' => 5 ) ), 'A visitor who is not signed in cannot fill the log.' );
+	}
 }

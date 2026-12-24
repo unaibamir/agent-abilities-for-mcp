@@ -44,7 +44,7 @@ final class MetadataTest extends TestCase {
 	public function test_readme_carries_the_approved_studio_lines(): void {
 		$lines = array(
 			array( 'readme.txt', 314, 'b21a8c1b30240323b9947571b05278a583835d447466a8a8d6527693ea800ab2' ),
-			array( 'README.md', 150, 'b1f6d0bc5500a63adc5ef930445414aa60d64ce5d926b9d55b4733ad16d15e57' ),
+			array( 'README.md', 156, '7825edfc9b476e20ec82eaf29c484ec1e9ffe5d4ba007c1bc6804162d0d260bf' ),
 			array( 'readme.txt', 274, '38c3cb281414de5247b8938f9de82b3ae24bc8f7b8719cc4b761e1ea8c3bc77d' ),
 		);
 		foreach ( $lines as list( $file, $line, $sha ) ) {

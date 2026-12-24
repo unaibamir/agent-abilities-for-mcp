@@ -913,9 +913,12 @@ final class CimdTest extends TestCase {
 		$this->acting_as( 'administrator' );
 		$this->submit_form( $this->open()['html'], 'approve', array( 'aafm_oauth_preset' => 'read_only' ) );
 		$this->set_grant( self::APP, array( 'paused_at' => '2026-10-01 00:00:00' ) );
-		$out = $this->open();
+		$this->later();
+		$fetches = $this->fetches;
+		$out     = $this->open();
 		$this->assertSame( 403, $out['status'] );
 		$this->assertStringContainsString( 'The site owner has paused this connection.', $out['html'] );
+		$this->assertSame( $fetches, $this->fetches, 'A paused connection causes no fetch.' );
 
 		$this->set_grant(
 			self::APP,
@@ -929,7 +932,30 @@ final class CimdTest extends TestCase {
 		$this->acting_as( 'editor' );
 		$this->submit_form( $this->open()['html'] );
 		$this->set_grant( self::APP, array( 'expires_at' => '2026-10-01 00:00:00' ) );
-		$this->assertStringContainsString( 'This connection has ended. Ask the site owner to renew it.', $this->open()['html'] );
+		$this->later();
+		$fetches = $this->fetches;
+		$out     = $this->open();
+		$this->assertSame( 403, $out['status'] );
+		$this->assertStringContainsString( 'This connection has ended. Ask the site owner to renew it.', $out['html'] );
+		$this->assertSame( $fetches, $this->fetches, 'Nor does an ended one that this user cannot renew.' );
+	}
+
+	public function test_a_connection_paused_while_the_document_is_read_is_refused(): void {
+		$this->acting_as( 'administrator' );
+		$this->submit_form( $this->open()['html'] );
+		$this->empty_codes();
+		$this->later();
+		add_filter(
+			'aafm_oauth_cimd_pre_fetch',
+			function ( $body ) {
+				$this->set_grant( self::APP, array( 'paused_at' => '2026-10-01 00:00:00' ) );
+				return $body;
+			},
+			11
+		);
+		$out = $this->open();
+		$this->assertSame( 403, $out['status'] );
+		$this->assertStringContainsString( 'The site owner has paused this connection.', $out['html'] );
 	}
 
 	public function test_the_page_says_where_the_details_come_from(): void {

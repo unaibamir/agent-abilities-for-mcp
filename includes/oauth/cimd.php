@@ -420,6 +420,10 @@ function aafm_oauth_cimd_validate_authorize_params( array $params ) {
 	if ( is_wp_error( $row ) ) {
 		return $row;
 	}
+	$grant = aafm_oauth_usable_grant( get_current_user_id(), $client_id );
+	if ( is_wp_error( $grant ) ) {
+		return $grant;
+	}
 	$document = aafm_oauth_cimd_document( $client_id );
 	if ( is_wp_error( $document ) ) {
 		return $document;

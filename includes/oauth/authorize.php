@@ -318,6 +318,44 @@ function aafm_oauth_has_consent( int $user_id, string $client_id ): bool {
 }
 
 /**
+ * The user's earlier approval of an app, when it lets them go on. A paused one stops everybody and an
+ * ended one everybody but a site owner, who may renew it. A failed read stops too: it must not pass
+ * for "no approval" and let a paused connection through.
+ *
+ * @param int    $user_id   WordPress user ID.
+ * @param string $client_id The public client identifier.
+ * @return array<string,mixed>|\WP_Error|null The state of the approval, null when there is none, or a local error with its HTTP `status`.
+ */
+function aafm_oauth_usable_grant( int $user_id, string $client_id ) {
+	$stop = static function ( int $status, string $message ): WP_Error {
+		return new WP_Error(
+			'aafm_grant',
+			$message,
+			array(
+				'aafm_local' => true,
+				'status'     => $status,
+			)
+		);
+	};
+
+	$grant   = aafm_oauth_grant_state( $user_id, $client_id );
+	$consent = aafm_oauth_consent_view( $user_id, $client_id );
+	if ( null === $grant || ! $consent['ok'] ) {
+		return $stop( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
+	}
+	if ( ! $consent['value'] ) {
+		return null;
+	}
+	if ( $grant['paused'] ) {
+		return $stop( 403, __( 'The site owner has paused this connection. Ask them to resume it, then try again.', 'agent-abilities-for-mcp' ) );
+	}
+	if ( $grant['expired'] && ! current_user_can( 'manage_options' ) ) {
+		return $stop( 403, __( 'This connection has ended. Ask the site owner to renew it.', 'agent-abilities-for-mcp' ) );
+	}
+	return $grant;
+}
+
+/**
  * Record (or refresh) the user's consent. The first approval stores the preset; a repeat approval
  * changes only `granted_at` (pause, end date, last use, rate override and preset belong to the owner
  * and survive it). The existing row keeps its `id`.
@@ -1011,6 +1049,9 @@ function aafm_oauth_handle_authorize(): void {
 		// Both branches below exit internally; the trailing return makes that terminal
 		// to static analysis so $valid narrows to the array shape past this block.
 		if ( ! aafm_oauth_error_is_redirectable( $valid ) ) {
+			if ( 'aafm_grant' === $valid->get_error_code() ) {
+				aafm_oauth_render_local_error( $valid->get_error_data()['status'], $valid->get_error_message() );
+			}
 			aafm_oauth_log_refusal( $valid, $params['client_id'] );
 			aafm_oauth_render_local_error( 400, $valid->get_error_message(), aafm_oauth_local_error_help( $valid ) );
 		}
@@ -1023,25 +1064,13 @@ function aafm_oauth_handle_authorize(): void {
 
 	$user_id = get_current_user_id();
 
-	// Per-connection state. An unreadable row never reaches consent or a code; a paused grant gets a
-	// local page (no consent screen, no code); an expired grant is renewed only by a site owner.
-	$grant = aafm_oauth_grant_state( $user_id, $valid['client_id'] );
-	if ( null === $grant ) {
-		aafm_oauth_render_local_error( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
+	// Per-connection state. An app with a document had this check before the fetch too; the owner can
+	// pause the connection while the document is read.
+	$grant = aafm_oauth_usable_grant( $user_id, $valid['client_id'] );
+	if ( is_wp_error( $grant ) ) {
+		aafm_oauth_render_local_error( $grant->get_error_data()['status'], $grant->get_error_message() );
 	}
-	// Tri-state read: a failed consent SELECT must not read as "no consent" and let a paused grant through.
-	$consent = aafm_oauth_consent_view( $user_id, $valid['client_id'] );
-	if ( ! $consent['ok'] ) {
-		aafm_oauth_render_local_error( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
-	}
-	$has_consent = $consent['value'];
-	if ( $has_consent && $grant['paused'] ) {
-		aafm_oauth_render_local_error( 403, __( 'The site owner has paused this connection. Ask them to resume it, then try again.', 'agent-abilities-for-mcp' ) );
-	}
-	$renewing = $has_consent && $grant['expired'];
-	if ( $renewing && ! current_user_can( 'manage_options' ) ) {
-		aafm_oauth_render_local_error( 403, __( 'This connection has ended. Ask the site owner to renew it.', 'agent-abilities-for-mcp' ) );
-	}
+	$renewing = null !== $grant && $grant['expired'];
 
 	if ( $is_post ) {
 		// Default-deny: only an explicit 'approve' grants a code. Treat anything else -
@@ -1091,9 +1120,9 @@ function aafm_oauth_handle_authorize(): void {
 	// GET: a registered app with a prior consent gets its code immediately. An app that uses a web
 	// address always gets the screen, because its ID is public and any program can send it. So does an
 	// expired grant its owner is renewing.
-	if ( $has_consent && ! $renewing && ! isset( $valid['document'] ) ) {
+	if ( null !== $grant && ! $renewing && ! isset( $valid['document'] ) ) {
 		aafm_oauth_issue_code_and_redirect( $valid, $user_id );
 	}
 
-	aafm_oauth_show_consent( $valid, $has_consent ? $grant : null );
+	aafm_oauth_show_consent( $valid, $grant );
 }

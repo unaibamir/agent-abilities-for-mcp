@@ -126,6 +126,17 @@ final class AdminPageHeaderTest extends TestCase {
 	}
 
 	/**
+	 * The margins that line notices up would shift a pop-up another plugin prints among them. CSS
+	 * cannot ask for an element's position, so the script marks it and both margin rules skip the mark.
+	 */
+	public function test_a_popup_among_the_notices_keeps_its_own_place(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a bundled static asset from disk in a test.
+		$script = (string) file_get_contents( AAFM_PLUGIN_DIR . 'includes/admin/assets/admin.js' );
+		$this->assertStringContainsString( "classList.toggle( 'aafm-floating', [ 'fixed', 'absolute' ].includes( getComputedStyle( el ).position ) )", $script );
+		$this->assertSame( 2, substr_count( $this->admin_css(), '~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {' ) );
+	}
+
+	/**
 	 * The bundled admin stylesheet.
 	 *
 	 * @return string

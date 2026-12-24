@@ -94,6 +94,17 @@
 			this.#bindPlaybooks();
 			this.#bindDirtyDots();
 			this.#revealActiveNavTab();
+			this.#markFloatingNotices();
+		}
+
+		/**
+		 * Mark a pop-up another plugin prints between the header and the tabs, so that the margins
+		 * which line notices up with the cards (admin.css) do not shift it.
+		 */
+		#markFloatingNotices() {
+			document.querySelectorAll( '.aafm-head-wrap ~ div:not(.wrap)' ).forEach( ( el ) => {
+				el.classList.toggle( 'aafm-floating', [ 'fixed', 'absolute' ].includes( getComputedStyle( el ).position ) );
+			} );
 		}
 
 		/**

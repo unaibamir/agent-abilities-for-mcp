@@ -88,8 +88,10 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 /* The page is two wrappers: the header, then the tabs. Notices from WordPress and other plugins
    print between them, and core's script moves most of them to the top of the second one. Their
-   outer margins are set so they line up with the cards, and they keep core's own colours. !important beats the inline margins
-   some banners carry. The gaps collapse: 18px after the header and before the tabs, 8px between. */
+   outer margins are set so they line up with the cards, and they keep core's own colours.
+   !important beats the inline margins some banners carry. admin.js marks a pop-up printed there
+   as .aafm-floating, which keeps its own place. The gaps collapse: 18px after the header and
+   before the tabs, 8px between. */
 body {
 	/* Core's own colours, kept from before .aafm-wrap re-points them, for the notices inside it. */
 	--aafm-core-theme: var(--wp-admin-theme-color);
@@ -99,7 +101,7 @@ body {
 .aafm-head-wrap {
 	margin-block-end: 18px;
 
-	~ div:not(.wrap, .clear, .screen-reader-text) {
+	~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {
 		margin-block: var(--aafm-space-2) !important;
 		margin-inline: 2px 20px !important;
 	}
@@ -124,7 +126,7 @@ body {
 	}
 }
 @media screen and (max-width: 782px) {
-	.aafm-head-wrap ~ div:not(.wrap, .clear, .screen-reader-text) {
+	.aafm-head-wrap ~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {
 		margin-inline: 0 12px !important;
 	}
 }

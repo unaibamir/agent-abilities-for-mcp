@@ -127,7 +127,7 @@ final class OptionReadSweepTest extends TestCase {
 		'includes/helpers.php|aafm_scoped_allowed_meta_keys|1' => array( 'aafm_allowed_meta_keys', 'aafm_exposed_term_meta_keys', 'aafm_exposed_user_meta_keys' ),
 		'includes/helpers.php|aafm_scoped_deny_option_raw|1' => array( 'aafm_denied_meta_keys', 'aafm_denied_term_meta_keys', 'aafm_denied_user_meta_keys' ),
 		'includes/helpers.php|aafm_scoped_meta_has_star|1' => array( 'aafm_allowed_meta_keys', 'aafm_exposed_term_meta_keys', 'aafm_exposed_user_meta_keys' ),
-		'includes/oauth/discovery.php|aafm_oauth_option_is_on|1' => array( 'aafm_oauth_enabled', 'aafm_oauth_dcr_enabled' ),
+		'includes/oauth/discovery.php|aafm_oauth_option_is_on|1' => array( 'aafm_oauth_enabled', 'aafm_oauth_dcr_enabled', 'aafm_oauth_cimd_enabled' ),
 		'includes/oauth/tokens.php|aafm_oauth_mint_tokens|1' => array( 'aafm_oauth_access_ttl', 'aafm_oauth_refresh_ttl' ),
 		'includes/registry.php|aafm_get_enabled_abilities|1' => array( 'aafm_enabled_abilities' ),
 		'includes/safety.php|aafm_rate_limit_per_min|1'    => array( 'aafm_rate_limit_per_min' ),
@@ -174,6 +174,7 @@ final class OptionReadSweepTest extends TestCase {
 		'includes/allowlist.php|aafm_allowlist_overrides|1',
 		'includes/allowlist.php|aafm_allowlist_overrides_for_display|1',
 		'includes/audit/log.php|aafm_maybe_upgrade_activity_log|1',
+		'includes/oauth/cimd.php|aafm_oauth_cimd_adopt_default|1',
 		'includes/oauth/discovery.php|aafm_oauth_preserve_toggle_on_upgrade|1',
 		'includes/oauth/discovery.php|aafm_oauth_preserve_toggle_on_upgrade|2',
 		'includes/oauth/discovery.php|aafm_oauth_dcr_adopt_on_by_default|1',
@@ -413,7 +414,7 @@ final class OptionReadSweepTest extends TestCase {
 			$options = array_merge( $options, $list );
 		}
 
-		$this->assertCount( 35, aafm_policy_options() );
+		$this->assertCount( 36, aafm_policy_options() );
 		$this->assertSame( $this->sorted( aafm_policy_options() ), $this->sorted( array_values( array_unique( $options ) ) ) );
 	}
 

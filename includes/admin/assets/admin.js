@@ -2514,6 +2514,7 @@
 					railRow.querySelector( '.dot-lg' ).className = `dot-lg ${ dot[ rail.status ] ?? 'd-warn' }`;
 					railRow.querySelector( '.d-detail' ).textContent = rail.detail ?? '';
 				}
+				this.#setCimdStatus( json.data.cimd_status );
 			} );
 			showAll.addEventListener( 'change', applyFilter );
 		}
@@ -3148,9 +3149,22 @@
 		}
 
 		/**
-		 * Wire the token lifetimes card: Save enables once a lifetime or the registration switch
-		 * differs from what was loaded, confirms before registration is turned off, and resets
-		 * the baselines from the server's answer.
+		 * Show what apps are told about identifying themselves with a web address.
+		 *
+		 * @param {string|undefined} text The line, from the server's answer.
+		 */
+		#setCimdStatus( text ) {
+			const line = document.getElementById( 'aafm-lifetimes-cimd-status' );
+			if ( line ) {
+				line.textContent = text ?? '';
+				line.hidden = ! text;
+			}
+		}
+
+		/**
+		 * Wire the token lifetimes card: Save enables once a lifetime or a switch differs from
+		 * what was loaded, confirms before a switch is turned off, and resets the baselines from
+		 * the server's answer.
 		 */
 		#bindLifetimesCard() {
 			const save = document.getElementById( 'aafm-lifetimes-save' );
@@ -3159,6 +3173,8 @@
 				return;
 			}
 			const dcr = card.querySelector( '#aafm-lifetimes-dcr' );
+			const cimd = card.querySelector( '#aafm-lifetimes-cimd' );
+			const moved = ( input ) => input && ( input.checked ? '1' : '0' ) !== input.dataset.saved;
 			const status = card.querySelector( '.aafm-lifetimes-status' );
 			const seconds = ( kind ) =>
 				Number( card.querySelector( `.aafm-ttl-value[data-ttl="${ kind }"]` )?.value ) *
@@ -3168,7 +3184,7 @@
 					( kind ) =>
 						String( seconds( kind ) ) !==
 						card.querySelector( `.aafm-ttl-value[data-ttl="${ kind }"]` )?.dataset.saved
-				) || ( dcr && ( dcr.checked ? '1' : '0' ) !== dcr.dataset.saved );
+				) || moved( dcr ) || moved( cimd );
 			const refresh = () => {
 				save.disabled = ! changed();
 			};
@@ -3181,13 +3197,24 @@
 
 			save.addEventListener( 'click', async () => {
 				if (
-					dcr &&
-					'1' === dcr.dataset.saved &&
+					moved( dcr ) &&
 					! dcr.checked &&
 					! window.confirm(
 						this.#t(
 							'dcrOffConfirm',
-							'Turn off dynamic client registration? ChatGPT and Claude can no longer register themselves, so new connections from them will fail until you turn it back on.'
+							'Turn off dynamic client registration? Apps can no longer register themselves, so new connections from apps that cannot identify themselves with a web address will fail until you turn it back on.'
+						)
+					)
+				) {
+					return;
+				}
+				if (
+					moved( cimd ) &&
+					! cimd.checked &&
+					! window.confirm(
+						this.#t(
+							'cimdOffConfirm',
+							'Turn off "Let apps identify themselves with a web address"? Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.'
 						)
 					)
 				) {
@@ -3200,6 +3227,7 @@
 					aafm_oauth_access_ttl: String( seconds( 'access' ) ),
 					aafm_oauth_refresh_ttl: String( seconds( 'refresh' ) ),
 					aafm_oauth_dcr_enabled: dcr?.checked ? '1' : '0',
+					aafm_oauth_cimd_enabled: cimd?.checked ? '1' : '0',
 				} );
 				if ( ! json?.success ) {
 					status.textContent =
@@ -3219,6 +3247,11 @@
 					this.#applyServerValue( sent, dcr, data.dcr ? '1' : '0' );
 					dcr.dataset.saved = data.dcr ? '1' : '0';
 				}
+				if ( cimd ) {
+					this.#applyServerValue( sent, cimd, data.cimd ? '1' : '0' );
+					cimd.dataset.saved = data.cimd ? '1' : '0';
+				}
+				this.#setCimdStatus( data.cimd_status );
 				status.textContent = this.#t( 'saved', 'Saved' );
 				this.#markClean( card, sent );
 				// Re-enabled so focus can return to it instead of dropping to the page body.

@@ -87,6 +87,8 @@ class SettingsTest extends TestCase {
 
 		$this->assertContains( 'aafm_oauth_enabled', $names );
 		$this->assertContains( 'aafm_oauth_dcr_enabled', $names );
+		$this->assertContains( 'aafm_oauth_cimd_enabled', $names );
+		$this->assertContains( 'aafm_oauth_cimd_health', $names );
 	}
 
 	/**

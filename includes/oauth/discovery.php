@@ -14,6 +14,9 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
+// Every stored form of a switch that means off.
+const AAFM_OAUTH_OFF_VALUES = array( false, 0, '0', '', 'false', 'no', 'off' );
+
 /**
  * Whether a stored toggle option counts as "on".
  *
@@ -29,11 +32,11 @@ defined( 'ABSPATH' ) || exit;
  * that stored '1' and the surface keeps working untouched - the default only
  * governs installs with no row, i.e. new installs, which now seed '0'.
  *
- * This is the reader for both OAuth on/off toggles. aafm_oauth_enabled() routes
- * through it with the default '0' (OAuth is off until the operator opts in), and
- * aafm_oauth_dcr_enabled() routes through it with the default '1' (dynamic client
- * registration is on by default, disable in Settings). There is no raw get_option()
- * boolean read of either toggle anywhere (verified). The $default only governs an
+ * This is the reader for the OAuth on/off toggles. aafm_oauth_enabled() routes
+ * through it with the default '0' (OAuth is off until the operator opts in);
+ * aafm_oauth_dcr_enabled() and aafm_oauth_cimd_enabled() route through it with the
+ * default '1' (on by default, disable on the Connection tab). There is no raw get_option()
+ * boolean read of any of them. The $default only governs an
  * install with no stored row; a stored value always wins.
  *
  * @param string $key      The toggle option name.
@@ -45,7 +48,7 @@ function aafm_oauth_option_is_on( string $key, string $fallback = '0' ): bool {
 
 	// Only a scalar is a stored switch; any other shape reads as off.
 	$is_on = static function ( $stored ): bool {
-		return is_scalar( $stored ) && ! in_array( $stored, array( false, 0, '0', '', 'false', 'no', 'off' ), true ) && (bool) $stored;
+		return is_scalar( $stored ) && ! in_array( $stored, AAFM_OAUTH_OFF_VALUES, true ) && (bool) $stored;
 	};
 
 	$on = $is_on( $value );
@@ -312,9 +315,7 @@ function aafm_oauth_dcr_adopt_on_by_default(): void {
 	if ( $dcr['db_error'] ) {
 		return;
 	}
-	$stored = $dcr['db_value'];
-	$off    = array( false, 0, '0', '', 'false', 'no', 'off' );
-	if ( in_array( $stored, $off, true ) ) {
+	if ( in_array( $dcr['db_value'], AAFM_OAUTH_OFF_VALUES, true ) ) {
 		if ( ! aafm_update_option_verified( 'aafm_oauth_dcr_enabled', '1' ) ) {
 			// Same reasoning as above: an uncertified write must not be followed by either
 			// signal below - retry the whole decision, including this flip, next request.
@@ -391,6 +392,10 @@ function aafm_oauth_issuer(): string {
  * is enabled; the OAuth check here keeps the builder honest when it is called directly
  * (DCR is on by default, so it cannot be relied on alone to imply OAuth is on).
  *
+ * `client_id_metadata_document_supported` is there only while aafm_oauth_cimd_advertised()
+ * holds, and is left out otherwise, never false. Registration does not depend on it: an app
+ * that finds both chooses.
+ *
  * `authorization_response_iss_parameter_supported` is RFC 9207 section 3: an
  * authorization server that provides the iss parameter (we now do on every
  * authorization response, success and error alike) MUST advertise that support
@@ -414,6 +419,9 @@ function aafm_oauth_authorization_server_metadata(): array {
 
 	if ( ! aafm_oauth_enabled() || ! aafm_oauth_dcr_enabled() ) {
 		unset( $metadata['registration_endpoint'] );
+	}
+	if ( aafm_oauth_cimd_advertised() ) {
+		$metadata['client_id_metadata_document_supported'] = true;
 	}
 
 	return $metadata;

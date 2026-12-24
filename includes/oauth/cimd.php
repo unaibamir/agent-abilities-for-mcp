@@ -32,6 +32,102 @@ const AAFM_OAUTH_CIMD_KNOWN_IDS = array(
 	'https://zed.dev/oauth/client-metadata.json'          => 'zed.json',
 );
 
+// A small public list. WordPress contacts this host already, so no new company sees the site.
+const AAFM_OAUTH_CIMD_CHECK_URL = 'https://api.wordpress.org/core/stable-check/1.0/';
+
+/**
+ * Whether apps may identify themselves with a web address. On without a stored row; off when the row
+ * cannot be read. Off stops new approvals only.
+ *
+ * @return bool
+ */
+function aafm_oauth_cimd_enabled(): bool {
+	return aafm_oauth_option_is_on( 'aafm_oauth_cimd_enabled', '1' );
+}
+
+/**
+ * The last result of aafm_oauth_cimd_run_check(), from the database row: an old cache copy must not
+ * decide what apps are told.
+ *
+ * @return array{ok:bool,checked:int,cause:string}|null Null when there is none or it cannot be read.
+ */
+function aafm_oauth_cimd_health(): ?array {
+	$health = aafm_option_row( 'aafm_oauth_cimd_health' )['value'];
+	return is_array( $health ) && is_bool( $health['ok'] ?? null ) && is_int( $health['checked'] ?? null ) && is_string( $health['cause'] ?? null ) ? $health : null;
+}
+
+/**
+ * Whether the discovery document tells apps that they can use a web address. A pass does not run
+ * out, so a site without WP-Cron keeps telling them.
+ *
+ * @return bool
+ */
+function aafm_oauth_cimd_advertised(): bool {
+	return aafm_oauth_enabled() && aafm_oauth_cimd_enabled() && true === ( aafm_oauth_cimd_health()['ok'] ?? false );
+}
+
+/**
+ * Find out whether this site reaches outside addresses, and store the answer. Does nothing while
+ * OAuth or the switch is off. Never call it while answering an app.
+ *
+ * @return bool True when the check passed and the result is stored.
+ */
+function aafm_oauth_cimd_run_check(): bool {
+	if ( ! aafm_oauth_enabled() || ! aafm_oauth_cimd_enabled() ) {
+		return false;
+	}
+	$body   = aafm_oauth_cimd_fetch( AAFM_OAUTH_CIMD_CHECK_URL, 64 * KB_IN_BYTES );
+	$passed = ! is_wp_error( $body );
+	$health = array(
+		'ok'      => $passed,
+		'checked' => time(),
+		'cause'   => $passed ? '' : (string) ( $body->get_error_data()['cause'] ?? 'connect' ),
+	);
+	if ( ! aafm_update_option_verified( 'aafm_oauth_cimd_health', $health ) ) {
+		aafm_log_ability_persist_failure( 'aafm_oauth_cimd_health', __( 'The result of the check for outside addresses', 'agent-abilities-for-mcp' ) );
+		return false;
+	}
+	return $passed;
+}
+
+/**
+ * Store the starting value of the switch, once: on, or off when the owner had closed registration.
+ *
+ * It waits for aafm_oauth_dcr_adopt_on_by_default(), which turns on a registration switch that was
+ * only off by an old default. An off that is still there afterwards was the owner's own choice. The
+ * two markers have the same reason as there: a marker that cannot be saved must not make this run
+ * again over a later choice. A row that cannot be read changes nothing; the next request tries again.
+ *
+ * Runs on plugins_loaded at priority 2, before helpers.php is loaded.
+ *
+ * @return void
+ */
+function aafm_oauth_cimd_adopt_default(): void {
+	$rows = array();
+	foreach ( array( 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched', 'aafm_oauth_dcr_default_on_migrated', 'aafm_oauth_dcr_default_on_touched', 'aafm_oauth_dcr_enabled', 'aafm_oauth_cimd_enabled' ) as $option ) {
+		$rows[ $option ] = aafm_read_option_views( $option );
+		if ( $rows[ $option ]['db_error'] ) {
+			return;
+		}
+		if ( 0 === strpos( $option, 'aafm_oauth_cimd_default_' ) && '1' === (string) $rows[ $option ]['db_value'] ) {
+			return;
+		}
+	}
+	if ( '1' !== (string) $rows['aafm_oauth_dcr_default_on_migrated']['db_value'] && '1' !== (string) $rows['aafm_oauth_dcr_default_on_touched']['db_value'] ) {
+		return;
+	}
+
+	$registration = $rows['aafm_oauth_dcr_enabled'];
+	$closed       = $registration['db_found'] && in_array( $registration['db_value'], AAFM_OAUTH_OFF_VALUES, true );
+	if ( ! $rows['aafm_oauth_cimd_enabled']['db_found'] && ! aafm_update_option_verified( 'aafm_oauth_cimd_enabled', $closed ? '0' : '1' ) ) {
+		return;
+	}
+	aafm_persist_operator_switch( 'aafm_oauth_cimd_default_touched', true );
+	if ( ! aafm_update_option_verified( 'aafm_oauth_cimd_default_migrated', '1' ) ) {
+		aafm_log_ability_persist_failure( 'aafm_oauth_cimd_default_migrated', __( 'The marker for the web address default', 'agent-abilities-for-mcp' ) );
+	}
+}
+
 /**
  * Whether a client ID is the web address of a document, and not an ID this site gave out.
  *
@@ -408,7 +504,10 @@ function aafm_oauth_redirect_uri_allowed( string $requested, array $registered, 
  */
 function aafm_oauth_cimd_validate_authorize_params( array $params ) {
 	$client_id = $params['client_id'];
-	$valid_id  = aafm_oauth_cimd_validate_id( $client_id );
+	if ( ! aafm_oauth_cimd_enabled() ) {
+		return aafm_oauth_cimd_error( 'switched_off', $client_id );
+	}
+	$valid_id = aafm_oauth_cimd_validate_id( $client_id );
 	if ( is_wp_error( $valid_id ) ) {
 		return $valid_id;
 	}

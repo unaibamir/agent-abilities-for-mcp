@@ -547,7 +547,11 @@ function aafm_ajax_save_settings(): void {
 	// allowlist and every other ordinary setting are already verified by this point, so turning it
 	// on now can never leave a wider surface than requested.
 	if ( '1' === $clean['aafm_oauth_enabled'] ) {
+		$oauth_was_on    = aafm_oauth_enabled();
 		$oauth_persisted = aafm_update_option_verified( 'aafm_oauth_enabled', '1' );
+		if ( $oauth_persisted && ! $oauth_was_on ) {
+			aafm_oauth_cimd_run_check();
+		}
 	}
 
 	aafm_log_high_risk_switch_change( $high_risk_before, $clean['aafm_high_risk_abilities_unlocked'], $high_risk_persisted );
@@ -686,6 +690,9 @@ function aafm_config_option_names(): array {
 		'aafm_block_guard_strict',
 		'aafm_oauth_enabled',
 		'aafm_oauth_dcr_enabled',
+		// Apps that identify themselves with a web address: the switch and the last check for outside addresses.
+		'aafm_oauth_cimd_enabled',
+		'aafm_oauth_cimd_health',
 		'aafm_oauth_access_ttl',
 		'aafm_oauth_refresh_ttl',
 		'aafm_ip_allowlist',
@@ -855,9 +862,10 @@ function aafm_uninstall_site_data(): void {
 	// guard (both written by the plugins_loaded migrations), cleared so a delete-data uninstall leaves
 	// nothing behind but deliberately NOT in the reset set, since clearing a guard on reset would let
 	// its migration re-run and could flip a toggle back on; the second, independently keyed DCR
-	// migration signal (see aafm_oauth_dcr_adopt_on_by_default()'s docblock), treated the same way;
+	// migration signal (see aafm_oauth_dcr_adopt_on_by_default()'s docblock), treated the same way, as
+	// are the two of aafm_oauth_cimd_adopt_default();
 	// and the uninstall flag itself, last.
-	foreach ( array( 'aafm_oauth_schema_version', 'aafm_activity_log_schema_version', 'aafm_oauth_toggle_migrated', 'aafm_oauth_dcr_default_on_migrated', 'aafm_oauth_dcr_default_on_touched', 'aafm_delete_data_on_uninstall' ) as $option ) {
+	foreach ( array( 'aafm_oauth_schema_version', 'aafm_activity_log_schema_version', 'aafm_oauth_toggle_migrated', 'aafm_oauth_dcr_default_on_migrated', 'aafm_oauth_dcr_default_on_touched', 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched', 'aafm_delete_data_on_uninstall' ) as $option ) {
 		if ( ! aafm_delete_option_cache_safe( $option ) ) {
 			$failed[] = $option;
 		}

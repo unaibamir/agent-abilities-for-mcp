@@ -1010,10 +1010,12 @@ function aafm_ajax_run_doctor(): void {
 	$rows = aafm_doctor_run_checks();
 	wp_send_json_success(
 		array(
-			'rows'   => $rows,
-			'report' => aafm_doctor_build_report( $rows ),
+			'rows'        => $rows,
+			'report'      => aafm_doctor_build_report( $rows ),
 			// The diagnostics rail's Authorization header row, as it now reads, so the page can update it.
-			'rail'   => aafm_diagnostic_auth_header_check(),
+			'rail'        => aafm_diagnostic_auth_header_check(),
+			// The line under the switch for web addresses, for the same reason.
+			'cimd_status' => aafm_connection_cimd_status(),
 		)
 	);
 }

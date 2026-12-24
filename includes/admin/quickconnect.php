@@ -295,6 +295,9 @@ function aafm_quickconnect_apply_abilities( bool $write, ?bool &$read_only_persi
  * The response reports the current DCR state so the UI can reflect it, and the wizard never
  * overrides an operator who chose to switch DCR off.
  *
+ * Turning OAuth on also checks once whether this site reaches outside addresses, so that the
+ * discovery document can say at once that apps may use a web address.
+ *
  * @return void
  */
 function aafm_ajax_quickconnect_oauth(): void {
@@ -304,8 +307,12 @@ function aafm_ajax_quickconnect_oauth(): void {
 	}
 	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified above.
 	$enabled = ! empty( $_POST['enabled'] ) ? '1' : '0';
+	$was_on  = aafm_oauth_enabled();
 	if ( ! aafm_update_option_verified( 'aafm_oauth_enabled', $enabled ) ) {
 		wp_send_json_error( array( 'message' => aafm_switch_not_persisted_message( __( 'Enable OAuth', 'agent-abilities-for-mcp' ) ) ) );
+	}
+	if ( ! $was_on ) {
+		aafm_oauth_cimd_run_check();
 	}
 	wp_send_json_success(
 		array(

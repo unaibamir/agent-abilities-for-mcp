@@ -13,6 +13,7 @@ namespace AAFM\Tests\OAuth;
 use AAFM\Tests\Support\AjaxHarness;
 use AAFM\Tests\Support\AuthorizeRequests;
 use AAFM\Tests\Support\LocalServer;
+use AAFM\Tests\Support\OutsideCheck;
 use AAFM\Tests\Support\QueryFaultInjector;
 use AAFM\Tests\TestCase;
 use WP_Error;
@@ -25,6 +26,7 @@ final class CimdTest extends TestCase {
 	use AjaxHarness;
 	use AuthorizeRequests;
 	use LocalServer;
+	use OutsideCheck;
 
 	private const CLAUDE          = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
 	private const CODE            = 'https://claude.ai/oauth/claude-code-client-metadata';
@@ -51,6 +53,7 @@ final class CimdTest extends TestCase {
 		aafm_truncate_oauth_tables();
 		aafm_install_activity_log();
 		update_option( 'aafm_oauth_enabled', '1' );
+		update_option( 'aafm_oauth_cimd_enabled', '1' );
 		add_filter(
 			'aafm_oauth_cimd_pre_fetch',
 			function () {
@@ -1229,6 +1232,62 @@ final class CimdTest extends TestCase {
 		aafm_oauth_revoke_client_tokens( self::APP );
 		$this->assertFalse( $this->works( $two['access_token'] ) );
 		$this->assertSame( 'invalid_grant', $this->token( $this->refresh_fields( $two['refresh_token'] ) )['error'] );
+	}
+
+	/**
+	 * Off stops new approvals. What an owner approved before keeps working until it runs out or is revoked.
+	 */
+	public function test_the_switch_stops_new_approvals_and_nothing_else(): void {
+		$this->acting_as( 'administrator' );
+		$redirect = 'https://app.example/cb';
+		$tokens   = $this->sign_in( $redirect );
+		$code     = $this->code_fields( $this->submit_form( $this->open()['html'] )['redirect'], $redirect );
+		$page     = $this->open()['html'];
+		$fetches  = $this->fetches;
+		$rows     = array( $this->rows( 'codes' ), $this->rows( 'consents' ) );
+		$off      = 'This site does not let apps identify themselves with a web address.';
+
+		update_option( 'aafm_oauth_cimd_enabled', '0' );
+		foreach ( array( $this->open(), $this->submit_form( $page ), $this->open( 'https://other.example/oauth/client.json' ) ) as $out ) {
+			$this->assertSame( 400, $out['status'] );
+			$this->assertNull( $out['redirect'] );
+			$this->assertStringContainsString( $off, $out['html'] );
+			$this->assertSame( 'cimd:switched_off', $this->last_detail() );
+		}
+		$this->assertSame( $fetches, $this->fetches, 'Nobody is asked for a document.' );
+		$this->assertSame( $rows, array( $this->rows( 'codes' ), $this->rows( 'consents' ) ) );
+
+		$this->assertTrue( $this->works( $tokens['access_token'] ) );
+		$this->assertArrayHasKey( 'access_token', $this->token( $code ), 'A code that was already given out.' );
+		$next = $this->token( $this->refresh_fields( $tokens['refresh_token'] ) );
+		$this->assertArrayHasKey( 'access_token', $next );
+		aafm_oauth_revoke_client_tokens( self::APP );
+		$this->assertFalse( $this->works( $next['access_token'] ) );
+
+		update_option( 'aafm_oauth_cimd_enabled', '1' );
+		$this->assertSame( 200, $this->open()['status'] );
+		$this->later();
+		self::commit_transaction(); // The token code commits, so the switch was stored as off for good.
+	}
+
+	/**
+	 * Apps are told about it from the result of the site's own check only.
+	 */
+	public function test_a_sign_in_works_unannounced_and_never_changes_the_announcement(): void {
+		$this->acting_as( 'administrator' );
+		delete_option( 'aafm_oauth_cimd_health' );
+		$this->assertFalse( aafm_oauth_cimd_advertised() );
+		$this->assertSame( 200, $this->open()['status'] );
+		$this->assertFalse( aafm_option_row( 'aafm_oauth_cimd_health' )['found'] );
+
+		$this->checked();
+		$before       = aafm_option_row( 'aafm_oauth_cimd_health' );
+		$this->answer = $this->failure( 'dns' );
+		$this->later();
+		$this->assertSame( 400, $this->open()['status'] );
+		$this->assertSame( 200, $this->open( self::CLAUDE, self::CLAUDE_REDIRECT )['status'], 'From the copy.' );
+		$this->assertSame( $before, aafm_option_row( 'aafm_oauth_cimd_health' ) );
+		$this->assertTrue( aafm_oauth_cimd_advertised() );
 	}
 
 	public function test_only_the_stored_spelling_trades_a_code_or_a_refresh_token(): void {

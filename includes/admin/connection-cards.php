@@ -573,7 +573,7 @@ function aafm_oauth_stored_ttl( string $option, int $fallback ): int {
 /**
  * Data for the "Token lifetimes and client registration" card.
  *
- * @return array{access:int,refresh:int,access_default:int,refresh_default:int,bounds:array{access:array{0:int,1:int},refresh:array{0:int,1:int}},dcr:bool,oauth_enabled:bool}
+ * @return array{access:int,refresh:int,access_default:int,refresh_default:int,bounds:array{access:array{0:int,1:int},refresh:array{0:int,1:int}},dcr:bool,cimd:bool,cimd_status:string,oauth_enabled:bool}
  */
 function aafm_connection_lifetimes_data(): array {
 	return array(
@@ -583,8 +583,31 @@ function aafm_connection_lifetimes_data(): array {
 		'refresh_default' => (int) AAFM_OAUTH_REFRESH_TTL,
 		'bounds'          => aafm_oauth_ttl_bounds(),
 		'dcr'             => aafm_oauth_dcr_enabled(),
+		'cimd'            => aafm_oauth_cimd_enabled(),
+		'cimd_status'     => aafm_connection_cimd_status(),
 		'oauth_enabled'   => aafm_oauth_enabled(),
 	);
+}
+
+/**
+ * What apps are told right now about identifying themselves with a web address.
+ *
+ * @return string One line, or '' while OAuth or the switch is off.
+ */
+function aafm_connection_cimd_status(): string {
+	if ( ! aafm_oauth_enabled() || ! aafm_oauth_cimd_enabled() ) {
+		return '';
+	}
+	$health = aafm_oauth_cimd_health();
+	if ( null === $health ) {
+		return __( 'Not checked yet. Choose Check my connection to test it.', 'agent-abilities-for-mcp' );
+	}
+	$text = $health['ok']
+		/* translators: %s: date and time of the last check. */
+		? __( 'Apps are told about this. Last checked %s.', 'agent-abilities-for-mcp' )
+		/* translators: %s: date and time of the last check. */
+		: __( 'Apps are not told about this, because this site could not reach an outside address when it last checked, %s. Choose Check my connection to test again.', 'agent-abilities-for-mcp' );
+	return sprintf( $text, aafm_format_admin_datetime( gmdate( 'Y-m-d H:i:s', $health['checked'] ) ) );
 }
 
 /**
@@ -645,8 +668,17 @@ function aafm_render_lifetimes_card( array $data ): void {
 		esc_html__( 'Dynamic client registration', 'agent-abilities-for-mcp' ),
 		$data['dcr'] ? '1' : '0',
 		checked( (bool) $data['dcr'], true, false ),
-		esc_html__( 'Let agents register themselves. ChatGPT and Claude need this to connect.', 'agent-abilities-for-mcp' ),
+		esc_html__( 'Let apps register themselves. Apps that cannot identify themselves with a web address need this to connect.', 'agent-abilities-for-mcp' ),
 		esc_html__( 'Turning this off closes a public endpoint that anyone can reach without logging in. New connections from apps that register themselves fail until you turn it back on.', 'agent-abilities-for-mcp' )
+	);
+	$body .= sprintf(
+		'<div class="aafm-set-row"><div class="aafm-set-label"><label for="aafm-lifetimes-cimd">%1$s</label></div><div class="aafm-set-control"><label class="aafm-switch"><input type="checkbox" id="aafm-lifetimes-cimd" data-saved="%2$s" aria-describedby="aafm-lifetimes-cimd-help aafm-lifetimes-cimd-status"%3$s><span class="aafm-switch-track"></span></label><p class="help" id="aafm-lifetimes-cimd-help">%4$s</p><p class="help" id="aafm-lifetimes-cimd-status"%5$s>%6$s</p></div></div>',
+		esc_html__( 'Let apps identify themselves with a web address', 'agent-abilities-for-mcp' ),
+		$data['cimd'] ? '1' : '0',
+		checked( (bool) $data['cimd'], true, false ),
+		esc_html__( 'Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when you approve the app. If this site cannot reach outside addresses, apps register themselves instead. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', 'agent-abilities-for-mcp' ),
+		'' === $data['cimd_status'] ? ' hidden' : '',
+		esc_html( $data['cimd_status'] )
 	);
 	$body .= sprintf(
 		'<p class="aafm-lifetimes-actions"><button type="button" class="aafm-btn aafm-btn-primary" id="aafm-lifetimes-save" disabled>%1$s</button> <span class="aafm-lifetimes-status" role="status"></span></p>',
@@ -666,10 +698,12 @@ function aafm_render_lifetimes_card( array $data ): void {
 }
 
 /**
- * AJAX: save the token lifetimes and the dynamic client registration switch.
+ * AJAX: save the token lifetimes, the dynamic client registration switch and the switch for apps
+ * that identify themselves with a web address.
  *
- * Restrictive first: closing registration is written before anything else and opening it after
- * everything else certified.
+ * Restrictive first: closing a way in is written before anything else and opening it after
+ * everything else certified. A page loaded before an update does not send the last switch, which
+ * then stays as it is.
  *
  * @return void
  */
@@ -686,9 +720,12 @@ function aafm_ajax_save_oauth_lifetimes(): void {
 	$access  = $whole( 'aafm_oauth_access_ttl' );
 	$refresh = $whole( 'aafm_oauth_refresh_ttl' );
 	$dcr_raw = isset( $_POST['aafm_oauth_dcr_enabled'] ) ? wp_unslash( $_POST['aafm_oauth_dcr_enabled'] ) : null;
+
+	$cimd_before = aafm_oauth_cimd_enabled();
+	$cimd_raw    = isset( $_POST['aafm_oauth_cimd_enabled'] ) ? wp_unslash( $_POST['aafm_oauth_cimd_enabled'] ) : ( $cimd_before ? '1' : '0' );
 	// phpcs:enable
 	$bounds = aafm_oauth_ttl_bounds();
-	if ( null === $access || null === $refresh || $access < $bounds['access'][0] || $access > $bounds['access'][1] || $refresh < $bounds['refresh'][0] || $refresh > $bounds['refresh'][1] || $access >= $refresh || ! in_array( $dcr_raw, array( '0', '1' ), true ) ) {
+	if ( null === $access || null === $refresh || $access < $bounds['access'][0] || $access > $bounds['access'][1] || $refresh < $bounds['refresh'][0] || $refresh > $bounds['refresh'][1] || $access >= $refresh || ! in_array( $dcr_raw, array( '0', '1' ), true ) || ! in_array( $cimd_raw, array( '0', '1' ), true ) ) {
 		wp_send_json_error( array( 'message' => __( 'Use whole numbers. The access token lifetime runs from 5 minutes to 24 hours, the refresh token lifetime from 1 hour to 90 days, and the access token must be shorter than the refresh token.', 'agent-abilities-for-mcp' ) ) );
 	}
 	$dcr_on     = '1' === $dcr_raw;
@@ -698,6 +735,12 @@ function aafm_ajax_save_oauth_lifetimes(): void {
 			wp_send_json_error( array( 'message' => aafm_switch_not_persisted_message( __( 'Dynamic client registration', 'agent-abilities-for-mcp' ) ) ) );
 		}
 		aafm_log_setting_change( 'aafm/oauth-dcr', __( 'Dynamic client registration turned off', 'agent-abilities-for-mcp' ) );
+	}
+	if ( '0' === $cimd_raw && $cimd_before ) {
+		if ( ! aafm_update_option_verified( 'aafm_oauth_cimd_enabled', '0' ) ) {
+			wp_send_json_error( array( 'message' => aafm_switch_not_persisted_message( __( 'Let apps identify themselves with a web address', 'agent-abilities-for-mcp' ) ) ) );
+		}
+		aafm_log_setting_change( 'aafm/oauth-cimd', __( 'App details by web address turned off', 'agent-abilities-for-mcp' ) );
 	}
 	$lifetimes = array(
 		'aafm_oauth_access_ttl'  => array( $access, (int) AAFM_OAUTH_ACCESS_TTL, __( 'Access token lifetime', 'agent-abilities-for-mcp' ) ),
@@ -728,6 +771,13 @@ function aafm_ajax_save_oauth_lifetimes(): void {
 			wp_send_json_error( array( 'message' => aafm_paired_write_partial_failure_message( __( 'The token lifetimes', 'agent-abilities-for-mcp' ), __( 'Dynamic client registration', 'agent-abilities-for-mcp' ) ) ) );
 		}
 		aafm_log_setting_change( 'aafm/oauth-dcr', __( 'Dynamic client registration turned on', 'agent-abilities-for-mcp' ) );
+	}
+	if ( '1' === $cimd_raw && ! $cimd_before ) {
+		if ( ! aafm_update_option_verified( 'aafm_oauth_cimd_enabled', '1' ) ) {
+			wp_send_json_error( array( 'message' => aafm_paired_write_partial_failure_message( __( 'The token lifetimes', 'agent-abilities-for-mcp' ), __( 'Let apps identify themselves with a web address', 'agent-abilities-for-mcp' ) ) ) );
+		}
+		aafm_log_setting_change( 'aafm/oauth-cimd', __( 'App details by web address turned on', 'agent-abilities-for-mcp' ) );
+		aafm_oauth_cimd_run_check();
 	}
 	wp_send_json_success( aafm_connection_lifetimes_data() );
 }

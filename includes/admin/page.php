@@ -212,7 +212,8 @@ function aafm_enqueue_admin_assets( string $hook ): void {
 				'pauseAll'                 => __( 'Pause all access', 'agent-abilities-for-mcp' ),
 				'resumeAll'                => __( 'Resume all access', 'agent-abilities-for-mcp' ),
 				'pauseAllConfirm'          => __( 'Pause all MCP access through this site? Every connected agent is refused until you resume.', 'agent-abilities-for-mcp' ),
-				'dcrOffConfirm'            => __( 'Turn off dynamic client registration? ChatGPT and Claude can no longer register themselves, so new connections from them will fail until you turn it back on.', 'agent-abilities-for-mcp' ),
+				'dcrOffConfirm'            => __( 'Turn off dynamic client registration? Apps can no longer register themselves, so new connections from apps that cannot identify themselves with a web address will fail until you turn it back on.', 'agent-abilities-for-mcp' ),
+				'cimdOffConfirm'           => __( 'Turn off "Let apps identify themselves with a web address"? Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', 'agent-abilities-for-mcp' ),
 				'settingsNotSaved'         => __( 'Could not save. Your previous settings are still in effect.', 'agent-abilities-for-mcp' ),
 				'allowlistEmptied'         => __( 'Saved, but every line was dropped as invalid. The allowlist is now empty, so connections from anywhere are allowed.', 'agent-abilities-for-mcp' ),
 				/* translators: %d: number of allowlist lines that were dropped as invalid. */

@@ -87,6 +87,10 @@ abstract class TestCase extends WP_UnitTestCase {
 			10,
 			2
 		);
+		// Switching OAuth on asks api.wordpress.org whether this site reaches outside addresses. No test
+		// may do that for real, so the name resolves to an address the fetch refuses; see the
+		// OutsideCheck trait for tests that need an answer.
+		add_filter( 'aafm_resolve_hostname_to_ip', static fn( $ip, $host ) => 'api.wordpress.org' === $host ? '127.0.0.1' : $ip, 1, 2 );
 		// Policy reads are memoised per request; each test is a fresh request. With
 		// AAFM_TEST_POLICY_PATH=batched every test runs as an MCP REST request that WordPress has
 		// already routed, so policy reads take the batched path; unset, they take the front-end path.

@@ -294,6 +294,8 @@ add_action( 'plugins_loaded', 'aafm_oauth_preserve_toggle_on_upgrade', 1 );
 // a stored '0'. Flip that old default on once, early, with its own guard. See
 // aafm_oauth_dcr_adopt_on_by_default().
 add_action( 'plugins_loaded', 'aafm_oauth_dcr_adopt_on_by_default', 1 );
+// After it, because it reads what the owner chose for registration.
+add_action( 'plugins_loaded', 'aafm_oauth_cimd_adopt_default', 2 );
 
 // Surface the transport's 401 challenge (resource_metadata) as a real
 // WWW-Authenticate header on the dispatched REST error response.

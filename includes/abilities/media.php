@@ -1276,6 +1276,20 @@ function aafm_ssrf_validate_fetch_target( string $url ) {
 }
 
 /**
+ * A fetch error. A call that passed arguments also gets the cause in the error data, as
+ * array( 'cause' => string ); the media tool passes none and its errors carry no data.
+ *
+ * @param string              $code    Error code.
+ * @param string              $message Human-readable message.
+ * @param string              $cause   Short machine-readable cause.
+ * @param array<string,mixed> $args    The fetch arguments, see aafm_ssrf_safe_fetch_url().
+ * @return \WP_Error
+ */
+function aafm_ssrf_fetch_error( string $code, string $message, string $cause, array $args ): WP_Error {
+	return new WP_Error( $code, $message, array() === $args ? '' : array( 'cause' => $cause ) );
+}
+
+/**
  * Turn aafm_ssrf_owned_curl_fetch()'s raw result into fetched bytes or a WP_Error, independent of
  * how the fetch was performed. Split out of aafm_ssrf_safe_fetch_url() so this
  * logic is directly testable with a synthetic response array, with no network and no fetch
@@ -1283,11 +1297,13 @@ function aafm_ssrf_validate_fetch_target( string $url ) {
  *
  * @param array{headers:array<string,string>,body:string,response:array{code:int,message:string}}|WP_Error $response  Raw fetch result.
  * @param int                                                                                              $max_bytes wp_max_upload_size() at fetch time.
+ * @param array<string,mixed>                                                                              $args      See aafm_ssrf_safe_fetch_url().
  * @return string|WP_Error Fetched bytes, or a WP_Error naming which control refused the response.
  */
-function aafm_ssrf_process_fetch_response( $response, int $max_bytes ) {
+function aafm_ssrf_process_fetch_response( $response, int $max_bytes, array $args = array() ) {
 	if ( is_wp_error( $response ) ) {
-		return new WP_Error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ) );
+		$data = $response->get_error_data();
+		return aafm_ssrf_fetch_error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ), $data['cause'] ?? 'connect', $args );
 	}
 
 	$status = (int) wp_remote_retrieve_response_code( $response );
@@ -1303,19 +1319,21 @@ function aafm_ssrf_process_fetch_response( $response, int $max_bytes ) {
 			$target = 'https://' . ( $parts['host'] ?? '' ) . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' ) . ( $parts['path'] ?? '' ) . ( isset( $parts['query'] ) ? '?' . $parts['query'] : '' ) . ( isset( $parts['fragment'] ) ? '#' . $parts['fragment'] : '' );
 		}
 		if ( is_array( $parts ) && 'https' === strtolower( (string) ( $parts['scheme'] ?? '' ) ) && ! empty( $parts['host'] ) && esc_url_raw( $target, array( 'https' ) ) === $target ) {
-			return new WP_Error(
+			return aafm_ssrf_fetch_error(
 				'aafm_fetch_redirect',
 				sprintf(
 					/* translators: %s: the https URL the requested address redirects to. */
 					__( 'The URL redirects to %s, and redirects are not followed. Send that URL instead if you trust it. Nothing was uploaded.', 'agent-abilities-for-mcp' ),
 					$target
-				)
+				),
+				'redirect',
+				$args
 			);
 		}
-		return new WP_Error( 'aafm_fetch_redirect', __( 'The URL redirects, but not to an https address this tool can name, and redirects are not followed. Send the final https URL instead. Nothing was uploaded.', 'agent-abilities-for-mcp' ) );
+		return aafm_ssrf_fetch_error( 'aafm_fetch_redirect', __( 'The URL redirects, but not to an https address this tool can name, and redirects are not followed. Send the final https URL instead. Nothing was uploaded.', 'agent-abilities-for-mcp' ), 'redirect', $args );
 	}
-	if ( $status < 200 || $status >= 300 ) {
-		return new WP_Error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ) );
+	if ( $status < 200 || $status >= 300 || ( ! empty( $args['exact_200'] ) && 200 !== $status ) ) {
+		return aafm_ssrf_fetch_error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ), 'http_' . $status, $args );
 	}
 
 	// The REAL abort already happened inside aafm_ssrf_owned_curl_fetch() - before any body bytes
@@ -1325,15 +1343,15 @@ function aafm_ssrf_process_fetch_response( $response, int $max_bytes ) {
 	// claims any Content-Length it likes, and for a synthetic response in a test.
 	$content_length = wp_remote_retrieve_header( $response, 'content-length' );
 	if ( is_numeric( $content_length ) && (int) $content_length > $max_bytes ) {
-		return new WP_Error( 'aafm_too_large', __( 'File exceeds the maximum upload size.', 'agent-abilities-for-mcp' ) );
+		return aafm_ssrf_fetch_error( 'aafm_too_large', __( 'File exceeds the maximum upload size.', 'agent-abilities-for-mcp' ), 'too_large', $args );
 	}
 
 	$body = (string) wp_remote_retrieve_body( $response );
 	if ( strlen( $body ) > $max_bytes ) {
-		return new WP_Error( 'aafm_too_large', __( 'File exceeds the maximum upload size.', 'agent-abilities-for-mcp' ) );
+		return aafm_ssrf_fetch_error( 'aafm_too_large', __( 'File exceeds the maximum upload size.', 'agent-abilities-for-mcp' ), 'too_large', $args );
 	}
 	if ( '' === $body ) {
-		return new WP_Error( 'aafm_fetch_failed', __( 'The URL returned no data.', 'agent-abilities-for-mcp' ) );
+		return aafm_ssrf_fetch_error( 'aafm_fetch_failed', __( 'The URL returned no data.', 'agent-abilities-for-mcp' ), 'empty', $args );
 	}
 
 	return $body;
@@ -1386,14 +1404,31 @@ function aafm_ssrf_process_fetch_response( $response, int $max_bytes ) {
  * without a network mock; aafm_ssrf_owned_curl_fetch() itself is directly callable and already has
  * real local-server tests (tests/abilities/SsrfOwnedCurlFetchTest.php).
  *
- * @param string $url Caller-supplied URL.
+ * @param string              $url  Caller-supplied URL.
+ * @param array<string,mixed> $args {
+ *     Optional. With any argument, a returned WP_Error also carries array( 'cause' => string ).
+ *
+ *     @type int    $max_bytes  Size cap in place of the upload limit.
+ *     @type int    $timeout    Seconds, for the connection and for the whole transfer.
+ *     @type string $user_agent User-Agent header.
+ *     @type string $accept     Accept header.
+ *     @type bool   $exact_200  Refuse every status but 200.
+ *     @type string $cainfo     Path of the certificate file to check the server with.
+ * }
  * @return string|WP_Error Fetched bytes, or a WP_Error naming which control refused the request.
  */
-function aafm_ssrf_safe_fetch_url( string $url ) {
+function aafm_ssrf_safe_fetch_url( string $url, array $args = array() ) {
 	$target = aafm_ssrf_validate_fetch_target( $url );
 	if ( is_wp_error( $target ) ) {
-		return $target;
+		$causes = array(
+			'aafm_curl_unavailable'      => 'no_curl',
+			'aafm_proxy_unsupported'     => 'proxy',
+			'aafm_resolve_failed'        => 'dns',
+			'aafm_private_range_refused' => 'private_address',
+		);
+		return aafm_ssrf_fetch_error( (string) $target->get_error_code(), $target->get_error_message(), $causes[ $target->get_error_code() ] ?? 'bad_id', $args );
 	}
+	$max_bytes = (int) ( $args['max_bytes'] ?? $target['max_bytes'] );
 
 	/**
 	 * Test-only short-circuit for the owned-curl fetch itself, applied AFTER target validation
@@ -1416,10 +1451,10 @@ function aafm_ssrf_safe_fetch_url( string $url ) {
 	 */
 	$response = apply_filters( 'aafm_media_fetch_pre_fetch_result', null );
 	if ( null === $response ) {
-		$response = aafm_ssrf_owned_curl_fetch( $url, $target['host'], $target['port'], $target['ip'], $target['max_bytes'] );
+		$response = aafm_ssrf_owned_curl_fetch( $url, $target['host'], $target['port'], $target['ip'], $max_bytes, $args );
 	}
 
-	return aafm_ssrf_process_fetch_response( $response, $target['max_bytes'] );
+	return aafm_ssrf_process_fetch_response( $response, $max_bytes, $args );
 }
 
 /**
@@ -1445,14 +1480,15 @@ function aafm_ssrf_safe_fetch_url( string $url ) {
  * already over the cap), never as a WP_Error, so it cannot be flattened into the generic
  * 'aafm_fetch_failed' the caller gives every genuine transport failure.
  *
- * @param string $url       Already-validated https:// URL.
- * @param string $host      Hostname - used only for the TLS SNI/cert check, never for connecting.
- * @param int    $port      Port to connect to.
- * @param string $ip        Pre-resolved, denylist-checked IP to connect to instead of $host.
- * @param int    $max_bytes wp_max_upload_size() at call time.
+ * @param string              $url       Already-validated https:// URL.
+ * @param string              $host      Hostname - used only for the TLS SNI/cert check, never for connecting.
+ * @param int                 $port      Port to connect to.
+ * @param string              $ip        Pre-resolved, denylist-checked IP to connect to instead of $host.
+ * @param int                 $max_bytes wp_max_upload_size() at call time.
+ * @param array<string,mixed> $args      See aafm_ssrf_safe_fetch_url().
  * @return array{headers:array<string,string>,body:string,response:array{code:int,message:string}}|WP_Error
  */
-function aafm_ssrf_owned_curl_fetch( string $url, string $host, int $port, string $ip, int $max_bytes ) {
+function aafm_ssrf_owned_curl_fetch( string $url, string $host, int $port, string $ip, int $max_bytes, array $args = array() ) {
 	$ch = curl_init( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_init -- SSRF design's option (b): a fetch on a handle this plugin owns outright, never shared with WP_Http_Curl's; see aafm_ssrf_safe_fetch_url()'s docblock.
 	if ( false === $ch ) {
 		return new WP_Error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ) );
@@ -1482,11 +1518,11 @@ function aafm_ssrf_owned_curl_fetch( string $url, string $host, int $port, strin
 		CURLOPT_NOPROXY        => '*', // Belt-and-suspenders alongside CURLOPT_PROXY above.
 		// Pins the connection to the pre-validated IP; SNI/cert still use $host.
 		CURLOPT_RESOLVE        => array( "{$host}:{$port}:{$ip}" ),
-		CURLOPT_TIMEOUT        => 10,
-		CURLOPT_CONNECTTIMEOUT => 10,
+		CURLOPT_TIMEOUT        => (int) ( $args['timeout'] ?? 10 ),
+		CURLOPT_CONNECTTIMEOUT => (int) ( $args['timeout'] ?? 10 ),
 		// A neutral, non-identifying User-Agent - WP core's default
 		// discloses this site's own URL to whatever host the caller supplied.
-		CURLOPT_USERAGENT      => 'Agent Abilities for MCP (media fetch)',
+		CURLOPT_USERAGENT      => (string) ( $args['user_agent'] ?? 'Agent Abilities for MCP (media fetch)' ),
 		CURLOPT_HEADERFUNCTION => static function ( $handle, string $header_line ) use ( $max_bytes, &$header_content_length, &$aborted_on_header, &$location ): int {
 			$len = strlen( $header_line );
 			if ( preg_match( '/^location:\s*(\S+)/i', $header_line, $matches ) ) {
@@ -1508,6 +1544,12 @@ function aafm_ssrf_owned_curl_fetch( string $url, string $host, int $port, strin
 			return strlen( $chunk );
 		},
 	);
+	if ( isset( $args['accept'] ) ) {
+		$options[ CURLOPT_HTTPHEADER ] = array( 'Accept: ' . $args['accept'] );
+	}
+	if ( isset( $args['cainfo'] ) ) {
+		$options[ CURLOPT_CAINFO ] = (string) $args['cainfo'];
+	}
 
 	/**
 	 * The exact cURL options this fetch is about to apply, immediately before it does.
@@ -1605,7 +1647,13 @@ function aafm_ssrf_owned_curl_fetch( string $url, string $host, int $port, strin
 		);
 	}
 	if ( false === $ok || 0 !== $errno ) {
-		return new WP_Error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ) );
+		$cause = 'connect';
+		if ( 28 === $errno ) {
+			$cause = 'timeout';
+		} elseif ( in_array( $errno, array( 35, 51, 53, 54, 58, 59, 60, 66, 77, 80, 83, 90, 91 ), true ) ) {
+			$cause = 'tls'; // Every libcurl error about the handshake, a certificate or the certificate file.
+		}
+		return aafm_ssrf_fetch_error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ), $cause, $args );
 	}
 
 	return array(

@@ -242,4 +242,44 @@ final class SsrfOwnedCurlFetchTest extends TestCase {
 
 		$this->assertSame( 'ok', $out );
 	}
+
+	/**
+	 * With arguments, a failure says what went wrong, so a caller can choose what to do next.
+	 */
+	public function test_a_fetch_with_arguments_names_the_cause_of_a_failure(): void {
+		$this->start_local_server();
+		$args  = array(
+			'timeout'   => 1,
+			'exact_200' => true,
+		);
+		$fetch = static function ( string $url ) use ( $args ) {
+			return aafm_ssrf_process_fetch_response( aafm_ssrf_owned_curl_fetch( $url, '127.0.0.1', 0, '127.0.0.1', 16384, $args ), 16384, $args );
+		};
+		$https = str_replace( 'http://', 'https://', $this->base_url );
+
+		foreach (
+			array(
+				'http://127.0.0.1:1/'               => 'connect',
+				$https . '/'                        => 'tls',
+				$this->base_url . '/?mode=moved'    => 'redirect',
+				$this->base_url . '/?mode=none'     => 'http_404',
+				$this->base_url . '/?mode=big-html&status=404' => 'too_large',
+				$this->base_url . '/?mode=big-html' => 'too_large',
+				$this->base_url . '/?mode=slow'     => 'timeout', // Last: the fixture server takes one request at a time.
+			) as $url => $cause
+		) {
+			$out = $fetch( $url );
+			$this->assertWPError( $out, $url );
+			$this->assertSame( array( 'cause' => $cause ), $out->get_error_data(), $url );
+		}
+	}
+
+	public function test_a_fetch_without_arguments_carries_no_error_data(): void {
+		$this->start_local_server();
+		foreach ( array( 'http://127.0.0.1:1/', $this->base_url . '/?mode=none', $this->base_url . '/?mode=moved', $this->base_url . '/?mode=big-html' ) as $url ) {
+			$out = aafm_ssrf_process_fetch_response( aafm_ssrf_owned_curl_fetch( $url, '127.0.0.1', 0, '127.0.0.1', 1000 ), 1000 );
+			$this->assertWPError( $out, $url );
+			$this->assertNull( $out->get_error_data(), $url );
+		}
+	}
 }

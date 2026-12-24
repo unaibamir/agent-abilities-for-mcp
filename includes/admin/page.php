@@ -1684,22 +1684,42 @@ function aafm_admin_tabs(): array {
 }
 
 /**
- * Render the page shell + the active tab.
+ * Print the page header first on admin_notices, so it stands above every notice on our page.
+ *
+ * Core fires that hook before the page callback, and only its script moves the notices below a
+ * page's heading. Printing the header on the hook gives the right order without a script.
  *
  * @return void
  */
-function aafm_render_admin_page(): void {
-	if ( ! current_user_can( 'manage_options' ) ) {
+function aafm_print_page_header_above_notices(): void {
+	global $hook_suffix;
+	if ( 'toplevel_page_agent-abilities-for-mcp' !== $hook_suffix || ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$tabs = aafm_admin_tabs();
+	aafm_render_page_header();
+	aafm_page_header_printed( true );
+}
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab routing, no state change.
-	$active = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'dashboard';
-	if ( ! isset( $tabs[ $active ] ) ) {
-		$active = 'dashboard';
-	}
+/**
+ * Whether the header is already on the page. Reading it clears it, so one print covers one page.
+ *
+ * @param bool $set Record that the header was printed.
+ * @return bool
+ */
+function aafm_page_header_printed( bool $set = false ): bool {
+	static $printed = false;
 
+	$was     = $printed;
+	$printed = $set;
+	return $was;
+}
+
+/**
+ * Render the page header in its own wrapper: logo, title, status pills and support links.
+ *
+ * @return void
+ */
+function aafm_render_page_header(): void {
 	$adapter_version = aafm_loaded_adapter_version();
 	if ( null !== $adapter_version ) {
 		$pill_class = 'aafm-pill aafm-pill-success';
@@ -1709,7 +1729,7 @@ function aafm_render_admin_page(): void {
 		$pill_label = __( 'Adapter not loaded', 'agent-abilities-for-mcp' );
 	}
 
-	echo '<div class="wrap aafm-wrap">';
+	echo '<div class="wrap aafm-wrap aafm-head-wrap">';
 
 	// Header: title + lede on the left; the status pills and the support links on the right.
 	echo '<div class="aafm-page-head">';
@@ -1801,9 +1821,35 @@ function aafm_render_admin_page(): void {
 	echo '</div>';
 	echo '</div>'; // .aafm-page-head-side
 	echo '</div>'; // .aafm-page-head
+	echo '</div>'; // .aafm-head-wrap
+}
 
-	// Anchor for core's admin-notice relocation: the <h1> now sits inside
-	// .aafm-page-head, so mark where WordPress should drop notices.
+/**
+ * Render the page shell + the active tab.
+ *
+ * @return void
+ */
+function aafm_render_admin_page(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$tabs = aafm_admin_tabs();
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab routing, no state change.
+	$active = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'dashboard';
+	if ( ! isset( $tabs[ $active ] ) ) {
+		$active = 'dashboard';
+	}
+
+	// Normally the header is already above the notices. Print it here when another plugin emptied
+	// admin_notices, or when the hook never ran.
+	if ( ! aafm_page_header_printed() ) {
+		aafm_render_page_header();
+	}
+
+	echo '<div class="wrap aafm-wrap aafm-page-wrap">';
+
+	// Core's script moves admin notices to just after this mark, between the header and the tabs.
 	echo '<hr class="wp-header-end">';
 
 	aafm_render_undo_notice();

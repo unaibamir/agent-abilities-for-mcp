@@ -73,16 +73,60 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 }
 
 /* Beats core's bare h1 to h4 colour, and loses to any heading rule that sets its own. */
-.aafm-wrap :where(h1, h2, h3, h4) {
+.aafm-wrap :where(h1, h2, h3, h4):where(:not(.notice *, .updated *, .error *)) {
 	color: var(--aafm-heading);
 }
 
-/* Plain links take the plugin accent, not core's scheme blue. Loses to any link rule with a class. */
-.aafm-wrap a:where(:not([class])) {
+/* Plain links take the plugin accent, not core's scheme blue. Loses to any link rule with a class,
+   and leaves other plugins' notices alone. */
+.aafm-wrap a:where(:not([class], .notice *, .updated *, .error *)) {
 	color: var(--aafm-accent-text);
 
 	&:hover,
 	&:focus { color: var(--aafm-accent-active); }
+}
+
+/* The page is two wrappers: the header, then the tabs. Notices from WordPress and other plugins
+   print between them, and core's script moves most of them to the top of the second one. Their
+   outer margins are set so they line up with the cards, and they keep core's own colours. !important beats the inline margins
+   some banners carry. The gaps collapse: 18px after the header and before the tabs, 8px between. */
+body {
+	/* Core's own colours, kept from before .aafm-wrap re-points them, for the notices inside it. */
+	--aafm-core-theme: var(--wp-admin-theme-color);
+	--aafm-core-theme-10: var(--wp-admin-theme-color-darker-10);
+	--aafm-core-theme-20: var(--wp-admin-theme-color-darker-20);
+}
+.aafm-head-wrap {
+	margin-block-end: 18px;
+
+	~ div:not(.wrap, .clear, .screen-reader-text) {
+		margin-block: var(--aafm-space-2) !important;
+		margin-inline: 2px 20px !important;
+	}
+}
+.aafm-page-wrap {
+	margin-block-start: var(--aafm-space-2);
+
+	&.aafm-wrap > :is(.notice, .updated, .error) {
+		--wp-admin-theme-color: var(--aafm-core-theme);
+		--wp-admin-theme-color-darker-10: var(--aafm-core-theme-10);
+		--wp-admin-theme-color-darker-20: var(--aafm-core-theme-20);
+		margin-block: var(--aafm-space-2);
+		margin-inline: 0;
+		color: #3c434a;
+	}
+
+	/* Takes no room, so the gaps on both sides of it collapse. */
+	> .wp-header-end {
+		margin: 0;
+		border: 0;
+		overflow: visible;
+	}
+}
+@media screen and (max-width: 782px) {
+	.aafm-head-wrap ~ div:not(.wrap, .clear, .screen-reader-text) {
+		margin-inline: 0 12px !important;
+	}
 }
 
 /* Shared disclosure chevron: the solid-triangle affordance every <details>/<summary>
@@ -146,7 +190,6 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		display: flex;
 		align-items: flex-start;
 		gap: var(--aafm-space-4);
-		margin-block: var(--aafm-space-2) var(--aafm-space-1);
 		padding: var(--aafm-space-5) var(--aafm-space-6);
 		border-radius: var(--aafm-radius);
 		background: var(--aafm-heading);

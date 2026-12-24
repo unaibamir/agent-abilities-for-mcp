@@ -567,6 +567,7 @@ function aafm_bootstrap() {
 		add_action( 'wp_ajax_aafm_notify_test', 'aafm_ajax_notify_test' );
 		add_action( 'wp_ajax_aafm_backup_verify_now', 'aafm_ajax_backup_verify_now' );
 		add_action( 'admin_post_aafm_notify_dismiss', 'aafm_handle_notify_dismiss' );
+		add_action( 'admin_notices', 'aafm_print_page_header_above_notices', PHP_INT_MIN );
 		add_action( 'admin_notices', 'aafm_notify_admin_notice' );
 		add_action( 'admin_notices', 'aafm_render_review_request_notice' );
 		add_action( 'admin_notices', 'aafm_notice_omitted_abilities' );

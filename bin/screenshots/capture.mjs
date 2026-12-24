@@ -1,5 +1,6 @@
 // Capture the wordpress.org screenshots from a disposable site.
 //   PW_DIR=/path/to/dir/with/node_modules/playwright node capture.mjs <baseUrl> <outDir> [--only=1,2,9]
+// AAFM_SHOTS_HOST names another host for the site, when its container IP is not reachable from here.
 // AAFM_SHOTS_OVERFLOW=1 also checks every tab for sideways scrolling at 390 and 360 px.
 // Logs in as the disposable site's own admin (AAFM_SHOTS_USER / AAFM_SHOTS_PASS, default admin/admin).
 import { createRequire } from 'node:module';
@@ -102,7 +103,8 @@ const SHOTS = [
 ];
 
 mkdirSync( outDir, { recursive: true } );
-const browser = await chromium.launch();
+const host = process.env.AAFM_SHOTS_HOST;
+const browser = await chromium.launch( { args: host ? [ `--host-resolver-rules=MAP ${ new URL( root ).hostname } ${ host }` ] : [] } );
 const context = await browser.newContext( { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } );
 const page = await context.newPage();
 

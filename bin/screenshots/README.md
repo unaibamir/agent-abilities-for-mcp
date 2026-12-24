@@ -30,7 +30,7 @@ mkdir -p <scratch>/pw && cd <scratch>/pw && npm init -y && npm i playwright@1.63
 PW_DIR=<scratch>/pw node bin/screenshots/capture.mjs "<SHOTS_URL>" "<scratch>/shots" [--only=1,2,9]
 ```
 
-Run it from the repo root. Each page's text is checked against a deny list before the shot is written. A `refused` line names the match: fix the seed or the page state, not the list.
+Run it from the repo root. If the site's IP is not reachable from the host, put a name that is in `AAFM_SHOTS_HOST`. Each page's text is checked against a deny list before the shot is written. A `refused` line names the match: fix the seed or the page state, not the list.
 
 The deny list is the generic patterns in `capture.mjs` plus `.claude/screenshots-deny.txt`, one regular expression per line, `#` for comments. That file is untracked on purpose, because real client names would be public here. The script exits 2 if the file is missing.
 

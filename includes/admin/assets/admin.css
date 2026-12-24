@@ -20,6 +20,8 @@
 
 :root {
   --aafm-surface:#fff; --aafm-surface-2:#f6f7f7; --aafm-text:#1d2327;
+  /* Brand navy, for headings only. */
+  --aafm-heading:#10263a;
   --aafm-text-muted:#50575e; --aafm-text-subtle:#646970;
   --aafm-border:#dcdcde; --aafm-border-strong:#c3c4c7;
   --aafm-accent:#2271b1; --aafm-accent-hover:#135e96; --aafm-accent-tint:#f0f6fc;
@@ -61,6 +63,12 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
   --aafm-accent-text: var(--wp-admin-theme-color-darker-10, #135e96);
   --aafm-accent-active: var(--wp-admin-theme-color-darker-20, #0a4b78);
   --aafm-accent-rgb: var(--wp-admin-theme-color--rgb, 34, 113, 177);
+  --aafm-heading: var(--aafm-text);
+}
+
+/* Beats core's bare h1 to h4 colour, and loses to any heading rule that sets its own. */
+.aafm-wrap :where(h1, h2, h3, h4) {
+	color: var(--aafm-heading);
 }
 
 /* Shared disclosure chevron: the solid-triangle affordance every <details>/<summary>
@@ -3286,7 +3294,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		font-size: 21px;
 		line-height: 1.25;
 		font-weight: 600;
-		color: var(--aafm-text);
+		color: var(--aafm-heading);
 	}
 	& .aafm-qc-lede {
 		margin: 0;
@@ -3677,7 +3685,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		animation: aafmQcLogo 0.6s var(--qc-ease) both 0.05s;
 	}
 	& .aafm-qc-biglogo svg { width: 100%; height: 100%; }
-	& .aafm-qc-success h2 { margin: 8px 0 6px; font-size: 23px; font-weight: 600; color: var(--aafm-text); }
+	& .aafm-qc-success h2 { margin: 8px 0 6px; font-size: 23px; font-weight: 600; color: var(--aafm-heading); }
 	& .aafm-qc-success > p { margin: 0 auto; color: var(--aafm-text-muted); max-inline-size: 44ch; font-size: 14px; }
 	& .aafm-qc-receipt {
 		margin: 20px auto 0;

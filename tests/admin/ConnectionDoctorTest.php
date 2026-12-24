@@ -12,11 +12,13 @@ declare( strict_types=1 );
 namespace AAFM\Tests\Admin;
 
 use AAFM\Tests\Support\AjaxHarness;
+use AAFM\Tests\Support\OutsideCheck;
 use AAFM\Tests\TestCase;
 
 final class ConnectionDoctorTest extends TestCase {
 
 	use AjaxHarness;
+	use OutsideCheck;
 
 	/**
 	 * Loopback requests the stub saw.
@@ -785,6 +787,146 @@ final class ConnectionDoctorTest extends TestCase {
 		);
 
 		$this->assertSame( 'pass', $this->row( aafm_doctor_run_checks(), 'oauth_discovery' )['status'] );
+	}
+
+	/**
+	 * Run the doctor with OAuth on against one served authorization server document.
+	 *
+	 * @param array<string,mixed> $served Document.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function rows_for_served( array $served ): array {
+		remove_all_filters( 'pre_http_request' );
+		$this->respond(
+			function ( string $url ) use ( $served ) {
+				if ( false !== strpos( $url, 'oauth-authorization-server' ) ) {
+					return $this->http( 200, (string) wp_json_encode( $served ) );
+				}
+				if ( false !== strpos( $url, 'oauth-protected-resource' ) ) {
+					return $this->http( 200, (string) wp_json_encode( aafm_oauth_protected_resource_metadata() ) );
+				}
+				return $this->http( 200, $this->doctor_answer( true ) );
+			}
+		);
+		return aafm_doctor_run_checks();
+	}
+
+	/**
+	 * A page cache or another plugin can answer for the discovery address. Every difference that
+	 * decides how an app signs in is reported.
+	 */
+	public function test_an_old_copy_of_the_discovery_document_is_reported(): void {
+		$text = 'Apps receive an old copy of this site\'s sign-in details, or another plugin answers in its place. Clear your page cache and any CDN cache, then check again. To keep it from coming back, exclude these addresses from caching:';
+		$key  = 'client_id_metadata_document_supported';
+		update_option( 'aafm_oauth_enabled', '1' );
+		$this->outside();
+		$this->checked();
+		$now = aafm_oauth_authorization_server_metadata();
+		$this->assertTrue( $now[ $key ] );
+		$register = 'registration_endpoint';
+
+		$cases = array(
+			'both the same'                    => array( $now, false ),
+			'a language folder in the address' => array( array( $register => home_url( '/de/wp-json/agent-abilities-for-mcp/oauth/register' ) ) + $now, false ),
+			'plain permalinks, encoded'        => array( array( $register => home_url( '/index.php?rest_route=%2Fagent-abilities-for-mcp%2Foauth%2Fregister' ) ) + $now, false ),
+			'from before the check passed'     => array( array_diff_key( $now, array( $key => 1 ) ), true ),
+			'false in place of true'           => array( array( $key => false ) + $now, true ),
+			'without registration'             => array( array_diff_key( $now, array( $register => 1 ) ), true ),
+			'registration of another plugin'   => array( array( $register => home_url( '/wp-json/other/register' ) ) + $now, true ),
+			'registration is not an address'   => array( array( $register => array() ) + $now, true ),
+		);
+		foreach ( $cases as $label => list( $served, $reported ) ) {
+			$rows = $this->rows_for_served( $served );
+			$this->assertSame( $reported, in_array( 'oauth_discovery_stale', array_column( $rows, 'id' ), true ), $label );
+			if ( $reported ) {
+				$row = $this->row( $rows, 'oauth_discovery_stale' );
+				$this->assertSame( array( 'warn', 'you', $text ), array( $row['status'], $row['who'], $row['detail'] ), $label );
+				$this->assertSame(
+					array(
+						home_url( '/.well-known/oauth-protected-resource' ),
+						home_url( '/.well-known/oauth-authorization-server' ),
+						rest_url( 'agent-abilities-for-mcp/oauth/protected-resource' ),
+						rest_url( 'agent-abilities-for-mcp/oauth/authorization-server' ),
+					),
+					explode( "\n", $row['fix'] )
+				);
+			}
+		}
+
+		// Left over after the switch or registration went off.
+		update_option( 'aafm_oauth_cimd_enabled', '0' );
+		$this->assertStringContainsString( $text, $this->row( $this->rows_for_served( $now ), 'oauth_discovery_stale' )['detail'] );
+		update_option( 'aafm_oauth_cimd_enabled', '1' );
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		$this->assertStringContainsString( $text, $this->row( $this->rows_for_served( $now ), 'oauth_discovery_stale' )['detail'] );
+		$this->assertNotContains( 'oauth_discovery_stale', array_column( $this->rows_for_served( array_diff_key( $now, array( $register => 1 ) ) ), 'id' ) );
+	}
+
+	public function test_the_older_reasons_for_an_old_document_come_first(): void {
+		update_option( 'aafm_oauth_enabled', '1' );
+		$this->outside();
+		$row = $this->row( $this->rows_for_served( array( 'issuer' => 'https://old.example' ) ), 'oauth_discovery_stale' );
+		$this->assertStringStartsWith( 'A discovery document names a different site address', $row['detail'] );
+		$this->assertStringEndsWith( 'exclude these addresses from caching:', $row['detail'] );
+
+		// Only the older reason: its own text, and no list.
+		$this->checked();
+		$row = $this->row( $this->rows_for_served( array( 'issuer' => 'https://old.example' ) + aafm_oauth_authorization_server_metadata() ), 'oauth_discovery_stale' );
+		$this->assertStringStartsWith( 'A discovery document names a different site address', $row['detail'] );
+		$this->assertStringNotContainsString( 'exclude these addresses', $row['detail'] );
+		$this->assertSame( '', $row['fix'] );
+	}
+
+	public function test_the_row_about_web_addresses(): void {
+		update_option( 'aafm_oauth_cimd_enabled', '1' );
+		$run = fn(): array => $this->rows_for_served( aafm_oauth_authorization_server_metadata() );
+		$this->outside();
+		$this->assertNotContains( 'cimd', array_column( $run(), 'id' ), 'Only while OAuth is on.' );
+		$this->assertSame( 0, $this->checks );
+
+		update_option( 'aafm_oauth_enabled', '1' );
+		$row = $this->row( $run(), 'cimd' );
+		$this->assertSame( 1, $this->checks, 'The run checks first.' );
+		$this->assertSame( 'App details by web address', $row['label'] );
+		$this->assertSame( array( 'pass', '' ), array( $row['status'], $row['who'] ) );
+		$this->assertSame( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow it for this site, or turn this off so that apps register themselves instead. If a sign-in fails, search the Activity Log for cimd to see why.', $row['detail'] );
+
+		$this->outside( 503 );
+		$row = $this->row( $run(), 'cimd' );
+		$this->assertSame( array( 'warn', 'host', 'http_503' ), array( $row['status'], $row['who'], $row['code'] ) );
+		$this->assertSame( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address. They register themselves instead. Ask your host to allow outgoing HTTPS requests.', $row['detail'] );
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		$this->assertSame( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address. Dynamic client registration is off too, so new apps cannot connect. Ask your host to allow outgoing HTTPS requests.', $this->row( $run(), 'cimd' )['detail'] );
+
+		update_option( 'aafm_oauth_cimd_enabled', '0' );
+		$this->checks = 0;
+		$row          = $this->row( $run(), 'cimd' );
+		$this->assertSame( array( 'pass', 'Off. Dynamic client registration is off too, so new apps cannot connect.' ), array( $row['status'], $row['detail'] ) );
+		update_option( 'aafm_oauth_dcr_enabled', '1' );
+		$this->assertSame( 'Off. Apps register themselves instead.', $this->row( $run(), 'cimd' )['detail'] );
+		$this->assertSame( 0, $this->checks );
+	}
+
+	/**
+	 * A block in wp-config.php is for the owner to lift, not the host.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_row_about_web_addresses_names_a_block_in_wp_config(): void {
+		define( 'WP_HTTP_BLOCK_EXTERNAL', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+		update_option( 'aafm_oauth_enabled', '1' );
+		$row = $this->row( $this->rows_for_served( aafm_oauth_authorization_server_metadata() ), 'cimd' );
+		$this->assertSame( array( 'warn', 'you' ), array( $row['status'], $row['who'] ) );
+		$this->assertSame( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address. They register themselves instead. WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks outgoing requests. Add api.wordpress.org to WP_ACCESSIBLE_HOSTS to allow this check.', $row['detail'] );
+	}
+
+	public function test_a_run_returns_the_new_line_under_the_switch(): void {
+		update_option( 'aafm_oauth_enabled', '1' );
+		$this->outside();
+		$this->respond( $this->endpoint_ok() );
+		$this->post_as( 'administrator' );
+		$this->assertStringStartsWith( 'Apps are told about this. Last checked ', $this->run_handler( 'aafm_ajax_run_doctor' )['data']['cimd_status'] );
 	}
 
 	public function test_a_doctor_run_writes_no_activity_rows(): void {

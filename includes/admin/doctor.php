@@ -761,6 +761,7 @@ function aafm_doctor_check_oauth_discovery(): array {
 	$bad     = array();
 	$skipped = false;
 	$stale   = false;
+	$differs = false;
 	$expect  = array(
 		'oauth-protected-resource'   => array( 'resource', aafm_endpoint_url() ),
 		'oauth-authorization-server' => array( 'issuer', aafm_oauth_issuer() ),
@@ -780,6 +781,9 @@ function aafm_doctor_check_oauth_discovery(): array {
 		}
 		$named = isset( $json[ $field[0] ] ) && is_string( $json[ $field[0] ] ) ? wp_parse_url( $json[ $field[0] ], PHP_URL_HOST ) : null;
 		$stale = $stale || strtolower( (string) $named ) !== strtolower( (string) wp_parse_url( $field[1], PHP_URL_HOST ) );
+		if ( 'oauth-authorization-server' === $name ) {
+			$differs = aafm_doctor_sign_in_details_differ( $json );
+		}
 	}
 
 	$rows = array();
@@ -814,11 +818,75 @@ function aafm_doctor_check_oauth_discovery(): array {
 	} else {
 		$rows[] = aafm_doctor_row( 'oauth_discovery', $label, 'pass', '', __( 'Both OAuth discovery documents are reachable.', 'agent-abilities-for-mcp' ) );
 	}
-	if ( $stale ) {
-		$rows[] = aafm_doctor_row( 'oauth_discovery_stale', __( 'OAuth discovery is current', 'agent-abilities-for-mcp' ), 'warn', 'you', __( 'A discovery document names a different site address than this endpoint, or a static file under /.well-known/ answers instead of WordPress. Clients that read it connect to the wrong place. Remove the static file, or clear the cache that serves the old copy.', 'agent-abilities-for-mcp' ) );
+	if ( $stale || $differs ) {
+		$details = array();
+		$fix     = '';
+		if ( $stale ) {
+			$details[] = __( 'A discovery document names a different site address than this endpoint, or a static file under /.well-known/ answers instead of WordPress. Clients that read it connect to the wrong place. Remove the static file, or clear the cache that serves the old copy.', 'agent-abilities-for-mcp' );
+		}
+		if ( $differs ) {
+			$details[] = __( 'Apps receive an old copy of this site\'s sign-in details, or another plugin answers in its place. Clear your page cache and any CDN cache, then check again. To keep it from coming back, exclude these addresses from caching:', 'agent-abilities-for-mcp' );
+			$fix       = implode(
+				"\n",
+				array(
+					home_url( '/.well-known/oauth-protected-resource' ),
+					home_url( '/.well-known/oauth-authorization-server' ),
+					rest_url( aafm_oauth_rest_namespace() . '/protected-resource' ),
+					rest_url( aafm_oauth_rest_namespace() . '/authorization-server' ),
+				)
+			);
+		}
+		$rows[] = aafm_doctor_row( 'oauth_discovery_stale', __( 'OAuth discovery is current', 'agent-abilities-for-mcp' ), 'warn', 'you', implode( ' ', $details ), $fix );
 	}
 
 	return $rows;
+}
+
+/**
+ * Whether the served authorization server document tells apps something else about signing in than
+ * this site would. The registration address is matched by its route only, because a translation
+ * plugin can put a language folder in it.
+ *
+ * @param array<mixed> $served The document as it arrived.
+ * @return bool
+ */
+function aafm_doctor_sign_in_details_differ( array $served ): bool {
+	$ours     = aafm_oauth_authorization_server_metadata();
+	$register = $served['registration_endpoint'] ?? null;
+	$same     = isset( $ours['registration_endpoint'] )
+		? is_string( $register ) && false !== strpos( rawurldecode( $register ), 'agent-abilities-for-mcp/oauth/register' )
+		: null === $register;
+	return ! $same || ( $served['client_id_metadata_document_supported'] ?? null ) !== ( $ours['client_id_metadata_document_supported'] ?? null );
+}
+
+/**
+ * Row: can apps identify themselves with a web address. Only while OAuth is on.
+ *
+ * @return array<string,mixed>
+ */
+function aafm_doctor_check_cimd(): array {
+	$label = __( 'App details by web address', 'agent-abilities-for-mcp' );
+	if ( aafm_oauth_cimd_advertised() ) {
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow it for this site, or turn this off so that apps register themselves instead. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' ) );
+	}
+
+	$dcr_off = aafm_oauth_dcr_enabled() ? '' : __( 'Dynamic client registration is off too, so new apps cannot connect.', 'agent-abilities-for-mcp' );
+	if ( ! aafm_oauth_cimd_enabled() ) {
+		/* translators: the switch for app details by web address is off. A sentence about how apps connect instead follows. */
+		$off = __( 'Off.', 'agent-abilities-for-mcp' );
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', $off . ' ' . ( '' !== $dcr_off ? $dcr_off : __( 'Apps register themselves instead.', 'agent-abilities-for-mcp' ) ) );
+	}
+
+	$cause   = (string) ( aafm_oauth_cimd_health()['cause'] ?? '' );
+	$blocked = 'blocked_by_site' === $cause;
+	$detail  = array(
+		__( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+		'' !== $dcr_off ? $dcr_off : __( 'They register themselves instead.', 'agent-abilities-for-mcp' ),
+		$blocked
+			? __( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks outgoing requests. Add api.wordpress.org to WP_ACCESSIBLE_HOSTS to allow this check.', 'agent-abilities-for-mcp' )
+			: __( 'Ask your host to allow outgoing HTTPS requests.', 'agent-abilities-for-mcp' ),
+	);
+	return aafm_doctor_row( 'cimd', $label, 'warn', $blocked ? 'you' : 'host', implode( ' ', $detail ), '', 0, $cause );
 }
 
 /**
@@ -881,7 +949,8 @@ function aafm_doctor_check_vendor_mcp(): ?array {
  */
 function aafm_doctor_run_checks(): array {
 	$oauth_on = aafm_oauth_enabled();
-	$probe    = aafm_doctor_probe();
+	aafm_oauth_cimd_run_check(); // First, so that the rows below judge by the new result.
+	$probe = aafm_doctor_probe();
 	aafm_doctor_remember_header_result( $probe['seen'] );
 	$rows = array_merge(
 		aafm_pause_all()
@@ -905,7 +974,7 @@ function aafm_doctor_run_checks(): array {
 	// on a site that has one.
 	$rows = array_values( array_filter( $rows ) );
 	if ( $oauth_on ) {
-		$rows = array_merge( $rows, aafm_doctor_check_oauth_discovery() );
+		$rows = array_merge( $rows, aafm_doctor_check_oauth_discovery(), array( aafm_doctor_check_cimd() ) );
 	}
 
 	return $rows;

@@ -250,7 +250,7 @@ final class DoctorV2Test extends TestCase {
 					return $this->http( 200, (string) wp_json_encode( array( 'resource' => aafm_endpoint_url() ) ) );
 				}
 				if ( false !== strpos( $url, 'authorization-server' ) ) {
-					return $this->http( 200, (string) wp_json_encode( array( 'issuer' => aafm_oauth_issuer() ) ) );
+					return $this->http( 200, (string) wp_json_encode( aafm_oauth_authorization_server_metadata() ) );
 				}
 				return $this->http( 200, $this->answer() );
 			}

@@ -369,7 +369,8 @@ function aafm_oauth_redirect_uri_origin( string $redirect_uri ): string {
 function aafm_oauth_consent_csp( string $redirect_origin = '' ): string {
 	$form_action = "form-action 'self'";
 	if ( '' !== $redirect_origin ) {
-		$form_action .= ' ' . $redirect_origin;
+		// A policy cannot name a bracketed IPv6 host, so an app that listens on [::1] gets the scheme.
+		$form_action .= ' ' . ( 0 === strpos( $redirect_origin, 'http://[::1]' ) ? 'http:' : $redirect_origin );
 	}
 
 	// The consent stylesheet is enqueued from plugins_url(), whose origin derives from

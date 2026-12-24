@@ -448,7 +448,7 @@ function aafm_oauth_validate_redirect_uri( string $uri ): bool {
 
 	// Plain http is allowed only for loopback hosts (native-app / local-dev clients).
 	if ( 'http' === $scheme ) {
-		return in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true );
+		return in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ); // wp_parse_url() keeps the brackets.
 	}
 
 	return false;

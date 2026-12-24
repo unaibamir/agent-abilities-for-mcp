@@ -167,6 +167,14 @@ class ClientsTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^[a-f0-9]{32}$/', $res['client_id'] );
 	}
 
+	public function test_accepts_http_ipv6_loopback_redirect_and_no_other_bracketed_host(): void {
+		$this->assertTrue( aafm_oauth_validate_redirect_uri( 'http://[::1]:5/cb' ) );
+		$this->assertTrue( aafm_oauth_validate_redirect_uri( 'http://[::1]/cb' ) );
+		foreach ( array( 'http://[::2]/cb', 'http://[localhost]/cb', 'http://[::ffff:10.0.0.1]/cb', 'http://::1/cb', 'http://[::1].evil.example/cb' ) as $uri ) {
+			$this->assertFalse( aafm_oauth_validate_redirect_uri( $uri ), $uri );
+		}
+	}
+
 	/**
 	 * A javascript: scheme redirect is rejected.
 	 */

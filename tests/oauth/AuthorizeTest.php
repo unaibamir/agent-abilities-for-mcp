@@ -1621,4 +1621,16 @@ class AuthorizeTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'This is an administrator account.', $html );
 	}
+
+	/**
+	 * The policy also governs the redirect after Approve, and it cannot name a bracketed IPv6 host.
+	 */
+	public function test_the_policy_lets_the_approval_reach_every_loopback_host(): void {
+		$policy = static fn( string $uri ): string => aafm_oauth_consent_csp( aafm_oauth_redirect_uri_origin( $uri ) );
+		$this->assertStringContainsString( "form-action 'self' http://localhost:54321;", $policy( 'http://localhost:54321/callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http://127.0.0.1:54321;", $policy( 'http://127.0.0.1:54321/callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http:;", $policy( 'http://[::1]:54321/oauth_callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http:;", $policy( 'http://[::1]/oauth_callback' ) );
+		$this->assertStringContainsString( "form-action 'self' https://app.example;", $policy( 'https://app.example/[::1]' ) );
+	}
 }

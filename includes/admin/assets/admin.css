@@ -3669,14 +3669,14 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 /* ---- Success receipt ---- */
 	& .aafm-qc-success { display: none; padding: 38px 30px 34px; text-align: center; position: relative; }
 	& .aafm-qc-success.is-shown { display: block; animation: aafmQcFade 0.5s var(--qc-ease) both; }
-	& .aafm-qc-bigshield {
+	& .aafm-qc-biglogo {
 		display: block;
 		width: 74px;
 		height: 74px;
 		margin: 0 auto 6px;
-		animation: aafmQcShield 0.6s var(--qc-ease) both 0.05s;
+		animation: aafmQcLogo 0.6s var(--qc-ease) both 0.05s;
 	}
-	& .aafm-qc-bigshield svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgba(34, 113, 177, 0.32)); }
+	& .aafm-qc-biglogo svg { width: 100%; height: 100%; }
 	& .aafm-qc-success h2 { margin: 8px 0 6px; font-size: 23px; font-weight: 600; color: var(--aafm-text); }
 	& .aafm-qc-success > p { margin: 0 auto; color: var(--aafm-text-muted); max-inline-size: 44ch; font-size: 14px; }
 	& .aafm-qc-receipt {
@@ -3724,7 +3724,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	@media (prefers-reduced-motion: reduce) {
 		& .aafm-qc-modal,
 		& .aafm-qc-success.is-shown,
-		& .aafm-qc-bigshield { animation: none; }
+		& .aafm-qc-biglogo { animation: none; }
 		& .aafm-qc-confetti { display: none; }
 		& .aafm-qc-success.is-shown .aafm-qc-confetti-svg { display: block; }
 	}
@@ -3740,7 +3740,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	to { opacity: 1; transform: none; }
 }
 
-@keyframes aafmQcShield {
+@keyframes aafmQcLogo {
 	0% { transform: scale(0.5); opacity: 0; }
 	60% { transform: scale(1.06); }
 	100% { transform: scale(1); opacity: 1; }

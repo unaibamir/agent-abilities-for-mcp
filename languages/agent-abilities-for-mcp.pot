@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T22:33:26+05:00\n"
+"POT-Creation-Date: 2026-12-24T06:25:42+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -9334,7 +9334,7 @@ msgstr ""
 #: includes/admin/page.php:1716
 #: includes/admin/quickconnect.php:441
 #: includes/catalog.php:105
-#: includes/oauth/consent-template.php:237
+#: includes/oauth/consent-template.php:236
 #: includes/server.php:1886
 msgid "Agent Abilities for MCP"
 msgstr ""
@@ -13671,99 +13671,99 @@ msgstr ""
 msgid "as your WordPress account"
 msgstr ""
 
-#: includes/oauth/consent-template.php:257
+#: includes/oauth/consent-template.php:256
 msgid "Off by default."
 msgstr ""
 
-#: includes/oauth/consent-template.php:257
+#: includes/oauth/consent-template.php:256
 msgid "The agent can only call abilities an admin has switched on in WordPress."
 msgstr ""
 
-#: includes/oauth/consent-template.php:258
+#: includes/oauth/consent-template.php:257
 msgid "Capped to your role."
 msgstr ""
 
-#: includes/oauth/consent-template.php:258
+#: includes/oauth/consent-template.php:257
 msgid "Every action runs inside your capabilities, never above them."
 msgstr ""
 
-#: includes/oauth/consent-template.php:259
+#: includes/oauth/consent-template.php:258
 msgid "Every action is logged."
 msgstr ""
 
-#: includes/oauth/consent-template.php:259
+#: includes/oauth/consent-template.php:258
 msgid "There is an audit trail of what the agent did and when."
 msgstr ""
 
 #. translators: 1: client/app name, 2: site name.
-#: includes/oauth/consent-template.php:270
+#: includes/oauth/consent-template.php:269
 #, php-format
 msgid "Authorize %1$s · %2$s"
 msgstr ""
 
-#: includes/oauth/consent-template.php:286
+#: includes/oauth/consent-template.php:285
 msgid "Authorize connection"
 msgstr ""
 
-#: includes/oauth/consent-template.php:293
+#: includes/oauth/consent-template.php:292
 msgid "connect"
 msgstr ""
 
-#: includes/oauth/consent-template.php:319
+#: includes/oauth/consent-template.php:318
 msgid "Will send access to"
 msgstr ""
 
-#: includes/oauth/consent-template.php:323
+#: includes/oauth/consent-template.php:322
 msgid "Unverified app"
 msgstr ""
 
-#: includes/oauth/consent-template.php:324
+#: includes/oauth/consent-template.php:323
 msgid "This app registered itself and has not been reviewed by anyone. Approve it only if you started this connection and recognise where it is sending access."
 msgstr ""
 
-#: includes/oauth/consent-template.php:339
+#: includes/oauth/consent-template.php:338
 msgid "This is an administrator account."
 msgstr ""
 
-#: includes/oauth/consent-template.php:340
+#: includes/oauth/consent-template.php:339
 msgid "Approving lets the app act with full administrator access, including changing settings, users, and content. If you do not need that, deny this and connect as a dedicated agent user on a limited role instead."
 msgstr ""
 
-#: includes/oauth/consent-template.php:343
+#: includes/oauth/consent-template.php:342
 msgid "This account has elevated permissions."
 msgstr ""
 
-#: includes/oauth/consent-template.php:344
+#: includes/oauth/consent-template.php:343
 msgid "Approving lets the app do anything those permissions allow, such as editing other people's content or publishing unfiltered HTML. If you don't need that, deny this and connect as a dedicated agent user on a limited role instead."
 msgstr ""
 
-#: includes/oauth/consent-template.php:352
+#: includes/oauth/consent-template.php:351
 msgid "How this stays governed"
 msgstr ""
 
 #. translators: %s: access preset name, for example "Read only".
-#: includes/oauth/consent-template.php:368
+#: includes/oauth/consent-template.php:367
 #, php-format
 msgid "This connection ended. Approving renews it with the same access: %s."
 msgstr ""
 
-#: includes/oauth/consent-template.php:370
+#: includes/oauth/consent-template.php:369
 msgid "What may this app do?"
 msgstr ""
 
-#: includes/oauth/consent-template.php:381
+#: includes/oauth/consent-template.php:380
 msgid "A preset only narrows what you have switched on. The app never does more than your account can."
 msgstr ""
 
-#: includes/oauth/consent-template.php:386
+#: includes/oauth/consent-template.php:385
 msgid "Approve & connect"
 msgstr ""
 
-#: includes/oauth/consent-template.php:390
+#: includes/oauth/consent-template.php:389
 msgid "Deny"
 msgstr ""
 
-#: includes/oauth/consent-template.php:396
+#: includes/oauth/consent-template.php:395
 msgid "Secured by Agent Abilities for MCP"
 msgstr ""
 

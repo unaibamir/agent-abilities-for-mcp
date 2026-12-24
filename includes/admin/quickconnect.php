@@ -425,8 +425,8 @@ function aafm_quickconnect_render(): void {
 		admin_url( 'admin.php' )
 	);
 
-	// The shield-with-check brand mark, matched to assets/wp-admin-icon.svg geometry, accent blue.
-	$brandmark = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M16 5 7 8.4v6.9c0 5.4 3.7 9.6 9 11.2 5.3-1.6 9-5.8 9-11.2V8.4L16 5Z" stroke-width="1.9" stroke-linejoin="round"/><path d="m11.6 15.6 3 3 6-6.4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	// The logo's small cut in its own two colours; the mark renders at 21px.
+	$brandmark = '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#10263a" d="M20.1 224C16.4 224 14 220.1 15.6 216.8L106.6 34.8C107.5 33.1 109.2 32 111.1 32L144.9 32C146.8 32 148.5 33.1 149.4 34.8L240.4 216.8C242 220.1 239.6 224 235.9 224L205.1 224C203.2 224 201.5 222.9 200.6 221.2L129.8 79.6C129.1 78.1 126.9 78.1 126.2 79.6L55.4 221.2C54.5 222.9 52.8 224 50.9 224Z"/><path fill="#2271b1" d="M84.5 224C81.5 224 79.6 220.9 80.9 218.2L120.9 138.2C121.6 136.9 123 136 124.5 136L131.5 136C133 136 134.4 136.9 135.1 138.2L175.1 218.2C176.4 220.9 174.5 224 171.5 224L147.5 224C146 224 144.6 223.1 143.9 221.8L129.8 193.6C129.1 192.1 126.9 192.1 126.2 193.6L112.1 221.8C111.4 223.1 110 224 108.5 224Z"/></svg>';
 
 	?>
 	<?php // With page JS off, every close path (X, scrim, Escape, Continue, opt-out) is dead, so hide the overlay and let the server-rendered admin behind it show through. ?>
@@ -702,8 +702,8 @@ function aafm_quickconnect_render(): void {
 					<circle cx="500" cy="120" r="5" fill="#2271b1"/>
 					<circle cx="360" cy="96" r="4" fill="#dba617"/>
 				</svg>
-				<span class="aafm-qc-bigshield" aria-hidden="true">
-					<svg viewBox="0 0 24 24"><path fill="#2271b1" d="M12 2.2 20.5 5.3v6.4c0 5.1-3.6 8.9-8.5 10.6C7.1 20.6 3.5 16.8 3.5 11.7V5.3L12 2.2Z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 12l2.6 2.6L16 9"/></svg>
+				<span class="aafm-qc-biglogo" aria-hidden="true">
+					<svg viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#10263a"/><path fill="#f0f6fc" d="M51 197.5C47.8 197.5 45.7 194.1 47.1 191.2L112.3 60.9C113.1 59.4 114.6 58.5 116.2 58.5L139.8 58.5C141.4 58.5 142.9 59.4 143.7 60.9L208.9 191.2C210.3 194.1 208.2 197.5 205 197.5L182.8 197.5C181.2 197.5 179.7 196.6 178.9 195.1L129.9 97.1C129.1 95.5 126.9 95.5 126.1 97.1L77.1 195.1C76.3 196.6 74.8 197.5 73.2 197.5Z"/><path fill="#72aee6" d="M91.9 197.5C89.2 197.5 87.4 194.7 88.6 192.3L120.5 128.6C121.1 127.3 122.3 126.6 123.7 126.6L132.3 126.6C133.7 126.6 134.9 127.3 135.5 128.6L167.4 192.3C168.6 194.7 166.8 197.5 164.1 197.5L143.3 197.5C141.9 197.5 140.6 196.7 140 195.5L129.9 175.3C129.1 173.7 126.9 173.7 126.1 175.3L116 195.5C115.4 196.7 114.1 197.5 112.7 197.5Z"/></svg>
 				</span>
 				<?php // Finishing saves settings; nothing has connected yet, so the heading says so. ?>
 				<h2><?php esc_html_e( 'Ready to connect', 'agent-abilities-for-mcp' ); ?></h2>

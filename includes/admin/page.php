@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * The top-level menu icon: a URL to the shipped monochrome brand mark.
  *
  * A plain URL (rendered by WordPress as an <img> in the menu) avoids inlining the SVG as
- * an encoded data URI, which the source-tree security guard forbids. The mark is a white
- * shield that reads on both the dark menu and the blue current-item background; the full
+ * an encoded data URI, which the source-tree security guard forbids. The mark is the
+ * white logo, which reads on both the dark menu and the blue current-item background; the full
  * colored logo lives on the wp.org listing and the website, not here. Falls back to a
  * core Dashicon if the asset is somehow missing so the menu never breaks.
  *

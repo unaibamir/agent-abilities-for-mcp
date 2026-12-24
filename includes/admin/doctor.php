@@ -4,7 +4,8 @@
  *
  * Why a self-check: an outside probe would mean phoning home, and the readme promises no
  * telemetry. Everything here is a request this site makes to itself, so a site that cannot call
- * itself reports "Could not test" instead of a false failure.
+ * itself reports "Could not test" instead of a false failure. The one exception is
+ * aafm_oauth_cimd_run_check(), which asks api.wordpress.org whether this site reaches the outside.
  *
  * One probe request does two jobs. It is a POST to the plugin's own MCP endpoint carrying a
  * single-use random token in X-AAFM-Doctor and an Authorization header with a scheme nothing else
@@ -1099,7 +1100,7 @@ function aafm_render_doctor_card(): void {
 	echo '<section class="aafm-card aafm-doctor" id="aafm-doctor">';
 	echo '<div class="aafm-card-head">' . wp_kses( aafm_card_head_html( 'check', __( 'Check my connection', 'agent-abilities-for-mcp' ) ), aafm_admin_allowed_html() ) . '</div>';
 	echo '<div class="aafm-card-pad">';
-	echo '<p class="aafm-card-desc">' . esc_html__( 'These checks run from this site\'s own server. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one.', 'agent-abilities-for-mcp' ) . '</p>';
+	echo '<p class="aafm-card-desc">' . esc_html__( 'These checks run from this site\'s own server. With OAuth on, one of them requests a small public version list from api.wordpress.org. Nothing else is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one.', 'agent-abilities-for-mcp' ) . '</p>';
 	echo '<div class="aafm-doctor-actions">';
 	echo '<button type="button" class="aafm-btn aafm-btn-primary" id="aafm-doctor-run">' . esc_html__( 'Check my connection', 'agent-abilities-for-mcp' ) . '</button>';
 	echo '<button type="button" class="aafm-btn aafm-btn-secondary aafm-copy" id="aafm-doctor-copy" data-copy="" hidden><span class="aafm-copy-label">' . esc_html__( 'Copy report for support', 'agent-abilities-for-mcp' ) . '</span></button>';

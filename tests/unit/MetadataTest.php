@@ -37,14 +37,15 @@ final class MetadataTest extends TestCase {
 	}
 
 	/**
-	 * The website session's approved Avada Studio lines (2026-11-15) are in place word for word, and no readme line
+	 * The approved Avada Studio sentences are in place word for word, together with the text about
+	 * outside requests on the same lines, and no readme line
 	 * about Avada Studio still says it waits for the high-risk unlock.
 	 */
 	public function test_readme_carries_the_approved_studio_lines(): void {
 		$lines = array(
-			array( 'readme.txt', 136, 'e389b5b81c7a5a6b0eb3fc6ea2e2f5c86d39d18cfe98689c51e89d991633dffc' ),
-			array( 'README.md', 150, 'e3d24f907d2ffd6252f9bdf4dd43d9fbac7bf75ec7f994c140902f8e736c00a3' ),
-			array( 'readme.txt', 270, '38c3cb281414de5247b8938f9de82b3ae24bc8f7b8719cc4b761e1ea8c3bc77d' ),
+			array( 'readme.txt', 314, 'b21a8c1b30240323b9947571b05278a583835d447466a8a8d6527693ea800ab2' ),
+			array( 'README.md', 150, 'b1f6d0bc5500a63adc5ef930445414aa60d64ce5d926b9d55b4733ad16d15e57' ),
+			array( 'readme.txt', 274, '38c3cb281414de5247b8938f9de82b3ae24bc8f7b8719cc4b761e1ea8c3bc77d' ),
 		);
 		foreach ( $lines as list( $file, $line, $sha ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading the plugin's own readme.
@@ -278,7 +279,7 @@ final class MetadataTest extends TestCase {
 		$this->assertSame( 1, preg_match( '/^== Description ==\n(.+?)(?=^== )/ms', $readme, $description ) );
 		$this->assertSame( 1, preg_match( '/^== External Services ==\n(.+?)(?=^== )/ms', $readme, $external ) );
 		$words = count( preg_split( '/\s+/', trim( $description[1] . ' ' . $external[1] ) ) );
-		$this->assertLessThanOrEqual( 2449, $words, 'Description plus External Services is over the wordpress.org cap margin.' );
+		$this->assertLessThanOrEqual( 2490, $words, 'Description plus External Services is over the wordpress.org cap margin.' );
 	}
 
 	/**

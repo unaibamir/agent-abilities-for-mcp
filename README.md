@@ -147,7 +147,9 @@ Patches are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first and keep each
 
 ## Outbound requests
 
-The plugin calls no AI provider and sends no telemetry. It makes two kinds of request itself: the Connection tab's checks against your own site's address and, only if you enable the off-by-default upload-media-from-url ability, a fetch of the HTTPS URL an agent supplies, which refuses private and reserved addresses, follows no redirects and carries none of your content or credentials. When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply. The bridges above run on your own machine and are not bundled.
+The plugin sends no telemetry and sends none of your content to an AI provider. It makes four kinds of request itself: the Connection tab's checks against your own site's address and, only if you enable the off-by-default upload-media-from-url ability, a fetch of the HTTPS URL an agent supplies, which refuses private and reserved addresses, follows no redirects and carries none of your content or credentials. When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply. The bridges above run on your own machine and are not bundled.
+
+The other two happen only with OAuth on. When someone signs in to approve an app that identifies itself with a web address, such as Claude or ChatGPT, your site reads that app's public details from the address, for example at claude.ai or chatgpt.com. It does this when the approval page opens and sometimes again when the person approves. To find out whether it can reach outside addresses at all, your site also requests a small public version list from api.wordpress.org: when you turn on OAuth or this option, when you choose Check my connection, and in the background once a week, or daily after a failed check. Both requests carry none of your content, credentials or site data. The other server sees your site's IP address and the time. Privacy policies: [WordPress.org](https://wordpress.org/about/privacy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/).
 
 ## FAQ
 
@@ -156,6 +158,10 @@ The plugin calls no AI provider and sends no telemetry. It makes two kinds of re
 That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
 
 If the notice still shows, another plugin ships its own copy of the adapter. The Connection Doctor report on the Connection tab shows which copy is running. If it says bundled, this plugin's copy is in use and the notice comes from the other plugin's copy, so update or remove the plugin that bundles its own MCP Adapter.
+
+### An app shows a 403 error before the approval page appears. What can I do?
+
+A firewall on your host or CDN may be refusing the request, because it contains the app's web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`) and to `/wp-json/agent-abilities-for-mcp/`. If they cannot, turn off "Let apps identify themselves with a web address" under Connection, Advanced, keep Dynamic client registration on, wait ten minutes, then remove the app's connection and add it again.
 
 ### Can an AI agent clear my page cache, check redirects or see my backups?
 

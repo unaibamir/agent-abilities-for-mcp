@@ -117,7 +117,7 @@ A page builder owns its page's layout, so an edit to the post text can report su
 
 = Is this the right WordPress MCP plugin for you? =
 
-It fits if you want to decide tool by tool what an AI agent can do. Your AI client talks straight to your site: the plugin calls no AI provider, sends no telemetry and has no relay, account or API key of ours in the path.
+It fits if you want to decide tool by tool what an AI agent can do. Your AI client talks straight to your site: the plugin sends no content to an AI provider, sends no telemetry and has no relay, account or API key of ours in the path.
 
 It's a poor fit if you want every tool on from day one, or an undo for every kind of change. The Changes tab can revert changes from 25 of this plugin's tools for 30 days. Changes from its other tools can't be undone, including permanent deletes, orders, refunds, user accounts and file uploads.
 
@@ -131,14 +131,13 @@ The Model Context Protocol is an open specification that Anthropic originally de
 
 == External Services ==
 
-This plugin calls no AI provider and sends no telemetry.
+This plugin sends no telemetry and sends none of your content to an AI provider.
 
-It makes two kinds of outbound request on its own. The first is the Connection tab's checks: requests from your site to its own address that test the MCP endpoint, header and body delivery and, with OAuth on, the discovery documents. The second only happens if you enable the upload-media-from-url ability, which is off by default: it fetches the exact HTTPS URL your AI client supplies so the file can be added to your media library, refuses private and reserved addresses and follows no redirects. The server at that URL sees the URL, your site's IP address and the time of the request, and the request carries none of your content, credentials or site data. When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
+It makes four kinds of outbound request. The first is the Connection tab's checks: requests from your site to its own address. The second needs the upload-media-from-url ability, which is off by default: it fetches the HTTPS URL your AI client supplies into your media library, refuses private and reserved addresses and follows no redirects. That server sees the URL, your site's IP address and the time, and none of your content, credentials or site data.
 
-Connecting a client happens in the client. Some clients reach your endpoint directly, and others use a bridge that runs on your own machine and is not bundled with the plugin:
+The other two happen only with OAuth on. When someone signs in to approve an app that identifies itself with a web address, such as Claude or ChatGPT, your site reads that app's public details from the address, for example at claude.ai or chatgpt.com. It does this when the approval page opens and sometimes again when the person approves. To find out whether it can reach outside addresses at all, your site also requests a small public version list from api.wordpress.org: when you turn on OAuth or this option, when you choose Check my connection, and in the background once a week, or daily after a failed check. Both requests carry none of your content, credentials or site data. The other server sees your site's IP address and the time.
 
-* mcp-remote: https://www.npmjs.com/package/mcp-remote
-* @automattic/mcp-wordpress-remote: https://www.npmjs.com/package/@automattic/mcp-wordpress-remote
+Privacy policies: [WordPress.org](https://wordpress.org/about/privacy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/).
 
 == Installation ==
 
@@ -147,6 +146,11 @@ Connecting a client happens in the client. Some clients reach your endpoint dire
 3. On the Connection tab, copy your MCP endpoint and paste it into your AI client. Most clients ask you to approve the connection once in the browser, as your own account.
 4. If a client can't use OAuth, create the low-privilege agent user the Connection tab offers, add an Application Password for it and connect with that, using the config the tab builds for you.
 5. Click Check my connection to confirm your server answers.
+
+Connecting a client happens in the client. Some clients reach your endpoint directly, and others use a bridge that runs on your own machine and is not bundled with the plugin:
+
+* mcp-remote: https://www.npmjs.com/package/mcp-remote
+* @automattic/mcp-wordpress-remote: https://www.npmjs.com/package/@automattic/mcp-wordpress-remote
 
 Each client has its own steps in the [getting started guide](https://agentabilitieswp.com/docs/getting-started/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) and in [connecting a client](https://agentabilitieswp.com/docs/connecting-a-client/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
@@ -174,7 +178,7 @@ What ChatGPT or Claude does with the content it reads is up to that vendor, and 
 
 = Is Agent Abilities for MCP safe? =
 
-The code is GPL-licensed and [public on GitHub](https://github.com/unaibamir/agent-abilities-for-mcp), the plugin makes no calls to AI providers and sends no telemetry, and it stores OAuth credentials as SHA-256 hashes in its own tables. The [security page](https://agentabilitieswp.com/security/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) lists the controls and says how to report a problem.
+The code is GPL-licensed and [public on GitHub](https://github.com/unaibamir/agent-abilities-for-mcp), the plugin sends none of your content to an AI provider and sends no telemetry, and it stores OAuth credentials as SHA-256 hashes in its own tables. The [security page](https://agentabilitieswp.com/security/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) lists the controls and says how to report a problem.
 
 = Does the AI agent get admin access? =
 
@@ -307,7 +311,7 @@ Because this plugin's tools start off, apart from the read tools first-run setup
 
 = Does it send my content to OpenAI, Anthropic or Google? =
 
-The plugin never contacts an AI provider and has no telemetry, but your AI client does receive whatever a tool returns, because that is how it reads your site, and what it does with that is covered by the vendor's terms and your plan. The only request the plugin makes to an outside address is the upload-media-from-url tool, which stays off until you enable it, and External Services above has the details. Cache plugins you purge through can send requests of their own, as the page cache answer above explains. If you switch on the Avada Studio tools, Avada itself fetches the Studio catalogue and items from Avada's servers under your Avada registration, and this plugin adds nothing to those requests.
+The plugin never sends your content to an AI provider and has no telemetry, but your AI client does receive whatever a tool returns, because that is how it reads your site, and what it does with that is covered by the vendor's terms and your plan. The plugin contacts outside addresses in three cases: the upload-media-from-url tool, which stays off until you enable it, reading the public details of an app that someone is approving, and a check of api.wordpress.org. External Services above has the details. Cache plugins you purge through can send requests of their own, as the page cache answer above explains. If you switch on the Avada Studio tools, Avada itself fetches the Studio catalogue and items from Avada's servers under your Avada registration, and this plugin adds nothing to those requests. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
 
 = Is it free? Which WordPress and PHP versions? Do I need to know how to code? =
 
@@ -316,6 +320,10 @@ It's free on WordPress.org. There's no paid tier, the plugin adds no usage limit
 = Why can't ChatGPT or Claude connect? =
 
 Click Check my connection on the Connection tab and the Connection Doctor runs its checks from your own server, then names the fix, whether that's a host stripping the Authorization header, a firewall emptying the JSON body, a redirect or a blocked discovery document. The nginx rule and the Cloudflare and WP Engine steps are in the [troubleshooting guide](https://agentabilitieswp.com/docs/troubleshooting/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing), and server rules that block /.well-known/ or CDN rules such as Cloudflare's AI bot blocking are common causes.
+
+= An app shows a 403 error before the approval page appears. What can I do? =
+
+A firewall on your host or CDN may be refusing the request, because it contains the app's web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`) and to `/wp-json/agent-abilities-for-mcp/`. If they cannot, turn off "Let apps identify themselves with a web address" under Connection, Advanced, keep Dynamic client registration on, wait ten minutes, then remove the app's connection and add it again.
 
 = Why does ChatGPT say my server must advertise PKCE? =
 

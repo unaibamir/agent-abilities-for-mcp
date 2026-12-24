@@ -393,8 +393,8 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 	select {
 		font-family: inherit;
-		/* Room for core's chevron, as core's own select padding leaves. */
-		padding-inline-end: var(--aafm-space-6);
+		/* Room for core's chevron, so a long option never runs under it. */
+		padding-inline-end: calc( var(--aafm-space-6) + var(--aafm-space-2) );
 	}
 
 	/* Textareas size by rows, not the fixed control height; they still share the
@@ -1469,6 +1469,9 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			display: flex;
 			flex-direction: column;
 			gap: 12px;
+
+			/* The gap is the only spacing between the cards. */
+			> .aafm-card { margin-block: 0; }
 		}
 
 		.aafm-integration-note {
@@ -1537,9 +1540,6 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			}
 
 			&.is-disabled {
-				/* Head pills only: a pill in the body is already under the body's 0.5. */
-				> summary .aafm-pill { opacity: 0.7; }
-
 				/* Dim the whole content section behind a single 0.5-opacity overlay and block
 				   interaction, rather than muting each control. The header (summary) stays at
 				   full strength so the plugin name, status, and counts read clearly, while
@@ -1995,7 +1995,8 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			}
 		}
 
-		.aafm-log-summary-note {
+		/* Outranks the closing-note rule of .aafm-card-desc, which drops the gap below. */
+		.aafm-log-summary-note.aafm-card-desc:not(:first-child) {
 			margin-block-end: var(--aafm-space-4);
 		}
 
@@ -2382,10 +2383,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	.aafm-status {
 		font-weight: 600;
 
-		&.aafm-status-denied { color: #b32d2e; }
-		&.aafm-status-error { color: #8a6d00; }
-		&.aafm-status-success { color: #1a7f37; }
-		&.aafm-status-started { color: #646970; }
+		/* Inside a pill the pill's own colour says what happened. */
+		&:not(.aafm-pill).aafm-status-denied { color: #b32d2e; }
+		&:not(.aafm-pill).aafm-status-error { color: #8a6d00; }
+		&:not(.aafm-pill).aafm-status-success { color: #1a7f37; }
+		&:not(.aafm-pill).aafm-status-started { color: #646970; }
 	}
 
 	/* One save affordance across every form tab: whether the Save sits in the sticky
@@ -3234,6 +3236,12 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			> .aafm-codeblock { margin-block-start: 8px; }
 		}
 
+		/* The picker labels stand clear of the control below and the one above. */
+		.aafm-stat-label {
+			margin-block: var(--aafm-space-3) var(--aafm-space-2);
+			font-weight: 600;
+		}
+
 		/* OAuth client picker (reuses .aafm-connect-controls layout) */
 		.aafm-oauth-picker {
 			margin-block: 12px 16px;
@@ -3413,7 +3421,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	}
 	& .aafm-qc-job:last-child { margin-block-end: 0; }
 	& .aafm-qc-job.is-current { border-color: var(--aafm-accent); box-shadow: 0 0 0 1px var(--aafm-accent), var(--aafm-shadow-md); }
-	& .aafm-qc-job.is-todo { opacity: 0.62; }
+	& .aafm-qc-job.is-todo { background: var(--qc-surface-3); }
 	& .aafm-qc-job.is-done { background: var(--qc-surface-3); }
 
 	& .aafm-qc-job-head {
@@ -3858,6 +3866,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		forced-color-adjust: none;
 		background: var(--aafm-heading);
 		border-radius: var(--aafm-radius-sm);
+	}
+
+	/* A transparent border is painted here, which would underline every tab as if it were current. */
+	.aafm-wrap .nav-tab-wrapper .nav-tab:not(.nav-tab-active) {
+		border-block-end-color: Canvas;
 	}
 
 	.aafm-wrap .aafm-client.on,

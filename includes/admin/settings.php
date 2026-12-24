@@ -546,12 +546,9 @@ function aafm_ajax_save_settings(): void {
 	// Same deferred-permissive rule for OAuth (see the restrictive-first block above): the IP
 	// allowlist and every other ordinary setting are already verified by this point, so turning it
 	// on now can never leave a wider surface than requested.
+	$oauth_was_on = aafm_oauth_enabled();
 	if ( '1' === $clean['aafm_oauth_enabled'] ) {
-		$oauth_was_on    = aafm_oauth_enabled();
 		$oauth_persisted = aafm_update_option_verified( 'aafm_oauth_enabled', '1' );
-		if ( $oauth_persisted && ! $oauth_was_on ) {
-			aafm_oauth_cimd_run_check();
-		}
 	}
 
 	aafm_log_high_risk_switch_change( $high_risk_before, $clean['aafm_high_risk_abilities_unlocked'], $high_risk_persisted );
@@ -593,6 +590,11 @@ function aafm_ajax_save_settings(): void {
 		aafm_notify_settings_weakened( $ntf_before, $clean['aafm_notifications'] );
 	} else {
 		$clean['aafm_notifications'] = $ntf_before;
+	}
+
+	// Last, because it waits for another server. It does nothing while OAuth is off.
+	if ( ! $oauth_was_on ) {
+		aafm_oauth_cimd_run_check();
 	}
 
 	wp_send_json_success(

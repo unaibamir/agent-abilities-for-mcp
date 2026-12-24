@@ -284,6 +284,45 @@ final class CimdHealthTest extends TestCase {
 		$this->assertSame( 1, $this->checks, 'Not while the switch is off.' );
 	}
 
+	/**
+	 * The check waits for another server, so everything else must be stored and logged before it.
+	 */
+	public function test_a_settings_save_checks_after_everything_else_is_stored(): void {
+		aafm_install_activity_log();
+		update_option( 'aafm_oauth_enabled', '0' );
+		$seen = array();
+		add_filter(
+			'aafm_resolve_hostname_to_ip',
+			static function ( $ip ) use ( &$seen ) {
+				$seen = array(
+					'mode'      => aafm_notifications_settings()['mode'],
+					'read_only' => count( aafm_query_activity( array( 'ability' => 'aafm/read-only-mode' ) ) ),
+				);
+				return $ip;
+			},
+			5
+		);
+		$this->post_as(
+			'administrator',
+			array(
+				'aafm_oauth_enabled'    => '1',
+				'aafm_read_only_mode'   => '1',
+				'aafm_notify_mode'      => 'digest',
+				'aafm_notify_email'     => 'owner@example.com',
+				'aafm_notify_risky_run' => '1',
+			)
+		);
+		$json = $this->run_handler( 'aafm_ajax_save_settings' );
+		$this->assertTrue( $json['success'], (string) wp_json_encode( $json ) );
+		$this->assertSame(
+			array(
+				'mode'      => 'digest',
+				'read_only' => 1,
+			),
+			$seen
+		);
+	}
+
 	public function test_turning_oauth_on_in_the_wizard_checks_once(): void {
 		update_option( 'aafm_oauth_enabled', '0' );
 		foreach ( array( '1', '1', '' ) as $enabled ) {

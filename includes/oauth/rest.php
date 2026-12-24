@@ -548,6 +548,32 @@ function aafm_oauth_rest_token( WP_REST_Request $request ) {
 }
 
 /**
+ * Refuse client authentication from an app that uses a web address: it signs in without a secret or a
+ * key (draft-ietf-oauth-client-id-metadata-document-03, 5). An empty field is no authentication.
+ * Called before a code or a refresh token is used up.
+ *
+ * @param \WP_REST_Request $request   The incoming request.
+ * @param string           $client_id The client ID of the request.
+ * @return \WP_REST_Response|null The refusal, or null to go on.
+ */
+function aafm_oauth_rest_refuse_client_auth( WP_REST_Request $request, string $client_id ): ?WP_REST_Response {
+	if ( ! aafm_oauth_is_cimd_id( $client_id ) ) {
+		return null;
+	}
+	$params = aafm_oauth_rest_params( $request );
+	$basic  = 0 === stripos( (string) $request->get_header( 'authorization' ), 'basic ' );
+	if ( ! $basic && '' === ( $params['client_secret'] ?? '' ) && '' === ( $params['client_assertion'] ?? '' ) && '' === ( $params['client_assertion_type'] ?? '' ) ) {
+		return null;
+	}
+	// RFC 6749 5.2: an attempt through the Authorization header is answered with 401 and the scheme.
+	$response = aafm_oauth_rest_protocol_error( 'invalid_client', __( 'This app must sign in without client authentication.', 'agent-abilities-for-mcp' ), $basic ? 401 : 400 );
+	if ( $basic ) {
+		$response->header( 'WWW-Authenticate', 'Basic realm="OAuth"' );
+	}
+	return $response;
+}
+
+/**
  * Handle the authorization_code grant on the token endpoint.
  *
  * @param \WP_REST_Request $request The incoming request.
@@ -583,6 +609,11 @@ function aafm_oauth_rest_token_authorization_code( WP_REST_Request $request ): W
 		return $invalid_grant;
 	}
 
+	$refused = aafm_oauth_rest_refuse_client_auth( $request, $client_id );
+	if ( null !== $refused ) {
+		return $refused;
+	}
+
 	// A deactivated client cannot redeem a code minted before it was disabled - is_active is
 	// only checked at authorize-time otherwise, so re-check it here.
 	$client_view = aafm_oauth_client_deactivation_view( $client_id );
@@ -599,6 +630,11 @@ function aafm_oauth_rest_token_authorization_code( WP_REST_Request $request ): W
 				500
 			);
 		}
+		return $invalid_grant;
+	}
+
+	// The tables ignore letter case and accents, so another spelling of the ID would find the same code.
+	if ( ! aafm_oauth_client_id_is_exact( $client_id ) ) {
 		return $invalid_grant;
 	}
 
@@ -778,6 +814,12 @@ function aafm_oauth_rest_token_refresh( WP_REST_Request $request ): WP_REST_Resp
 			__( 'The refresh token grant is invalid.', 'agent-abilities-for-mcp' ),
 			400
 		);
+	}
+
+	$refused = aafm_oauth_rest_refuse_client_auth( $request, $client_id );
+	if ( null !== $refused ) {
+		aafm_oauth_log_event( 'refresh', 'denied', array( 'client_id' => $client_id ) );
+		return $refused;
 	}
 
 	// aafm_oauth_rotate_refresh() manages its own transaction - never wrap it.

@@ -1107,4 +1107,119 @@ final class CimdTest extends TestCase {
 			$this->assertStringNotContainsString( 'Gemini', $html );
 		}
 	}
+
+	/**
+	 * One request to the token endpoint.
+	 *
+	 * @param array<string,string> $fields Form fields.
+	 * @return array<string,mixed> Body.
+	 */
+	private function token( array $fields ): array {
+		$request = new \WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
+		$request->set_body_params( $fields );
+		$before           = $_SERVER;
+		$_SERVER['HTTPS'] = 'on'; // As in authorize(): the token belongs to the https address of the site.
+		$response         = 'refresh_token' === $fields['grant_type'] ? aafm_oauth_rest_token_refresh( $request ) : aafm_oauth_rest_token_authorization_code( $request );
+		$_SERVER          = $before;
+		return (array) $response->get_data();
+	}
+
+	/**
+	 * Fields that redeem the code of an approval.
+	 *
+	 * @param string|null $location Where the approval sent the browser.
+	 * @param string      $redirect Redirect address of the request.
+	 * @return array<string,string>
+	 */
+	private function code_fields( ?string $location, string $redirect ): array {
+		return array(
+			'grant_type'    => 'authorization_code',
+			'code'          => $this->query_of( $location )['code'],
+			'redirect_uri'  => $redirect,
+			'client_id'     => self::APP,
+			'code_verifier' => 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+		);
+	}
+
+	/**
+	 * Fields that trade a refresh token.
+	 *
+	 * @param string $token Refresh token.
+	 * @return array<string,string>
+	 */
+	private function refresh_fields( string $token ): array {
+		return array(
+			'grant_type'    => 'refresh_token',
+			'refresh_token' => $token,
+			'client_id'     => self::APP,
+		);
+	}
+
+	/**
+	 * Sign in once: page, approval, token.
+	 *
+	 * @param string $redirect Redirect address.
+	 * @return array<string,mixed> Token response.
+	 */
+	private function sign_in( string $redirect ): array {
+		$tokens = $this->token( $this->code_fields( $this->submit_form( $this->open( self::APP, $redirect )['html'] )['redirect'], $redirect ) );
+		$this->assertArrayHasKey( 'access_token', $tokens );
+		return $tokens;
+	}
+
+	/**
+	 * Whether an access token still works.
+	 *
+	 * @param string $token Access token.
+	 * @return bool
+	 */
+	private function works( string $token ): bool {
+		return false !== aafm_oauth_validate_access_token( $token );
+	}
+
+	/**
+	 * Two laptops with the same app and the same account share one connection, but not one sign-in.
+	 */
+	public function test_two_devices_with_one_app_do_not_disturb_each_other(): void {
+		$this->acting_as( 'administrator' );
+		$one = $this->sign_in( 'http://localhost:1111/callback' );
+		$two = $this->sign_in( 'http://localhost:2222/callback' );
+		$this->assertSame( 1, $this->rows( 'consents' ) );
+		$this->assertTrue( $this->works( $one['access_token'] ) );
+		$this->assertTrue( $this->works( $two['access_token'] ) );
+
+		$next = $this->token( $this->refresh_fields( $one['refresh_token'] ) );
+		$this->assertArrayHasKey( 'access_token', $next );
+		$this->assertTrue( $this->works( $two['access_token'] ), 'A refresh leaves the other device alone.' );
+
+		$this->assertSame( 'invalid_grant', $this->token( $this->refresh_fields( $one['refresh_token'] ) )['error'], 'A used refresh token.' );
+		$this->assertFalse( $this->works( $next['access_token'] ), 'Its own line ends.' );
+		$this->assertTrue( $this->works( $two['access_token'] ) );
+		$two = $this->token( $this->refresh_fields( $two['refresh_token'] ) );
+		$this->assertArrayHasKey( 'access_token', $two, 'The other device still refreshes.' );
+
+		aafm_oauth_revoke_client_tokens( self::APP );
+		$this->assertFalse( $this->works( $two['access_token'] ) );
+		$this->assertSame( 'invalid_grant', $this->token( $this->refresh_fields( $two['refresh_token'] ) )['error'] );
+	}
+
+	public function test_only_the_stored_spelling_trades_a_code_or_a_refresh_token(): void {
+		$this->acting_as( 'administrator' );
+		$redirect = 'https://app.example/cb';
+		$code     = $this->code_fields( $this->submit_form( $this->open()['html'] )['redirect'], $redirect );
+		$others   = array( 'https://app.example/OAuth/client.json', "https://app.example/o\u{e1}uth/client.json", 'HTTPS://app.example/oauth/client.json' );
+
+		foreach ( array( 'code', 'refresh' ) as $grant ) {
+			foreach ( $others as $other ) {
+				$this->assertSame( 'invalid_grant', $this->token( array( 'client_id' => $other ) + $code )['error'], $grant . ' ' . $other );
+			}
+			$failed = QueryFaultInjector::fail_query( 'SELECT client_id FROM', fn(): array => $this->token( $code ) );
+			$this->assertSame( array( 'error', 'error_description' ), array_keys( $failed ) );
+			$this->assertSame( 'code' === $grant ? 'invalid_grant' : 'server_error', $failed['error'] );
+
+			$tokens = $this->token( $code );
+			$this->assertArrayHasKey( 'access_token', $tokens, 'Nothing was used up: ' . $grant );
+			$code = $this->refresh_fields( $tokens['refresh_token'] );
+		}
+	}
 }

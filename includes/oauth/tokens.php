@@ -311,6 +311,12 @@ function aafm_oauth_rotate_refresh( string $raw, string $client_id ) {
 		);
 	}
 
+	// The ID equals the one on the token (above), so this fails only when the client row carries another
+	// spelling or could not be read. Neither says anything about the token.
+	if ( ! aafm_oauth_client_id_is_exact( $client_id ) ) {
+		return new WP_Error( 'server_error', __( 'The client could not be checked.', 'agent-abilities-for-mcp' ) );
+	}
+
 	// A grant past its end date cannot roll its tokens forward. A paused grant can: Resume must not need a new sign-in.
 	$gate = aafm_oauth_grant_gate( (int) $row['wp_user_id'], $client_id );
 	if ( 'unknown' === $gate ) {

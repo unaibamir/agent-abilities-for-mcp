@@ -352,6 +352,30 @@ function aafm_oauth_cimd_store_client( array $document ) {
 }
 
 /**
+ * Forget an app that uses a web address: every approval of it, then its row. A registered app keeps
+ * an inactive row after a revoke, but the next registration gets a new ID; this app would come back
+ * under the same one and stay locked out for good.
+ *
+ * Call it only once the row is inactive and no token and no code is left. When a step fails the
+ * inactive row stays, so the app stays out until the removal is run again.
+ *
+ * @param string $client_id Client ID.
+ * @return bool True when a fresh read shows that nothing is left.
+ */
+function aafm_oauth_forget_client( string $client_id ): bool {
+	global $wpdb;
+	foreach ( array( 'aafm_oauth_consents', 'aafm_oauth_clients' ) as $suffix ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->delete( $wpdb->prefix . $suffix, array( 'client_id' => $client_id ), '%s' );
+		$left = aafm_wpdb_scalar( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE client_id = %s', $wpdb->prefix . $suffix, $client_id ) );
+		if ( ! $left['ok'] || 0 !== (int) $left['value'] ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Whether a request may send access to an address.
  *
  * For an app with a document the port of a loopback address does not count, on either side: a

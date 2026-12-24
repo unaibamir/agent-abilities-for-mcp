@@ -147,7 +147,8 @@ function aafm_render_clients_card( array $data ): void {
 
 		foreach ( $data['rows'] as $client ) {
 			$full_id  = $client['client_id'];
-			$short_id = aafm_oauth_is_cimd_id( $full_id ) ? aafm_oauth_client_short_id( $full_id ) : ( strlen( $full_id ) > 14 ? substr( $full_id, 0, 14 ) . '…' : $full_id );
+			$is_cimd  = aafm_oauth_is_cimd_id( $full_id );
+			$short_id = $is_cimd ? aafm_oauth_client_short_id( $full_id ) : ( strlen( $full_id ) > 14 ? substr( $full_id, 0, 14 ) . '…' : $full_id );
 			$name     = '' !== $client['client_name'] ? $client['client_name'] : __( '(unnamed client)', 'agent-abilities-for-mcp' );
 
 			printf( '<tr data-client-row="%s">', esc_attr( $full_id ) );
@@ -199,11 +200,12 @@ function aafm_render_clients_card( array $data ): void {
 			);
 
 			echo '<td>';
-			if ( $client['is_active'] ) {
+			// An inactive app with a web address is a removal that failed half way; the same action finishes it.
+			if ( $client['is_active'] || $is_cimd ) {
 				printf(
 					'<button type="button" class="aafm-btn aafm-btn-secondary aafm-revoke-client" data-client-id="%s">%s</button>',
 					esc_attr( $full_id ),
-					esc_html__( 'Revoke', 'agent-abilities-for-mcp' )
+					$client['is_active'] ? esc_html__( 'Revoke', 'agent-abilities-for-mcp' ) : esc_html__( 'Finish removing', 'agent-abilities-for-mcp' )
 				);
 			} else {
 				echo '<span class="aafm-muted">' . esc_html__( 'Revoked', 'agent-abilities-for-mcp' ) . '</span>';

@@ -672,7 +672,9 @@ function aafm_ajax_create_agent_user(): void {
 /**
  * AJAX: revoke an OAuth client from the Connections management table.
  *
- * Deactivates the client and revokes its active tokens, so it is locked out at once.
+ * Deactivates the client and revokes its active tokens, so it is locked out at once. An app that
+ * uses a web address is then forgotten (aafm_oauth_forget_client()); running this again on its
+ * inactive row finishes a removal that failed half way.
  * Nonce + manage_options gated; the client_id is the only client-supplied value and
  * it is sanitized as plain text before use.
  *
@@ -687,6 +689,10 @@ function aafm_ajax_oauth_revoke_client(): void {
 	$client_id = isset( $_POST['client_id'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['client_id'] ) ) : '';
 	if ( '' === $client_id ) {
 		wp_send_json_error( array( 'message' => __( 'Missing client.', 'agent-abilities-for-mcp' ) ) );
+	}
+	// The tables ignore letter case and accents, so another spelling would revoke a different app.
+	if ( ! aafm_oauth_client_id_is_exact( $client_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Could not fully revoke the client. Please try again.', 'agent-abilities-for-mcp' ) ) );
 	}
 
 	$deactivated = aafm_oauth_deactivate_client( $client_id );
@@ -704,8 +710,11 @@ function aafm_ajax_oauth_revoke_client(): void {
 	// aafm_oauth_revoke_client_tokens() reports a genuine query failure as -1, and the final-state
 	// read can still find zero active tokens when that UPDATE failed, so -1 is refused the same as
 	// any other unconfirmed revoke.
+	//
+	// The last condition runs only when all the others are certified, so an app is never forgotten
+	// while something of it still works.
 	$app = sprintf( ' (app %s)', aafm_oauth_client_short_id( $client_id ) );
-	if ( ! $deactivated || -1 === $revoked || aafm_oauth_client_has_active_tokens( $client_id ) || aafm_oauth_client_has_pending_codes( $client_id ) ) {
+	if ( ! $deactivated || -1 === $revoked || aafm_oauth_client_has_active_tokens( $client_id ) || aafm_oauth_client_has_pending_codes( $client_id ) || ( aafm_oauth_is_cimd_id( $client_id ) && ! aafm_oauth_forget_client( $client_id ) ) ) {
 		aafm_log_setting_change( 'aafm/oauth-client', __( 'Could not revoke the app', 'agent-abilities-for-mcp' ) . $app, false );
 		wp_send_json_error( array( 'message' => __( 'Could not fully revoke the client. Please try again.', 'agent-abilities-for-mcp' ) ) );
 	}

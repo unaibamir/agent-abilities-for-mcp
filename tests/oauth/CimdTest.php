@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace AAFM\Tests\OAuth;
 
+use AAFM\Tests\Support\AjaxHarness;
 use AAFM\Tests\Support\AuthorizeRequests;
 use AAFM\Tests\Support\LocalServer;
 use AAFM\Tests\Support\QueryFaultInjector;
@@ -21,6 +22,7 @@ use WP_Error;
  * its cURL options, and against a real server in SsrfOwnedCurlFetchTest.
  */
 final class CimdTest extends TestCase {
+	use AjaxHarness;
 	use AuthorizeRequests;
 	use LocalServer;
 
@@ -1221,5 +1223,183 @@ final class CimdTest extends TestCase {
 			$this->assertArrayHasKey( 'access_token', $tokens, 'Nothing was used up: ' . $grant );
 			$code = $this->refresh_fields( $tokens['refresh_token'] );
 		}
+	}
+
+	/**
+	 * Send one admin request.
+	 *
+	 * @param callable             $handler The AJAX callback.
+	 * @param array<string,string> $fields  Form fields.
+	 * @return bool Whether it answered success.
+	 */
+	private function admin_post( callable $handler, array $fields ): bool {
+		// phpcs:disable WordPress.Security.NonceVerification -- a snapshot, and the request this test sends.
+		$before          = array( $_POST, $_REQUEST );
+		$fields['nonce'] = wp_create_nonce( 'aafm_admin' );
+		$_POST           = wp_slash( $fields );
+		$_REQUEST        = $_POST;
+		// phpcs:enable
+		$this->intercept_die();
+		$json = $this->run_handler( $handler );
+		$this->reset_ajax_harness();
+		list( $_POST, $_REQUEST ) = $before;
+		return (bool) ( $json['success'] ?? false );
+	}
+
+	/**
+	 * Press Revoke, or Finish removing, for an app.
+	 *
+	 * @param string $id Client ID.
+	 * @return bool
+	 */
+	private function revoke( string $id = self::APP ): bool {
+		return $this->admin_post( 'aafm_ajax_oauth_revoke_client', array( 'client_id' => $id ) );
+	}
+
+	/**
+	 * The Registered clients list.
+	 *
+	 * @return string
+	 */
+	private function clients_list(): string {
+		ob_start();
+		aafm_render_clients_card( aafm_connection_clients_data() );
+		return (string) ob_get_clean();
+	}
+
+	public function test_a_revoked_app_is_forgotten_and_needs_a_new_approval(): void {
+		$this->acting_as( 'administrator' );
+		$tokens = $this->sign_in( 'https://app.example/cb' );
+		$this->submit_form( $this->open()['html'] ); // A code nobody has traded yet.
+		$this->assertTrue( $this->revoke() );
+		foreach ( array( 'clients', 'consents', 'codes' ) as $table ) {
+			$this->assertSame( 0, $this->rows( $table ), $table );
+		}
+		$this->assertFalse( $this->works( $tokens['access_token'] ) );
+		$this->assertSame( 'invalid_grant', $this->token( $this->refresh_fields( $tokens['refresh_token'] ) )['error'] );
+
+		$page = $this->open();
+		$this->assertSame( 200, $page['status'] );
+		$this->assertStringContainsString( 'name="aafm_oauth_preset"', $page['html'], 'A first approval again.' );
+		$new = $this->sign_in( 'https://app.example/cb' );
+		$this->assertTrue( $this->works( $new['access_token'] ) );
+		$this->assertFalse( $this->works( $tokens['access_token'] ), 'The old tokens stay dead.' );
+		$this->assertSame( 'invalid_grant', $this->token( $this->refresh_fields( $tokens['refresh_token'] ) )['error'] );
+		$this->assertTrue( $this->works( $new['access_token'] ) );
+	}
+
+	public function test_a_removal_that_failed_half_way_keeps_the_app_out_until_it_is_finished(): void {
+		global $wpdb;
+		$this->acting_as( 'administrator' );
+		$inactive = 'This app was revoked on this site and its removal is not finished.';
+		foreach (
+			array(
+				'UPDATE `' . $wpdb->prefix . 'aafm_oauth_access_tokens`',
+				'DELETE FROM `' . $wpdb->prefix . 'aafm_oauth_codes`',
+				'DELETE FROM `' . $wpdb->prefix . 'aafm_oauth_consents`',
+				'DELETE FROM `' . $wpdb->prefix . 'aafm_oauth_clients`',
+			) as $broken
+		) {
+			$this->later();
+			$tokens = $this->sign_in( 'https://app.example/cb' );
+			$this->submit_form( $this->open()['html'] );
+			$this->assertStringNotContainsString( 'Finish removing', $this->clients_list() );
+
+			$this->assertFalse( QueryFaultInjector::fail_query( $broken, fn(): bool => $this->revoke() ), $broken );
+			$out = $this->open();
+			$this->assertNull( $out['redirect'] );
+			$this->assertStringContainsString( $inactive, $out['html'], $broken );
+			$this->assertFalse( $this->works( $tokens['access_token'] ), $broken );
+			$this->assertMatchesRegularExpression( '~<button[^>]*aafm-revoke-client"[^>]*data-client-id="' . preg_quote( self::APP, '~' ) . '"[^>]*>Finish removing</button>~', $this->clients_list() );
+
+			$this->assertTrue( $this->revoke(), 'Finish removing.' );
+			$this->assertNull( $this->client_row() );
+			$page = $this->open();
+			$this->assertStringContainsString( 'name="aafm_oauth_preset"', $page['html'] );
+		}
+	}
+
+	public function test_a_registered_app_keeps_its_row_after_a_revoke(): void {
+		$this->acting_as( 'administrator' );
+		$id = $this->older( 'Registered' );
+		$this->assertTrue( $this->revoke( $id ) );
+		$this->assertSame( '0', $this->client_row( $id )['is_active'] );
+		$this->assertSame( 1, $this->rows( 'consents' ) );
+		$list = $this->clients_list();
+		$this->assertStringContainsString( '>Revoked</span>', $list );
+		$this->assertStringNotContainsString( 'aafm-revoke-client', $list );
+	}
+
+	public function test_only_the_stored_spelling_revokes_an_app(): void {
+		$this->acting_as( 'administrator' );
+		$tokens = $this->sign_in( 'https://app.example/cb' );
+		foreach ( array( 'https://app.example/OAuth/client.json', "https://app.example/o\u{e1}uth/client.json", 'HTTPS://app.example/oauth/client.json' ) as $other ) {
+			$this->assertFalse( $this->revoke( $other ), $other );
+		}
+		$this->assertFalse( QueryFaultInjector::fail_query( 'SELECT client_id FROM', fn(): bool => $this->revoke() ) );
+		$this->assertSame( '1', $this->client_row()['is_active'] );
+		$this->assertTrue( $this->works( $tokens['access_token'] ) );
+	}
+
+	/**
+	 * Save the ability allowlist.
+	 *
+	 * @param array<string,mixed> $scopes scope_id => allowed abilities.
+	 * @return bool
+	 */
+	private function save_allowlist( array $scopes ): bool {
+		$rows = array();
+		foreach ( $scopes as $id => $allowed ) {
+			$rows[] = array(
+				'scope_type'        => 'editor' === $id ? 'role' : 'oauth_client',
+				'scope_id'          => $id,
+				'allowed_abilities' => $allowed,
+			);
+		}
+		return $this->admin_post( 'aafm_ajax_save_allowlist', array( 'allowlist_json' => (string) wp_json_encode( $rows ) ) );
+	}
+
+	public function test_an_allowlist_scope_outlives_a_revoke_and_applies_again(): void {
+		$user    = $this->acting_as( 'administrator' );
+		$allowed = static fn( string $ability ): bool => aafm_ability_allowed_for_principal( $ability, $user, self::APP );
+		$this->sign_in( 'https://app.example/cb' );
+		$this->assertTrue( $this->save_allowlist( array( self::APP => array( 'aafm/get-posts' ) ) ) );
+		$this->assertTrue( $allowed( 'aafm/get-posts' ) );
+		$this->assertFalse( $allowed( 'aafm/get-pages' ) );
+		$this->assertTrue( $this->revoke() );
+
+		ob_start();
+		aafm_render_allowlist_section();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '>Removed app (app.example)</td>', $html );
+		$this->assertStringContainsString( 'data-scope-id="' . self::APP . '"', $html );
+
+		$this->assertTrue(
+			$this->save_allowlist(
+				array(
+					self::APP => array( 'aafm/get-posts' ),
+					'editor'  => 'all',
+				)
+			),
+			'An unrelated change can still be saved.'
+		);
+		$this->sign_in( 'https://app.example/cb' );
+		$this->assertTrue( $allowed( 'aafm/get-posts' ) );
+		$this->assertFalse( $allowed( 'aafm/get-pages' ), 'The old limit is back.' );
+
+		$this->assertTrue( $this->save_allowlist( array( 'editor' => 'all' ) ) );
+		$this->assertTrue( $this->revoke() );
+		$this->assertFalse( $this->save_allowlist( array( self::APP => 'all' ) ), 'A removed app without a scope is no choice.' );
+	}
+
+	public function test_the_allowlist_takes_only_the_stored_spelling(): void {
+		$this->acting_as( 'administrator' );
+		delete_option( 'aafm_ability_allowlist_overrides' );
+		$this->submit_form( $this->open()['html'] );
+		foreach ( array( 'https://app.example/OAuth/client.json', "https://app.example/o\u{e1}uth/client.json", 'HTTPS://app.example/oauth/client.json' ) as $other ) {
+			$this->assertFalse( $this->save_allowlist( array( $other => 'all' ) ), $other );
+		}
+		$this->assertFalse( QueryFaultInjector::fail_query( array( 'SELECT client_id', 'aafm_oauth_clients' ), fn(): bool => $this->save_allowlist( array( self::APP => 'all' ) ) ) );
+		$this->assertTrue( $this->save_allowlist( array( self::APP => 'all' ) ) );
 	}
 }

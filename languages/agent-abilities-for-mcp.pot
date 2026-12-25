@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T09:03:13+05:00\n"
+"POT-Creation-Date: 2026-12-25T09:47:03+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -1611,7 +1611,7 @@ msgstr ""
 #: includes/abilities/media.php:1602
 #: includes/abilities/media.php:1612
 #: includes/abilities/media.php:1656
-#: includes/oauth/cimd.php:317
+#: includes/oauth/cimd.php:332
 msgid "The URL could not be fetched."
 msgstr ""
 
@@ -5897,7 +5897,7 @@ msgid "Any"
 msgstr ""
 
 #: includes/admin/activity-log.php:158
-#: includes/audit/log-query.php:521
+#: includes/audit/log-query.php:526
 msgid "App Password or direct"
 msgstr ""
 
@@ -5972,7 +5972,7 @@ msgstr ""
 #: includes/admin/connection.php:738
 #: includes/admin/connection.php:773
 #: includes/admin/connection.php:836
-#: includes/admin/doctor.php:1078
+#: includes/admin/doctor.php:1121
 #: includes/admin/notifications.php:313
 #: includes/admin/notifications.php:383
 #: includes/admin/page.php:739
@@ -6073,7 +6073,7 @@ msgstr ""
 
 #. translators: %s: the first eight characters of an OAuth client id whose app was removed, or its host name when the id is a web address.
 #: includes/admin/allowlist.php:327
-#: includes/audit/log-query.php:516
+#: includes/audit/log-query.php:521
 #, php-format
 msgid "Removed app (%s)"
 msgstr ""
@@ -6121,7 +6121,7 @@ msgstr ""
 #. translators: 1: ability name, 2: human-readable reason it was left out.
 #: includes/admin/allowlist.php:385
 #: includes/admin/page.php:370
-#: includes/audit/log-query.php:499
+#: includes/audit/log-query.php:500
 #: includes/server.php:1700
 #, php-format
 msgid "%1$s (%2$s)"
@@ -9079,81 +9079,107 @@ msgstr ""
 msgid "OAuth discovery is current"
 msgstr ""
 
-#: includes/admin/doctor.php:869
+#: includes/admin/doctor.php:887
 msgid "App details by web address"
 msgstr ""
 
-#: includes/admin/doctor.php:871
-msgid "This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow requests to /?aafm_oauth=authorize, /wp-json/agent-abilities-for-mcp/ and /wp-login.php on this site. If the firewall also stops Revoke, use Pause all access, which still works. If a sign-in fails, search the Activity Log for cimd to see why."
+#. translators: 1: the site's sign-in address for apps, 2: the address of this plugin's REST routes, 3: the login page address.
+#: includes/admin/doctor.php:890
+#, php-format
+msgid "This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow a web address inside requests to %1$s, %2$s and %3$s on this site, and to keep the firewall's other rules on for them. If the firewall also stops Revoke, Pause all access still works, but it stops every connection until you resume. If a sign-in fails, search the Activity Log for cimd to see why."
 msgstr ""
 
-#: includes/admin/doctor.php:874
+#: includes/admin/doctor.php:894
 msgid "Dynamic client registration is off too, so new apps cannot connect."
 msgstr ""
 
 #. translators: the switch for app details by web address is off. A sentence about how apps connect instead follows.
-#: includes/admin/doctor.php:877
+#: includes/admin/doctor.php:897
 msgid "Off."
 msgstr ""
 
-#: includes/admin/doctor.php:878
+#: includes/admin/doctor.php:898
 msgid "Apps register themselves instead."
 msgstr ""
 
-#: includes/admin/doctor.php:884
+#: includes/admin/doctor.php:905
+msgid "WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address."
+msgstr ""
+
+#: includes/admin/doctor.php:906
+msgid "Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL."
+msgstr ""
+
+#: includes/admin/doctor.php:910
+msgid "This site sends its requests through a proxy, and this plugin does not read app details through one, so apps are not told that they can use a web address."
+msgstr ""
+
+#: includes/admin/doctor.php:915
+msgid "PHP on this site has no cURL extension, so apps are not told that they can use a web address."
+msgstr ""
+
+#: includes/admin/doctor.php:916
+msgid "Ask your host to turn the extension on."
+msgstr ""
+
+#: includes/admin/doctor.php:921
+msgid "The result of the check for outside addresses could not be saved, so apps are not told that they can use a web address."
+msgstr ""
+
+#: includes/admin/doctor.php:922
+msgid "Choose Check my connection to run it again."
+msgstr ""
+
+#: includes/admin/doctor.php:929
 msgid "This site could not reach api.wordpress.org, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:885
-msgid "They register themselves instead."
-msgstr ""
-
-#: includes/admin/doctor.php:887
-msgid "WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks outgoing requests. Add api.wordpress.org to WP_ACCESSIBLE_HOSTS to allow this check."
-msgstr ""
-
-#: includes/admin/doctor.php:888
+#: includes/admin/doctor.php:930
 msgid "Ask your host to allow outgoing HTTPS requests."
 msgstr ""
 
-#: includes/admin/doctor.php:938
+#: includes/admin/doctor.php:932
+msgid "They register themselves instead."
+msgstr ""
+
+#: includes/admin/doctor.php:981
 msgid "Other MCP servers"
 msgstr ""
 
-#: includes/admin/doctor.php:940
+#: includes/admin/doctor.php:983
 msgid "Another plugin on this site, such as WP Rocket or Rank Math, also runs an MCP server. Both plugins use the same two discovery addresses and this plugin answers them first, so an AI client that tries to connect to that server can be sent to this one and may refuse to connect. This plugin has not switched anything off."
 msgstr ""
 
-#: includes/admin/doctor.php:943
+#: includes/admin/doctor.php:986
 msgid "Another plugin on this site, such as WP Rocket or Rank Math, also runs an MCP server. It answers its own discovery addresses."
 msgstr ""
 
-#: includes/admin/doctor.php:958
+#: includes/admin/doctor.php:1001
 msgid "Agent access is not paused"
 msgstr ""
 
-#: includes/admin/doctor.php:958
+#: includes/admin/doctor.php:1001
 msgid "Pause all access is on, so every agent is refused with a 403 Forbidden until you resume it. The endpoint check below uses a test request, not an agent, so it can still pass. Choose Resume all access in the Pause all access card on this tab."
 msgstr ""
 
-#: includes/admin/doctor.php:1101
-#: includes/admin/doctor.php:1105
+#: includes/admin/doctor.php:1144
+#: includes/admin/doctor.php:1148
 msgid "Check my connection"
 msgstr ""
 
-#: includes/admin/doctor.php:1103
+#: includes/admin/doctor.php:1146
 msgid "These checks run from this site's own server. With OAuth and \"Let apps identify themselves with a web address\" on, one of them requests a small public version list from api.wordpress.org. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one."
 msgstr ""
 
-#: includes/admin/doctor.php:1106
+#: includes/admin/doctor.php:1149
 msgid "Copy report for support"
 msgstr ""
 
-#: includes/admin/doctor.php:1107
+#: includes/admin/doctor.php:1150
 msgid "Show passing checks"
 msgstr ""
 
-#: includes/admin/doctor.php:1110
+#: includes/admin/doctor.php:1153
 msgid "Everything this check covers looks fine. Turn on \"Show passing checks\" to see each result."
 msgstr ""
 
@@ -13654,132 +13680,136 @@ msgstr ""
 msgid "The redirect URI does not match the client registration."
 msgstr ""
 
-#: includes/oauth/authorize.php:344
-#: includes/oauth/authorize.php:835
+#: includes/oauth/authorize.php:236
+msgid "This app was registered with an address that this site no longer accepts. Remove the app in your AI client, then add it again."
+msgstr ""
+
+#: includes/oauth/authorize.php:352
+#: includes/oauth/authorize.php:846
 msgid "This connection could not be checked. Please try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:350
+#: includes/oauth/authorize.php:358
 msgid "The site owner has paused this connection. Ask them to resume it, then try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:353
+#: includes/oauth/authorize.php:361
 msgid "This connection has ended. Ask the site owner to renew it."
 msgstr ""
 
-#: includes/oauth/authorize.php:577
+#: includes/oauth/authorize.php:585
 msgid "This site no longer recognizes the app that is trying to connect. Its registration may have been deleted."
 msgstr ""
 
-#: includes/oauth/authorize.php:578
+#: includes/oauth/authorize.php:586
 msgid "To fix this, remove the app in your AI client, then add it again with this site's MCP URL:"
 msgstr ""
 
-#: includes/oauth/authorize.php:580
+#: includes/oauth/authorize.php:588
 msgid "ChatGPT: open Settings > Integrations > Plugins, remove the app, then add it again."
 msgstr ""
 
-#: includes/oauth/authorize.php:581
+#: includes/oauth/authorize.php:589
 msgid "Claude: remove the connector, then add it again."
 msgstr ""
 
-#: includes/oauth/authorize.php:601
+#: includes/oauth/authorize.php:609
 msgid "Remove this connection in the app and add it again. If the app lets you choose, pick automatic registration."
 msgstr ""
 
-#: includes/oauth/authorize.php:604
+#: includes/oauth/authorize.php:612
 msgid "If that does not help, a site administrator can turn off \"Let apps identify themselves with a web address\" on the Connection screen, under Token lifetimes and client registration, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting."
 msgstr ""
 
-#: includes/oauth/authorize.php:618
+#: includes/oauth/authorize.php:626
 msgid "Authorization error"
 msgstr ""
 
-#: includes/oauth/authorize.php:705
+#: includes/oauth/authorize.php:716
 msgid "Could not issue an authorization code. Please try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:802
+#: includes/oauth/authorize.php:813
 msgid "none of the abilities you have switched on"
 msgstr ""
 
-#: includes/oauth/authorize.php:804
+#: includes/oauth/authorize.php:815
 #, php-format
 msgid "up to %1$d of the %2$d abilities you have switched on"
 msgstr ""
 
-#: includes/oauth/authorize.php:938
+#: includes/oauth/authorize.php:949
 msgid "HTTPS is required for authorization."
 msgstr ""
 
-#: includes/oauth/authorize.php:1014
+#: includes/oauth/authorize.php:1025
 msgid "Your account does not have permission to authorize access."
 msgstr ""
 
-#: includes/oauth/authorize.php:1020
+#: includes/oauth/authorize.php:1031
 msgid "Access to this site is paused by its owner. Try again after they resume it."
 msgstr ""
 
-#: includes/oauth/authorize.php:1037
+#: includes/oauth/authorize.php:1048
 msgid "Your authorization session expired. Please start again."
 msgstr ""
 
-#: includes/oauth/authorize.php:1113
+#: includes/oauth/authorize.php:1127
 msgid "Could not renew this connection. Please try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:1122
+#: includes/oauth/authorize.php:1136
 msgid "Could not record your approval. Please try again."
 msgstr ""
 
-#: includes/oauth/cimd.php:87
+#: includes/oauth/cimd.php:92
 msgid "The result of the check for outside addresses"
 msgstr ""
 
-#: includes/oauth/cimd.php:127
+#: includes/oauth/cimd.php:132
 msgid "The marker for the web address default"
 msgstr ""
 
-#: includes/oauth/cimd.php:175
+#: includes/oauth/cimd.php:180
 msgid "This app sent a web address that this site cannot use to identify it."
 msgstr ""
 
-#: includes/oauth/cimd.php:176
+#: includes/oauth/cimd.php:181
 msgid "This site does not let apps identify themselves with a web address."
 msgstr ""
 
-#: includes/oauth/cimd.php:177
+#: includes/oauth/cimd.php:182
 msgid "This app needs a sign-in method that this site does not support."
 msgstr ""
 
-#: includes/oauth/cimd.php:178
+#: includes/oauth/cimd.php:183
 msgid "This app asked to send access to an address that is not in its own details."
 msgstr ""
 
-#: includes/oauth/cimd.php:179
+#: includes/oauth/cimd.php:184
 msgid "Too many sign-in attempts. Wait a minute, then try again."
 msgstr ""
 
-#: includes/oauth/cimd.php:180
+#: includes/oauth/cimd.php:185
 msgid "This app was revoked on this site and its removal is not finished. A site administrator can choose Finish removing on the Connection screen. After that it can be approved again."
 msgstr ""
 
-#: includes/oauth/cimd.php:181
+#: includes/oauth/cimd.php:186
 msgid "This site has reached its limit of connected apps. A site administrator can revoke apps that are no longer used."
 msgstr ""
 
-#: includes/oauth/cimd.php:182
+#: includes/oauth/cimd.php:187
 msgid "This connection could not be checked or saved. Please try again."
 msgstr ""
 
 #. translators: %s: host name of the app's server, for example claude.ai.
-#: includes/oauth/cimd.php:189
+#: includes/oauth/cimd.php:194
 #, php-format
 msgid "This site could not read this app's details from %s. The app's server may be down, or this site's host may be blocking the request."
 msgstr ""
 
 #. translators: %s: host name of the app's server, for example claude.ai.
-#: includes/oauth/cimd.php:193
+#: includes/oauth/cimd.php:198
 #, php-format
 msgid "The details at %s break the rules for connecting apps, so this site stopped the sign-in."
 msgstr ""
@@ -14009,28 +14039,29 @@ msgid "The authorization grant is invalid."
 msgstr ""
 
 #: includes/oauth/rest.php:629
-#: includes/oauth/rest.php:659
-#: includes/oauth/rest.php:684
-#: includes/oauth/rest.php:715
-#: includes/oauth/rest.php:762
-#: includes/oauth/rest.php:776
-#: includes/oauth/rest.php:843
+#: includes/oauth/rest.php:641
+#: includes/oauth/rest.php:667
+#: includes/oauth/rest.php:692
+#: includes/oauth/rest.php:723
+#: includes/oauth/rest.php:770
+#: includes/oauth/rest.php:784
+#: includes/oauth/rest.php:862
 #: includes/oauth/tokens.php:121
 #: includes/oauth/tokens.php:132
 #: includes/oauth/tokens.php:166
 msgid "The access token could not be issued."
 msgstr ""
 
-#: includes/oauth/rest.php:814
-#: includes/oauth/rest.php:850
+#: includes/oauth/rest.php:822
+#: includes/oauth/rest.php:869
 msgid "The refresh token grant is invalid."
 msgstr ""
 
-#: includes/oauth/rest.php:903
+#: includes/oauth/rest.php:922
 msgid "Too many revocation requests. Try again shortly."
 msgstr ""
 
-#: includes/oauth/rest.php:919
+#: includes/oauth/rest.php:938
 msgid "The token could not be revoked."
 msgstr ""
 

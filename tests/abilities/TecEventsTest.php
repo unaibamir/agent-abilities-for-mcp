@@ -276,6 +276,138 @@ final class TecEventsTest extends TestCase {
 		$this->assertNotInstanceOf( \WP_Error::class, $res );
 	}
 
+	/**
+	 * The Events Calendar works out the duration only when it gets both dates, and refuses the event
+	 * when the old duration no longer fits. So one date always travels with the stored other one.
+	 *
+	 * @dataProvider single_date_updates
+	 *
+	 * @param array<string,mixed> $input    The dates sent.
+	 * @param array<int,mixed>    $expected Stored start, end and duration afterwards.
+	 * @param array<string,mixed> $meta     Event meta that differs from a 09:00 to 12:30 event.
+	 */
+	public function test_update_event_with_one_date_recalculates_the_duration( array $input, array $expected, array $meta = array() ): void {
+		$id = $this->timed_event( $meta );
+
+		$res = aafm_exec_tec_update_event( array( 'event_id' => $id ) + $input );
+
+		$this->assertNotInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( $expected, $this->stored_dates( $id ) );
+		$this->assertNotInstanceOf(
+			\WP_Error::class,
+			aafm_exec_tec_update_event(
+				array(
+					'event_id' => $id,
+					'title'    => 'Later',
+				)
+			),
+			'The event stays editable.'
+		);
+	}
+
+	/**
+	 * One date sent, for a timed event, a stuck one, an all-day one and one across a clock change.
+	 *
+	 * @return array<string,array<int,array<int|string,mixed>>>
+	 */
+	public function single_date_updates(): array {
+		$all_day = array(
+			'_EventAllDay'    => 'yes',
+			'_EventStartDate' => '2027-02-01 00:00:00',
+			'_EventEndDate'   => '2027-02-03 23:59:59',
+			'_EventDuration'  => 259199,
+		);
+		return array(
+			'later start'         => array( array( 'start_date' => '2027-02-01 10:00:00' ), array( '2027-02-01 10:00:00', '2027-02-01 12:30:00', 9000 ) ),
+			'earlier end'         => array( array( 'end_date' => '2027-02-01 11:00:00' ), array( '2027-02-01 09:00:00', '2027-02-01 11:00:00', 7200 ) ),
+			'later end'           => array( array( 'end_date' => '2027-02-01 13:00:00' ), array( '2027-02-01 09:00:00', '2027-02-01 13:00:00', 14400 ) ),
+			'stuck event'         => array( array( 'end_date' => '2027-02-01 11:30:00' ), array( '2027-02-01 10:00:00', '2027-02-01 11:30:00', 5400 ), array( '_EventStartDate' => '2027-02-01 10:00:00' ) ),
+			'all-day, end day'    => array( array( 'end_date' => '2027-02-02' ), array( '2027-02-01 00:00:00', '2027-02-02 23:59:59', 172799 ), $all_day ),
+			'all-day, start day'  => array( array( 'start_date' => '2027-02-03 10:00:00' ), array( '2027-02-03 00:00:00', '2027-02-03 23:59:59', 86399 ), $all_day ),
+			'all-day turned off'  => array(
+				array(
+					'end_date' => '2027-02-01 15:00:00',
+					'all_day'  => false,
+				),
+				array( '2027-02-01 00:00:00', '2027-02-01 15:00:00', 54000 ),
+				$all_day,
+			),
+			'own timezone, clock' => array(
+				array( 'end_date' => '2027-03-14 04:00:00' ),
+				array( '2027-03-14 01:00:00', '2027-03-14 04:00:00', 7200 ),
+				array(
+					'_EventTimezone'  => 'America/New_York',
+					'_EventStartDate' => '2027-03-14 01:00:00',
+					'_EventEndDate'   => '2027-03-14 06:00:00',
+					'_EventDuration'  => 14400,
+				),
+			),
+		);
+	}
+
+	public function test_update_event_refuses_one_date_past_the_other_and_writes_nothing(): void {
+		$id    = $this->timed_event();
+		$title = get_post( $id )->post_title;
+		$res   = aafm_exec_tec_update_event(
+			array(
+				'event_id'   => $id,
+				'title'      => 'Not stored',
+				'start_date' => '2027-02-01 12:30:01',
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'aafm_invalid_event_dates', $res->get_error_code() );
+		$this->assertSame( $title, get_post( $id )->post_title );
+		$this->assertSame( array( '2027-02-01 09:00:00', '2027-02-01 12:30:00', 12600 ), $this->stored_dates( $id ) );
+	}
+
+	public function test_update_event_with_one_date_asks_for_both_when_the_other_was_never_set(): void {
+		$id = $this->timed_event();
+		delete_post_meta( $id, '_EventEndDate' );
+		$res = aafm_exec_tec_update_event(
+			array(
+				'event_id'   => $id,
+				'start_date' => '2027-02-01 10:00:00',
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'aafm_invalid_event_dates', $res->get_error_code() );
+		$this->assertStringContainsString( 'both', $res->get_error_message() );
+		$this->assertSame( '2027-02-01 09:00:00', get_post_meta( $id, '_EventStartDate', true ) );
+	}
+
+	/**
+	 * An event from 09:00 to 12:30, edited by an administrator.
+	 *
+	 * @param array<string,mixed> $meta Meta that differs.
+	 * @return int Event id.
+	 */
+	private function timed_event( array $meta = array() ): int {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id    = $this->create_event();
+		$meta += array(
+			'_EventStartDate' => '2027-02-01 09:00:00',
+			'_EventEndDate'   => '2027-02-01 12:30:00',
+			'_EventDuration'  => 12600,
+		);
+		foreach ( $meta as $key => $value ) {
+			update_post_meta( $id, $key, $value );
+		}
+		return $id;
+	}
+
+	/**
+	 * The stored start, end and duration.
+	 *
+	 * @param int $id Event id.
+	 * @return array<int,mixed>
+	 */
+	private function stored_dates( int $id ): array {
+		return array( get_post_meta( $id, '_EventStartDate', true ), get_post_meta( $id, '_EventEndDate', true ), (int) get_post_meta( $id, '_EventDuration', true ) );
+	}
+
 	public function test_create_event_names_the_end_before_start_problem(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 

@@ -1416,6 +1416,18 @@ if ( ! function_exists( 'tribe_get_end_date' ) ) {
 	}
 }
 
+if ( ! function_exists( 'tribe_beginning_of_day' ) ) {
+	/** @param string|null $date */
+	function tribe_beginning_of_day( $date = null ): string {
+		return '';
+	}
+
+	/** @param string|null $date */
+	function tribe_end_of_day( $date = null ): string {
+		return '';
+	}
+}
+
 if ( ! function_exists( 'tribe_event_is_all_day' ) ) {
 	/** @param int|null $event_id */
 	function tribe_event_is_all_day( $event_id = null ): bool {

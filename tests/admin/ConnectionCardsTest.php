@@ -621,7 +621,7 @@ class ConnectionCardsTest extends TestCase {
 
 	public function test_an_app_with_a_web_address_is_told_apart_by_its_host(): void {
 		$id     = $this->seed_app_with_an_address();
-		$name   = '<td>Claude<br><span class="aafm-muted">Identified by claude.ai</span></td>';
+		$name   = '<td>Claude<br><span class="aafm-muted aafm-app-host">Identified by claude.ai</span></td>';
 		$shared = 'Every device that uses an app identified by a web address with the same account shares one connection. Revoking it disconnects all of them.';
 
 		$html = $this->render( static fn() => aafm_render_clients_card( aafm_connection_clients_data() ) );

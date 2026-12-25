@@ -239,7 +239,7 @@ function aafm_connection_app_host_html( string $client_id ): string {
 		return '';
 	}
 	/* translators: %s: host name of the web address the app uses as its ID, for example claude.ai. */
-	return '<br><span class="aafm-muted">' . esc_html( sprintf( __( 'Identified by %s', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $client_id ) ) ) . '</span>';
+	return '<br><span class="aafm-muted aafm-app-host">' . esc_html( sprintf( __( 'Identified by %s', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $client_id ) ) ) . '</span>';
 }
 
 /**

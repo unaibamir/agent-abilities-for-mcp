@@ -322,6 +322,12 @@ body {
 			outline: none;
 			box-shadow: var(--aafm-ring);
 		}
+
+		/* Nothing to do yet, or waiting on its request. */
+		&[disabled] {
+			opacity: 0.5;
+			cursor: default;
+		}
 	}
 
 	.aafm-btn-primary {
@@ -2026,6 +2032,21 @@ body {
 			color: var(--aafm-text-subtle);
 			font-size: 13px;
 		}
+
+		/* Phones: the filter stays inside its card, and longer translations wrap to a second line. */
+		@media (max-width: 640px) {
+			.aafm-seg {
+				flex-wrap: wrap;
+				block-size: auto;
+				max-inline-size: 100%;
+				min-block-size: var(--aafm-control-h);
+
+				.aafm-seg-btn {
+					min-block-size: 26px;
+					padding-inline: 8px;
+				}
+			}
+		}
 	}
 
 	/* ---------- Activity log: 7-day summary, filter row, Live view ---------- */
@@ -2183,11 +2204,6 @@ body {
 			.aafm-pager-status { margin-inline-end: auto; }
 
 			a.aafm-btn { text-decoration: none; }
-		}
-
-		.aafm-btn[disabled] {
-			opacity: 0.5;
-			cursor: default;
 		}
 	}
 
@@ -2439,10 +2455,10 @@ body {
 		font-weight: 600;
 
 		/* Inside a pill the pill's own colour says what happened. */
-		&:not(.aafm-pill).aafm-status-denied { color: #b32d2e; }
-		&:not(.aafm-pill).aafm-status-error { color: #8a6d00; }
-		&:not(.aafm-pill).aafm-status-success { color: #1a7f37; }
-		&:not(.aafm-pill).aafm-status-started { color: #646970; }
+		&:not(.aafm-pill).aafm-status-denied { color: var(--aafm-red-text); }
+		&:not(.aafm-pill).aafm-status-error { color: var(--aafm-amber-text); }
+		&:not(.aafm-pill).aafm-status-success { color: var(--aafm-green-text); }
+		&:not(.aafm-pill).aafm-status-started { color: var(--aafm-text-subtle); }
 	}
 
 	/* One save affordance across every form tab: whether the Save sits in the sticky
@@ -2978,8 +2994,17 @@ body {
 			color: var(--aafm-text-subtle);
 		}
 
-		/* The id is already shortened, so keep it on one line instead of letting it wrap per character. */
+		/* A long host name under an app's name breaks instead of widening the table past its card. */
+		.aafm-app-host {
+			overflow-wrap: anywhere;
+		}
+
+		/* The id is already shortened, so keep it on one line instead of letting it wrap per character.
+		   A host name can still be long; the title and the Copy button hold the full id. */
 		.aafm-client-id-cell code {
+			max-inline-size: 14em;
+			overflow: hidden;
+			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
 
@@ -3027,12 +3052,6 @@ body {
 
 		.aafm-playbook-actions {
 			white-space: nowrap;
-		}
-
-		/* A starter already added, or a button waiting on its request. */
-		.aafm-btn[disabled] {
-			opacity: 0.5;
-			cursor: default;
 		}
 
 		.aafm-table-wrap,

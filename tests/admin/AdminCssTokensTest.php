@@ -147,6 +147,24 @@ final class AdminCssTokensTest extends TestCase {
 		$this->assertStringContainsString( '.aafm-savebar:is(a,button,input){scroll-margin-block-end:0;}', $css, 'The bar holds still itself.' );
 	}
 
+	public function test_the_status_words_use_the_text_tokens(): void {
+		$css = self::squash( self::css() );
+		foreach ( array(
+			'denied'  => 'red-text',
+			'error'   => 'amber-text',
+			'success' => 'green-text',
+			'started' => 'text-subtle',
+		) as $status => $token ) {
+			$this->assertStringContainsString( ".aafm-status-{$status}{color:var(--aafm-{$token});}", $css );
+		}
+	}
+
+	public function test_one_rule_shows_every_button_that_does_nothing(): void {
+		$css = self::squash( self::css() );
+		$this->assertSame( 1, substr_count( $css, '&[disabled]{opacity:0.5;cursor:default;}' ), 'In the shared button block.' );
+		$this->assertStringNotContainsString( '.aafm-btn[disabled]{', $css, 'No area has a copy of its own.' );
+	}
+
 	public function test_the_panel_of_a_tab_shows_that_it_has_the_focus(): void {
 		$this->assertStringContainsString( 'summary:focus-visible,.aafm-subject-panel:focus-visible{outline:none;box-shadow:var(--aafm-ring);}', self::squash( self::css() ) );
 	}

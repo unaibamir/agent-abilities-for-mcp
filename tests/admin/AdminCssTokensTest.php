@@ -150,4 +150,15 @@ final class AdminCssTokensTest extends TestCase {
 	public function test_the_panel_of_a_tab_shows_that_it_has_the_focus(): void {
 		$this->assertStringContainsString( 'summary:focus-visible,.aafm-subject-panel:focus-visible{outline:none;box-shadow:var(--aafm-ring);}', self::squash( self::css() ) );
 	}
+
+	/**
+	 * Forced colours drop every background, and a switch and a chosen filter are drawn with nothing else.
+	 */
+	public function test_forced_colours_keep_the_switches_and_the_chosen_filter(): void {
+		$css    = self::squash( self::css() );
+		$forced = substr( $css, (int) strpos( $css, '@media(forced-colors:active)' ) );
+		$this->assertStringContainsString( '.aafm-wrap.aafm-switch-track{forced-color-adjust:none;}', $forced );
+		$this->assertStringContainsString( '.aafm-wrap:is(.aafm-subject-tabs,.aafm-subtabs):is(.is-active,.current),.aafm-wrap.aafm-filter-btn.is-active,.aafm-wrap.aafm-client.on,', $forced );
+		$this->assertStringContainsString( '.aafm-wrap.aafm-seg:is(.on,.is-active){outline:1pxdashed;outline-offset:-2px;}', $forced );
+	}
 }

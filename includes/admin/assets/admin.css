@@ -3932,9 +3932,22 @@ body {
 		border-block-end-color: Canvas;
 	}
 
+	/* What is chosen is told by its background elsewhere, and that is gone here. */
+	.aafm-wrap :is(.aafm-subject-tabs, .aafm-subtabs) :is(.is-active, .current),
+	.aafm-wrap .aafm-filter-btn.is-active,
 	.aafm-wrap .aafm-client.on,
 	.aafm-qc-overlay .aafm-client.on {
 		border-style: dashed;
+	}
+
+	.aafm-wrap .aafm-seg :is(.on, .is-active) {
+		outline: 1px dashed;
+		outline-offset: -2px;
+	}
+
+	/* A switch is painted with backgrounds only, so it keeps its own colours. */
+	.aafm-wrap .aafm-switch-track {
+		forced-color-adjust: none;
 	}
 
 	/* Every switch (including the wizard's, which is .aafm-switch--lg) hides its real

@@ -109,7 +109,7 @@ A plugin that doesn't declare its reads as read-only has them treated as writes,
 
 = Built on the Abilities API and the MCP Adapter =
 
-WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install.
+WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled.
 
 = Page builders: Avada and WPBakery editable, the rest refused =
 
@@ -123,7 +123,7 @@ It's a poor fit if you want every tool on from day one, or an undo for every kin
 
 = Compatible clients =
 
-Any MCP client that can reach your endpoint can connect. Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. The Gemini app has no known way to add a custom MCP server. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
+Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. Google offers custom apps in the Gemini app to US adults with a personal account; we have not tested one with this plugin. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
 
 = Disclaimer =
 

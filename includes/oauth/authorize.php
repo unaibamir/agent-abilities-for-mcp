@@ -614,7 +614,7 @@ function aafm_oauth_local_error_help( WP_Error $error ): string {
  * @return string
  */
 function aafm_oauth_local_error_html( string $message, string $help = '' ): string {
-	return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
+	return '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '" dir="' . ( is_rtl() ? 'rtl' : 'ltr' ) . '"><head><meta charset="utf-8"><title>'
 		. esc_html__( 'Authorization error', 'agent-abilities-for-mcp' )
 		. '</title></head><body><p>'
 		. esc_html( $message )

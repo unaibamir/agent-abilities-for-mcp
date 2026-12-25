@@ -296,7 +296,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	);
 
 	echo '<!DOCTYPE html>';
-	echo '<html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '">';
+	echo '<html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '" dir="' . ( is_rtl() ? 'rtl' : 'ltr' ) . '">';
 	echo '<head>';
 	echo '<meta charset="utf-8">';
 	echo '<meta name="viewport" content="width=device-width, initial-scale=1">';

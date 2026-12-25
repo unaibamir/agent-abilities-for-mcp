@@ -1049,6 +1049,23 @@ class AuthorizeTest extends TestCase {
 		$this->assertStringNotContainsString( '<img', $html );
 	}
 
+	/**
+	 * Both pages are built without the theme, so each one has to say its own language and direction.
+	 */
+	public function test_the_approval_and_error_pages_follow_the_direction_of_the_site(): void {
+		$old = $GLOBALS['wp_locale']->text_direction;
+		try {
+			foreach ( array( 'ltr', 'rtl' ) as $direction ) {
+				$GLOBALS['wp_locale']->text_direction = $direction;
+				$html                                 = '<html lang="' . get_bloginfo( 'language' ) . '" dir="' . $direction . '">';
+				$this->assertStringContainsString( $html, $this->consent_html() );
+				$this->assertStringContainsString( $html, aafm_oauth_local_error_html( 'Wrong address.' ) );
+			}
+		} finally {
+			$GLOBALS['wp_locale']->text_direction = $old;
+		}
+	}
+
 	public function test_the_consent_page_says_where_an_apps_details_come_from(): void {
 		$own = 'This app registered itself and has not been reviewed by anyone.';
 		$this->assertStringContainsString( $own, $this->consent_html() );

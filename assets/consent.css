@@ -45,6 +45,7 @@ h1 strong{font-weight:700;}
 .avatar.site img{width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;}
 .flow{display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text-muted);}
 .flow svg{display:block;}
+[dir="rtl"] .flow svg{transform:scaleX(-1);}
 .flow span{font-size:10px; letter-spacing:.05em; text-transform:uppercase; font-weight:600;}
 .acting{margin:0 28px 14px; padding:14px 16px; background:var(--amber-soft); border:1px solid var(--amber-border);
 	border-radius:var(--radius); display:flex; gap:12px; align-items:flex-start;}
@@ -61,11 +62,11 @@ h1 strong{font-weight:700;}
 .dest-line .dest-label{color:var(--text-muted);}
 .dest-line .dest-host{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#fff;
 	border:1px solid var(--red-border); border-radius:5px; padding:2px 7px; font-size:12.5px; font-weight:600;
-	color:var(--red-text); word-break:break-all;}
+	color:var(--red-text); word-break:break-all; direction:ltr;}
 .destination .unverified{margin:0; font-size:12.5px; line-height:1.45; color:var(--red-text);}
 .destination .badge{display:inline-flex; align-items:center; gap:4px; font-weight:700; font-size:11px;
 	letter-spacing:.02em; text-transform:uppercase; color:var(--red-text); background:#fff;
-	border:1px solid var(--red-border); border-radius:5px; padding:1px 7px; margin-right:4px; white-space:nowrap;}
+	border:1px solid var(--red-border); border-radius:5px; padding:1px 7px; margin-inline-end:4px; white-space:nowrap;}
 .destination .badge svg{flex:0 0 auto;}
 .hi-priv{margin:0 28px 14px; padding:14px 16px; background:var(--red-soft); border:1px solid var(--red-border);
 	border-radius:var(--radius); display:flex; gap:12px; align-items:flex-start;}

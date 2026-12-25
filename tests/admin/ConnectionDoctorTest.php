@@ -813,6 +813,20 @@ final class ConnectionDoctorTest extends TestCase {
 	}
 
 	/**
+	 * Port 443 is what https means without a port, on either side.
+	 */
+	public function test_an_address_on_the_same_site_and_port_is_the_same_route(): void {
+		$route = '/agent-abilities-for-mcp/oauth/register';
+		$same  = static fn( string $served, string $ours ): bool => aafm_doctor_same_route( $served . '/wp-json' . $route, $ours . '/wp-json' . $route, $route );
+		$this->assertTrue( $same( 'https://site.example:443', 'https://site.example' ) );
+		$this->assertTrue( $same( 'https://site.example', 'https://site.example:443' ) );
+		$this->assertTrue( $same( 'https://site.example:8443', 'https://site.example:8443' ) );
+		$this->assertFalse( $same( 'https://site.example:8443', 'https://site.example' ) );
+		$this->assertFalse( $same( 'https://site.example', 'https://site.example:8443' ) );
+		$this->assertFalse( $same( 'https://site.example:80', 'https://site.example' ) );
+	}
+
+	/**
 	 * A page cache or another plugin can answer for the discovery address. Every difference that
 	 * decides how an app signs in is reported.
 	 */
@@ -838,6 +852,8 @@ final class ConnectionDoctorTest extends TestCase {
 			'registration on another host'       => array( array( $register => 'https://other.example/wp-json/agent-abilities-for-mcp/oauth/register' ) + $now, true ),
 			'another host, plain permalinks'     => array( array( $register => 'http://other.example/?rest_route=/agent-abilities-for-mcp/oauth/register' ) + $now, true ),
 			'registration on another scheme'     => array( array( $register => set_url_scheme( $now[ $register ], 'https' ) ) + $now, true ),
+			'registration on another port'       => array( array( $register => str_replace( 'example.org', 'example.org:8443', $now[ $register ] ) ) + $now, true ),
+			'the default port, written out'      => array( array( $register => str_replace( 'example.org', 'example.org:80', $now[ $register ] ) ) + $now, false ),
 			'the route in some other argument'   => array( array( $register => home_url( '/?next=/agent-abilities-for-mcp/oauth/register' ) ) + $now, true ),
 			'the route in front of a longer one' => array( array( $register => home_url( '/wp-json/agent-abilities-for-mcp/oauth/register/other' ) ) + $now, true ),
 			'capitals in the host'               => array( array( $register => str_replace( 'example.org', 'Example.ORG', $now[ $register ] ) ) + $now, false ),

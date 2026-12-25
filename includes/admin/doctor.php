@@ -845,8 +845,8 @@ function aafm_doctor_check_oauth_discovery(): array {
 
 /**
  * Whether the served authorization server document tells apps something else about signing in than
- * this site would. The registration address must be on this site's own scheme and host and lead to our
- * route; the path in front of the route may differ, because a translation plugin can put a language
+ * this site would. The registration address must be on this site's own scheme, host and port and lead to
+ * our route; the path in front of the route may differ, because a translation plugin can put a language
  * folder there.
  *
  * @param array<mixed> $served The document as it arrived.
@@ -862,8 +862,8 @@ function aafm_doctor_sign_in_details_differ( array $served ): bool {
 }
 
 /**
- * Whether an address is on the scheme and host of one of ours and leads to a REST route, by path or by
- * the rest_route argument.
+ * Whether an address is on the scheme, host and port of one of ours and leads to a REST route, by path
+ * or by the rest_route argument.
  *
  * @param string $served The address to check.
  * @param string $ours   Our own address.
@@ -871,11 +871,10 @@ function aafm_doctor_sign_in_details_differ( array $served ): bool {
  * @return bool
  */
 function aafm_doctor_same_route( string $served, string $ours, string $route ): bool {
-	$origin = static fn( string $url ): string => strtolower( wp_parse_url( $url, PHP_URL_SCHEME ) . '://' . wp_parse_url( $url, PHP_URL_HOST ) );
-	$query  = array();
+	$query = array();
 	wp_parse_str( (string) wp_parse_url( $served, PHP_URL_QUERY ), $query );
 	$path = rawurldecode( (string) wp_parse_url( $served, PHP_URL_PATH ) );
-	return $origin( $served ) === $origin( $ours ) && ( substr( $path, -strlen( $route ) ) === $route || ( $query['rest_route'] ?? '' ) === $route );
+	return aafm_site_origin( $served ) === aafm_site_origin( $ours ) && ( substr( $path, -strlen( $route ) ) === $route || ( $query['rest_route'] ?? '' ) === $route );
 }
 
 /**

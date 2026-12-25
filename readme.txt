@@ -383,8 +383,8 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 * **Feature:** Apps such as Claude, ChatGPT and VS Code can identify themselves with a web address instead of registering on your site first. It is on by default unless you had turned Dynamic client registration off, it has its own switch on the Connection screen, and a person still approves every new connection.
 * **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
 * **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
-* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work.
-* **Fix:** Notices from other plugins showed above the plugin header; they now show between the header and the tabs. The approval page now follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+* **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` lost characters in titles, SEO fields and schemas; they are now stored as sent. Moving only the start or the end of an event in The Events Calendar no longer fails, and GeoDirectory addresses keep quotes and backslashes. The bundled MCP Adapter is now 0.7.4.
 
 = 1.13.2 =
 

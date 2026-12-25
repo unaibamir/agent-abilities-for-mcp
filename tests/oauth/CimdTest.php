@@ -549,6 +549,10 @@ final class CimdTest extends TestCase {
 		$this->assertSame( 'cimd:rate_limit', $this->last_detail() );
 	}
 
+	public function test_the_error_page_fits_a_phone(): void {
+		$this->assertStringContainsString( '<meta name="viewport" content="width=device-width, initial-scale=1">', aafm_oauth_local_error_html( 'x' ) );
+	}
+
 	private const COPY_TEXT = 'This site could not read the live details just now, so it used a copy that comes with the plugin and may be out of date.';
 
 	public function test_the_copy_stands_in_when_no_document_arrives(): void {

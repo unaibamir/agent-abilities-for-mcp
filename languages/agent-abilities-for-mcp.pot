@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T23:14:12+05:00\n"
+"POT-Creation-Date: 2026-12-25T23:27:14+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -14811,7 +14811,7 @@ msgid "Too many requests were sent during one purge."
 msgstr ""
 
 #. translators: %s: the name of the input field that held the URL.
-#: includes/text.php:200
+#: includes/text.php:201
 #, php-format
 msgid "The %s value is not a valid URL, so nothing was changed. Use an https:// or http:// address, a mailto: or tel: link, a path starting with /, or an anchor starting with #."
 msgstr ""

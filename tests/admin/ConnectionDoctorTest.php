@@ -943,7 +943,7 @@ final class ConnectionDoctorTest extends TestCase {
 		$row = $this->row( $this->rows_for_served( aafm_oauth_authorization_server_metadata() ), 'cimd' );
 		$this->assertSame( array( 'warn', 'you' ), array( $row['status'], $row['who'] ) );
 		$this->assertSame( 'blocked_by_site', $row['code'] );
-		$this->assertSame( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address. They register themselves instead. Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL.', $row['detail'] );
+		$this->assertSame( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address. They register themselves instead. Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL. That also lets WordPress and your other plugins contact outside addresses, so leave it in place if apps can register themselves.', $row['detail'] );
 	}
 
 	/**

@@ -902,7 +902,7 @@ function aafm_doctor_check_cimd(): array {
 		'blocked_by_site' => array(
 			'you',
 			__( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
-			__( 'Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL.', 'agent-abilities-for-mcp' ),
+			__( 'Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL. That also lets WordPress and your other plugins contact outside addresses, so leave it in place if apps can register themselves.', 'agent-abilities-for-mcp' ),
 		),
 		'proxy'           => array(
 			'',

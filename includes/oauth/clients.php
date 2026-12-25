@@ -435,11 +435,11 @@ function aafm_oauth_count_active_clients(): int {
 /**
  * Validate a single redirect URI against the registration allowlist.
  *
- * Enforces: non-empty and at most 2048 bytes; printable ASCII only; no wildcard anywhere; no
- * fragment and no userinfo component; a plain host; and a scheme of exactly https, or http only
- * when the host is a loopback address (localhost, 127.0.0.1, ::1). The scheme is
- * matched against an explicit allowlist so odd-parsing values such as
- * "javascript:alert(1)" cannot slip through.
+ * Enforces: non-empty and at most 2048 bytes; valid UTF-8 without a space, a control or format
+ * character or a backslash; no wildcard anywhere; no fragment and no userinfo component; a plain
+ * ASCII host; and a scheme of exactly https, or http only when the host is a loopback address
+ * (localhost, 127.0.0.1, ::1). The scheme is matched against an explicit allowlist so odd-parsing
+ * values such as "javascript:alert(1)" cannot slip through.
  *
  * @param string $uri Candidate redirect URI.
  * @return bool True when the URI is allowed.
@@ -449,11 +449,11 @@ function aafm_oauth_validate_redirect_uri( string $uri ): bool {
 		return false;
 	}
 
-	// Printable ASCII without a space, checked on the exact bytes we store. wp_parse_url() strips
-	// control characters (CR, LF, TAB, NUL, …) before parsing, so the host would validate clean while
-	// the raw string still carries them - a header-splitting / open-redirect seed. A foreign letter in
-	// the host could pass for a known name on the approval page; such a domain has an xn-- form.
-	if ( 1 !== preg_match( '/\A[\x21-\x7E]+\z/', $uri ) ) {
+	// Checked on the exact bytes we store. wp_parse_url() strips control characters (CR, LF, TAB, NUL, …)
+	// before parsing, so the host would validate clean while the raw string still carries them - a
+	// header-splitting / open-redirect seed. Browsers read a backslash as a slash. Other letters may
+	// stand in the path and query, and wp_redirect() percent-encodes them. Broken UTF-8 does not match.
+	if ( 1 !== preg_match( '/\A[^\p{Z}\p{Cc}\p{Cf}\x5C]+\z/u', $uri ) ) {
 		return false;
 	}
 
@@ -476,7 +476,8 @@ function aafm_oauth_validate_redirect_uri( string $uri ): bool {
 	$host   = isset( $parts['host'] ) ? strtolower( $parts['host'] ) : '';
 
 	// A host name, an IPv4 address or a bracketed IPv6 address. The host goes into the policy header of
-	// the approval page, where a ";" would start a directive of the app's own.
+	// the approval page, where a ";" would start a directive of the app's own. A foreign letter could
+	// pass for a known name on that page; such a domain has an xn-- form.
 	if ( 1 !== preg_match( '/\A(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])\z/', $host ) ) {
 		return false;
 	}

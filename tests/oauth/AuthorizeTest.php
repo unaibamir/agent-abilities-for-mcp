@@ -1274,9 +1274,10 @@ class AuthorizeTest extends TestCase {
 	 *
 	 * @param string $client   Client id.
 	 * @param string $redirect Captured redirect URL carrying the code.
+	 * @param string $uri      The app's registered address.
 	 * @return array<string,mixed> The token response body.
 	 */
-	private function redeem( string $client, string $redirect ): array {
+	private function redeem( string $client, string $redirect, string $uri = 'https://app.example/cb' ): array {
 		$query = array();
 		wp_parse_str( (string) wp_parse_url( $redirect, PHP_URL_QUERY ), $query );
 		$request = new \WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
@@ -1284,7 +1285,7 @@ class AuthorizeTest extends TestCase {
 			array(
 				'grant_type'    => 'authorization_code',
 				'code'          => (string) ( $query['code'] ?? '' ),
-				'redirect_uri'  => 'https://app.example/cb',
+				'redirect_uri'  => $uri,
 				'client_id'     => $client,
 				'code_verifier' => 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
 			)
@@ -1780,6 +1781,30 @@ class AuthorizeTest extends TestCase {
 			aafm_oauth_record_consent( $user, $client );
 		}
 		$this->assertStringStartsWith( 'https://app.example/cb?code=', (string) $this->authorize( $this->authorize_query( $client, 'https://app.example/cb' ) )['redirect'], 'Its other address still works.' );
+	}
+
+	/**
+	 * Accented letters in the path and query are fine. They leave this site percent-encoded, and only the
+	 * plain host gets into the policy of the approval page.
+	 */
+	public function test_an_address_with_accented_letters_signs_in(): void {
+		$this->acting_as( 'administrator' );
+		$uri    = "https://app.example/caf\u{e9}?x=\u{e9}";
+		$client = $this->register_client( $uri );
+		$query  = $this->authorize_query( $client, $uri );
+		$this->assertSame( $uri, $this->query_of( $this->login_return( $query ) )['redirect_uri'] ?? null );
+		$this->assertStringContainsString( "form-action 'self' https://app.example;", aafm_oauth_consent_csp( aafm_oauth_redirect_uri_origin( $uri ) ) );
+
+		$page = $this->authorize( $query );
+		$this->assertSame( 200, $page['status'] );
+		$denied = (string) $this->submit_form( $page['html'], 'deny' )['redirect'];
+		$this->assertStringStartsWith( 'https://app.example/caf%C3%A9?x=%C3%A9&error=access_denied', $denied );
+		$this->assertDoesNotMatchRegularExpression( '/[^\x21-\x7E]/', $denied );
+
+		$back = (string) $this->submit_form( $page['html'] )['redirect'];
+		$this->assertStringStartsWith( 'https://app.example/caf%C3%A9?x=%C3%A9&code=', $back );
+		$this->assertDoesNotMatchRegularExpression( '/[^\x21-\x7E]/', $back );
+		$this->assertArrayHasKey( 'access_token', $this->redeem( $client, $back, $uri ) );
 	}
 
 	public function test_a_refused_state_leaves_one_row_that_does_not_hold_it(): void {

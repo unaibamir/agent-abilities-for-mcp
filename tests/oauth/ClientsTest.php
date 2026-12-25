@@ -179,7 +179,7 @@ class ClientsTest extends TestCase {
 	 * The host goes into the security policy of the approval page and onto the page itself, so it holds
 	 * only the characters of a host name.
 	 */
-	public function test_refuses_an_address_with_anything_but_plain_characters_or_with_a_broken_host(): void {
+	public function test_refuses_an_address_with_a_broken_host_or_a_character_that_cannot_be_seen(): void {
 		foreach (
 			array(
 				'https://x;frame-ancestors evil.example/cb',
@@ -189,10 +189,21 @@ class ClientsTest extends TestCase {
 				'https://%61pp.example/cb',
 				'https://app.example\\.evil.example/cb',
 				"https://\u{441}laude.ai/cb",
-				"https://app.example/\u{e9}",
+				"https://caf\u{e9}.example/caf\u{e9}",
 				'https://app.example/a b',
 				"https://app.example/a\u{a0}b",
+				"https://app.example/a\u{3000}b",
+				"https://app.example/a\u{200b}b",
+				"https://app.example/a\u{202e}b",
+				"https://app.example/a\u{2028}b",
+				"https://app.example/a\u{85}b",
+				"https://app.example/\u{e9}\r\nX-Other: 1",
+				"https://app.example/\u{e9}\0",
+				'https://app.example/a\\b',
 				'https://app.example/cb?a=b c',
+				'https://app.example/cb?a=b\\c',
+				"https://app.example/caf\xE9",
+				"https://app.example/\xC0\xAF",
 			) as $uri
 		) {
 			$this->assertFalse( aafm_oauth_validate_redirect_uri( $uri ), $uri );
@@ -208,6 +219,8 @@ class ClientsTest extends TestCase {
 			'https://xn--laude-0ye.ai/cb',
 			'https://203.0.113.10/cb',
 			'https://[2001:db8::1]:8443/cb',
+			"https://app.example/caf\u{e9}?x=\u{e9}",
+			"https://app.example/\u{65e5}\u{672c}/\u{1f600}",
 			'https://app.example/a%2Fb%20c/%C3%A9?next=%2Fx%3Fy%3D1&z=~!$\'(),;:@[]',
 			'http://[::1]:5/cb',
 			'http://127.0.0.1:33418/',

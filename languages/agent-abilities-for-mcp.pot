@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T09:47:03+05:00\n"
+"POT-Creation-Date: 2026-12-25T10:16:09+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -1611,7 +1611,7 @@ msgstr ""
 #: includes/abilities/media.php:1602
 #: includes/abilities/media.php:1612
 #: includes/abilities/media.php:1656
-#: includes/oauth/cimd.php:332
+#: includes/oauth/cimd.php:333
 msgid "The URL could not be fetched."
 msgstr ""
 
@@ -5972,7 +5972,7 @@ msgstr ""
 #: includes/admin/connection.php:738
 #: includes/admin/connection.php:773
 #: includes/admin/connection.php:836
-#: includes/admin/doctor.php:1121
+#: includes/admin/doctor.php:1120
 #: includes/admin/notifications.php:313
 #: includes/admin/notifications.php:383
 #: includes/admin/page.php:739
@@ -9079,107 +9079,107 @@ msgstr ""
 msgid "OAuth discovery is current"
 msgstr ""
 
-#: includes/admin/doctor.php:887
+#: includes/admin/doctor.php:886
 msgid "App details by web address"
 msgstr ""
 
 #. translators: 1: the site's sign-in address for apps, 2: the address of this plugin's REST routes, 3: the login page address.
-#: includes/admin/doctor.php:890
+#: includes/admin/doctor.php:889
 #, php-format
 msgid "This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow a web address inside requests to %1$s, %2$s and %3$s on this site, and to keep the firewall's other rules on for them. If the firewall also stops Revoke, Pause all access still works, but it stops every connection until you resume. If a sign-in fails, search the Activity Log for cimd to see why."
 msgstr ""
 
-#: includes/admin/doctor.php:894
+#: includes/admin/doctor.php:893
 msgid "Dynamic client registration is off too, so new apps cannot connect."
 msgstr ""
 
 #. translators: the switch for app details by web address is off. A sentence about how apps connect instead follows.
-#: includes/admin/doctor.php:897
+#: includes/admin/doctor.php:896
 msgid "Off."
 msgstr ""
 
-#: includes/admin/doctor.php:898
+#: includes/admin/doctor.php:897
 msgid "Apps register themselves instead."
 msgstr ""
 
-#: includes/admin/doctor.php:905
+#: includes/admin/doctor.php:904
 msgid "WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:906
-msgid "Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL."
+#: includes/admin/doctor.php:905
+msgid "Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL. That also lets WordPress and your other plugins contact outside addresses, so leave it in place if apps can register themselves."
 msgstr ""
 
-#: includes/admin/doctor.php:910
+#: includes/admin/doctor.php:909
 msgid "This site sends its requests through a proxy, and this plugin does not read app details through one, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:915
+#: includes/admin/doctor.php:914
 msgid "PHP on this site has no cURL extension, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:916
+#: includes/admin/doctor.php:915
 msgid "Ask your host to turn the extension on."
 msgstr ""
 
-#: includes/admin/doctor.php:921
+#: includes/admin/doctor.php:920
 msgid "The result of the check for outside addresses could not be saved, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:922
+#: includes/admin/doctor.php:921
 msgid "Choose Check my connection to run it again."
 msgstr ""
 
-#: includes/admin/doctor.php:929
+#: includes/admin/doctor.php:928
 msgid "This site could not reach api.wordpress.org, so apps are not told that they can use a web address."
 msgstr ""
 
-#: includes/admin/doctor.php:930
+#: includes/admin/doctor.php:929
 msgid "Ask your host to allow outgoing HTTPS requests."
 msgstr ""
 
-#: includes/admin/doctor.php:932
+#: includes/admin/doctor.php:931
 msgid "They register themselves instead."
 msgstr ""
 
-#: includes/admin/doctor.php:981
+#: includes/admin/doctor.php:980
 msgid "Other MCP servers"
 msgstr ""
 
-#: includes/admin/doctor.php:983
+#: includes/admin/doctor.php:982
 msgid "Another plugin on this site, such as WP Rocket or Rank Math, also runs an MCP server. Both plugins use the same two discovery addresses and this plugin answers them first, so an AI client that tries to connect to that server can be sent to this one and may refuse to connect. This plugin has not switched anything off."
 msgstr ""
 
-#: includes/admin/doctor.php:986
+#: includes/admin/doctor.php:985
 msgid "Another plugin on this site, such as WP Rocket or Rank Math, also runs an MCP server. It answers its own discovery addresses."
 msgstr ""
 
-#: includes/admin/doctor.php:1001
+#: includes/admin/doctor.php:1000
 msgid "Agent access is not paused"
 msgstr ""
 
-#: includes/admin/doctor.php:1001
+#: includes/admin/doctor.php:1000
 msgid "Pause all access is on, so every agent is refused with a 403 Forbidden until you resume it. The endpoint check below uses a test request, not an agent, so it can still pass. Choose Resume all access in the Pause all access card on this tab."
 msgstr ""
 
-#: includes/admin/doctor.php:1144
-#: includes/admin/doctor.php:1148
+#: includes/admin/doctor.php:1143
+#: includes/admin/doctor.php:1147
 msgid "Check my connection"
 msgstr ""
 
-#: includes/admin/doctor.php:1146
+#: includes/admin/doctor.php:1145
 msgid "These checks run from this site's own server. With OAuth and \"Let apps identify themselves with a web address\" on, one of them requests a small public version list from api.wordpress.org. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one."
 msgstr ""
 
-#: includes/admin/doctor.php:1149
+#: includes/admin/doctor.php:1148
 msgid "Copy report for support"
 msgstr ""
 
-#: includes/admin/doctor.php:1150
+#: includes/admin/doctor.php:1149
 msgid "Show passing checks"
 msgstr ""
 
-#: includes/admin/doctor.php:1153
+#: includes/admin/doctor.php:1152
 msgid "Everything this check covers looks fine. Turn on \"Show passing checks\" to see each result."
 msgstr ""
 
@@ -13762,54 +13762,54 @@ msgstr ""
 msgid "Could not record your approval. Please try again."
 msgstr ""
 
-#: includes/oauth/cimd.php:92
+#: includes/oauth/cimd.php:93
 msgid "The result of the check for outside addresses"
 msgstr ""
 
-#: includes/oauth/cimd.php:132
+#: includes/oauth/cimd.php:133
 msgid "The marker for the web address default"
 msgstr ""
 
-#: includes/oauth/cimd.php:180
+#: includes/oauth/cimd.php:181
 msgid "This app sent a web address that this site cannot use to identify it."
 msgstr ""
 
-#: includes/oauth/cimd.php:181
+#: includes/oauth/cimd.php:182
 msgid "This site does not let apps identify themselves with a web address."
 msgstr ""
 
-#: includes/oauth/cimd.php:182
+#: includes/oauth/cimd.php:183
 msgid "This app needs a sign-in method that this site does not support."
 msgstr ""
 
-#: includes/oauth/cimd.php:183
+#: includes/oauth/cimd.php:184
 msgid "This app asked to send access to an address that is not in its own details."
 msgstr ""
 
-#: includes/oauth/cimd.php:184
+#: includes/oauth/cimd.php:185
 msgid "Too many sign-in attempts. Wait a minute, then try again."
 msgstr ""
 
-#: includes/oauth/cimd.php:185
+#: includes/oauth/cimd.php:186
 msgid "This app was revoked on this site and its removal is not finished. A site administrator can choose Finish removing on the Connection screen. After that it can be approved again."
 msgstr ""
 
-#: includes/oauth/cimd.php:186
+#: includes/oauth/cimd.php:187
 msgid "This site has reached its limit of connected apps. A site administrator can revoke apps that are no longer used."
 msgstr ""
 
-#: includes/oauth/cimd.php:187
+#: includes/oauth/cimd.php:188
 msgid "This connection could not be checked or saved. Please try again."
 msgstr ""
 
 #. translators: %s: host name of the app's server, for example claude.ai.
-#: includes/oauth/cimd.php:194
+#: includes/oauth/cimd.php:195
 #, php-format
 msgid "This site could not read this app's details from %s. The app's server may be down, or this site's host may be blocking the request."
 msgstr ""
 
 #. translators: %s: host name of the app's server, for example claude.ai.
-#: includes/oauth/cimd.php:198
+#: includes/oauth/cimd.php:199
 #, php-format
 msgid "The details at %s break the rules for connecting apps, so this site stopped the sign-in."
 msgstr ""

@@ -48,17 +48,23 @@ const top = ( page, selector, offset = 60 ) =>
 			window.scrollBy( 0, -by );
 		}, offset )
 		.catch( () => {} );
-// The text inside the frame. The plugin's own help further down the page may name other products.
+// The text inside the frame, with the chosen option of every select, which has no box of its own.
+// The plugin's own help further down the page may name other products.
 const frameText = ( page ) =>
 	page.evaluate( () => {
+		const inFrame = ( rects ) => [ ...rects ].some( ( r ) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth );
 		const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_TEXT );
 		const range = document.createRange();
 		const found = [];
 		while ( walker.nextNode() ) {
 			range.selectNodeContents( walker.currentNode );
-			const seen = [ ...range.getClientRects() ].some( ( r ) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth );
-			if ( seen ) {
+			if ( inFrame( range.getClientRects() ) ) {
 				found.push( walker.currentNode.data );
+			}
+		}
+		for ( const select of document.querySelectorAll( 'select' ) ) {
+			if ( inFrame( select.getClientRects() ) ) {
+				found.push( ...[ ...select.selectedOptions ].map( ( option ) => option.text ) );
 			}
 		}
 		return found.join( ' ' );

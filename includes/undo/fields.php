@@ -493,7 +493,8 @@ function aafm_undo_write_fields( string $object_type, int $object_id, array $val
 				// The AIOSEO save above can write a NULL into its mirror row; a recorded value without one
 				// means that row came after the change, so it goes before the exact restore.
 				aafm_meta_delete_null_rows( $object_type, $object_id, $name );
-				aafm_meta_restore_rows( $object_type, $object_id, $name, array_map( 'strval', (array) $value ) );
+				$rows = array_map( 'strval', (array) $value );
+				aafm_with_percent_codes_kept( $rows, static fn() => aafm_meta_restore_rows( $object_type, $object_id, $name, $rows ) );
 			}
 			// Rank Math's sitemap reads rank_math_robots but only invalidates on a post save, so a bare
 			// meta write needs the same nudge the forward tool gives (rankmath.php).

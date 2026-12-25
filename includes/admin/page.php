@@ -852,7 +852,7 @@ function aafm_save_post_types_section( array $posted, bool $refuse_additions = f
 
 /**
  * Shared line-by-line sanitizer for a posted meta-key textarea: split on newlines, trim,
- * run through aafm_sanitize_plain_text() (never sanitize_key(), which would strip `*`),
+ * run through aafm_sanitize_identifier() (never sanitize_key(), which would strip `*`),
  * drop empties, optionally drop hard-blocked keys, and de-duplicate.
  *
  * $hard_block is null for a deny-list field (denied keys are never filtered - denying an
@@ -873,7 +873,7 @@ function aafm_sanitize_meta_keys_lines( array $posted, string $field, ?callable 
 	$raw  = isset( $posted[ $field ] ) ? (string) $posted[ $field ] : '';
 	$keys = array();
 	foreach ( (array) preg_split( '/\r\n|\r|\n/', $raw ) as $line ) {
-		$key = aafm_sanitize_plain_text( trim( (string) $line ) );
+		$key = aafm_sanitize_identifier( trim( (string) $line ) );
 		if ( '' === $key ) {
 			continue;
 		}
@@ -889,7 +889,7 @@ function aafm_sanitize_meta_keys_lines( array $posted, string $field, ?callable 
  * Sanitize the posted "exposed meta keys" textarea into a clean, de-duplicated allowlist.
  *
  * Splits on newlines, trims each line (meta keys are case-sensitive, so case is preserved;
- * only surrounding whitespace and control chars are stripped via aafm_sanitize_plain_text), drops
+ * only surrounding whitespace and control chars are stripped via aafm_sanitize_identifier), drops
  * empties, drops any hard-blocked key so a blocked key can never even be stored, de-duplicates,
  * and re-indexes. The read path (aafm_allowed_meta_keys) re-floors anyway; this is best-effort.
  *
@@ -906,7 +906,7 @@ function aafm_sanitize_allowed_meta_keys_input( array $posted ): array {
  * Mirrors aafm_sanitize_allowed_meta_keys_input() but for the DENY list: it KEEPS the `*`
  * wildcard sentinel (deny-all) and does NOT strip hard-blocked keys - denying an already
  * hard-blocked key is a harmless no-op, and the deny list must be able to name anything an
- * admin wants refused. Splits on newlines, trims, aafm_sanitize_plain_text (never sanitize_key,
+ * admin wants refused. Splits on newlines, trims, aafm_sanitize_identifier (never sanitize_key,
  * which would strip `*`), drops empties, and de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).
@@ -920,7 +920,7 @@ function aafm_sanitize_denied_meta_keys_input( array $posted ): array {
  * Parse the exposed-user-meta textarea into a clean list.
  *
  * Mirrors the allow-list sanitizer but for user meta and KEEPS the `*` wildcard. Splits on
- * newlines, trims, aafm_sanitize_plain_text (never sanitize_key, which would strip `*`), drops
+ * newlines, trims, aafm_sanitize_identifier (never sanitize_key, which would strip `*`), drops
  * empties and any hard-blocked user key (best-effort - aafm_allowed_user_meta_keys() re-floors
  * anyway), and de-duplicates.
  *
@@ -935,7 +935,7 @@ function aafm_sanitize_exposed_user_meta_keys_input( array $posted ): array {
  * Parse the denied-user-meta textarea into a clean list.
  *
  * Like aafm_sanitize_denied_meta_keys_input() but user-scoped: KEEPS `*` (deny-all) and does
- * NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_plain_text, drops empties,
+ * NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_identifier, drops empties,
  * de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).
@@ -949,7 +949,7 @@ function aafm_sanitize_denied_user_meta_keys_input( array $posted ): array {
  * Parse the exposed-term-meta textarea into a clean list.
  *
  * Mirrors aafm_sanitize_exposed_user_meta_keys_input() but term-scoped (the term/post-meta
- * hard-block applies). KEEPS the `*` wildcard, splits on newlines, trims, aafm_sanitize_plain_text
+ * hard-block applies). KEEPS the `*` wildcard, splits on newlines, trims, aafm_sanitize_identifier
  * (never sanitize_key, which would strip `*`), drops empties and any hard-blocked key
  * (best-effort - aafm_allowed_term_meta_keys() re-floors anyway), and de-duplicates.
  *
@@ -964,7 +964,7 @@ function aafm_sanitize_exposed_term_meta_keys_input( array $posted ): array {
  * Parse the denied-term-meta textarea into a clean list.
  *
  * Like aafm_sanitize_denied_user_meta_keys_input() but term-scoped: KEEPS `*` (deny-all) and
- * does NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_plain_text, drops
+ * does NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_identifier, drops
  * empties, de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).

@@ -262,7 +262,7 @@ function aafm_oauth_cimd_parse( string $body, string $client_id ) {
 	if ( ! is_string( $name ) || '' === $name ) {
 		return aafm_oauth_cimd_error( 'rule_name', $client_id );
 	}
-	$name = mb_substr( aafm_sanitize_plain_text( $name ), 0, 191 );
+	$name = mb_substr( aafm_sanitize_identifier( $name ), 0, 191 );
 
 	// The strings of a list field, or null when the document does not have the field.
 	$strings = static function ( string $field ) use ( $document ): ?array {

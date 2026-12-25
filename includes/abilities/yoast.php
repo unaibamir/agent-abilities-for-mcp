@@ -281,7 +281,10 @@ function aafm_yoast_write_meta( int $id, array $intended_by_key ) {
 		}
 	}
 
-	return aafm_meta_set_group( 'post', $id, $intended_by_key, (string) get_object_subtype( 'post', $id ), array(), $absent_defaults );
+	return aafm_with_percent_codes_kept(
+		$intended_by_key,
+		static fn() => aafm_meta_set_group( 'post', $id, $intended_by_key, (string) get_object_subtype( 'post', $id ), array(), $absent_defaults )
+	);
 }
 
 /**

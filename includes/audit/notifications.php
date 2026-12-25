@@ -296,7 +296,7 @@ function aafm_notify_clean_identifier( string $value, int $max = 120 ): string {
  * @return string
  */
 function aafm_notify_clean_app_name( string $value ): string {
-	$clean = preg_replace( '/\s+/u', ' ', aafm_sanitize_plain_text( $value ) );
+	$clean = preg_replace( '/\s+/u', ' ', aafm_sanitize_identifier( $value ) );
 	$clean = preg_replace( '/[^\p{L}\p{N} .,_()\-]/u', '', null === $clean ? '' : $clean );
 	return mb_substr( trim( null === $clean ? '' : $clean ), 0, 40 );
 }

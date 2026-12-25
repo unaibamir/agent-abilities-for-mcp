@@ -941,4 +941,29 @@ final class AioseoTest extends TestCase {
 		$this->assertNotInstanceOf( WP_Error::class, $res );
 		$this->assertSame( 1, $refreshed );
 	}
+
+	/**
+	 * AIOSEO cleans the text a second time with sanitize_text_field(), which cuts percent codes. The
+	 * value this plugin already cleaned must survive that, and nothing else may skip AIOSEO's cleaning.
+	 */
+	public function test_percent_codes_survive_aioseos_own_cleaning(): void {
+		$admin_id = $this->acting_as( 'administrator' );
+		$post_id  = (int) self::factory()->post->create( array( 'post_author' => $admin_id ) );
+
+		$res = wp_get_ability( 'aafm/aioseo-update-post' )->execute(
+			array(
+				'post_id'     => $post_id,
+				'title'       => 'Sale 25%ca #site_title',
+				'description' => '10%20%30%',
+			)
+		);
+
+		$this->assertNotInstanceOf( WP_Error::class, $res );
+		$this->assertSame( 'Sale 25%ca #site_title', \AAFM\Tests\AioseoStubStore::get( $post_id )['title'] );
+		$this->assertSame( '10%20%30%', \AAFM\Tests\AioseoStubStore::get( $post_id )['description'] );
+		$this->assertSame( 'a', sanitize_text_field( 'a%ca' ), 'WordPress cleans as usual after the save.' );
+
+		aafm_aioseo_write( $post_id, array( 'title' => '<b>x</b> 25%ca' ) );
+		$this->assertSame( 'x 25', \AAFM\Tests\AioseoStubStore::get( $post_id )['title'], 'Text we did not clean still gets AIOSEO\'s cleaning.' );
+	}
 }

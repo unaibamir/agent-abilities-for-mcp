@@ -812,7 +812,7 @@ function aafm_fileinfo_available(): bool {
  * - fileinfo availability is guarded (aafm_fileinfo_available) before finfo is
  *   ever instantiated, so a host without the extension errors instead of
  *   fataling on a missing class.
- * - The filename is sanitized (sanitize_file_name, then aafm_sanitize_plain_text for
+ * - The filename is sanitized (sanitize_file_name, then aafm_sanitize_identifier for
  *   the control and bidi characters core keeps) and rebuilt with the canonical
  *   extension for the real type; traversal segments cannot survive. Kept: WordPress's own
  *   sanitize_file_name() keeps the whole Trojan Source bidi set, so this strip has no core
@@ -906,13 +906,13 @@ function aafm_finish_media_upload( string $decoded, string $requested_filename, 
 	// sanitize_file_name() alone is not enough for what gets STORED. It handles the
 	// path- and shell-hostile punctuation, but it keeps every C0 control except tab,
 	// LF and CR, and it keeps the whole Trojan Source bidi set - so a name carrying
-	// U+202E lands intact. aafm_sanitize_plain_text() runs on top and has the last
+	// U+202E lands intact. aafm_sanitize_identifier() runs on top and has the last
 	// word, which is the same rule aafm-update-media already applies to a title on
 	// this very object. Ordering is deliberate: the plain-text strip runs last so
 	// nothing can reintroduce a bidi override after it, and the path guarantee does
 	// not weaken, because wp_handle_sideload() -> wp_unique_filename() re-applies
 	// sanitize_file_name() to the name that actually reaches disk.
-	$base      = aafm_sanitize_plain_text( sanitize_file_name( wp_basename( $requested_filename, '.' . pathinfo( $requested_filename, PATHINFO_EXTENSION ) ) ) );
+	$base      = aafm_sanitize_identifier( sanitize_file_name( wp_basename( $requested_filename, '.' . pathinfo( $requested_filename, PATHINFO_EXTENSION ) ) ) );
 	$base      = '' !== $base ? $base : 'upload';
 	$safe_name = $base . '.' . $allow[ $real_mime ];
 

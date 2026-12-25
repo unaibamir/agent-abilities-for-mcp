@@ -63,8 +63,7 @@ function aafm_unsafe_text_characters(): array {
 }
 
 /**
- * Sanitize a value destined for a stored plain-text field (a post title, a menu
- * item label, an alt attribute, and so on).
+ * Sanitize a key, slug or other identifier.
  *
  * WordPress's own sanitize_text_field() is not enough for anything the site
  * later emits. It strips tags and percent-encoded sequences, but a raw NUL is valid UTF-8, so
@@ -74,10 +73,45 @@ function aafm_unsafe_text_characters(): array {
  * sanitize_text_field's own filters return.
  *
  * @param string $value Raw value from input.
+ * @return string Sanitized single-line text without percent codes.
+ */
+function aafm_sanitize_identifier( string $value ): string {
+	return str_replace( aafm_unsafe_text_characters(), '', sanitize_text_field( $value ) );
+}
+
+/**
+ * Sanitize a value destined for a stored plain-text field (a post title, a menu
+ * item label, an alt attribute, and so on).
+ *
+ * The same cleaning as aafm_sanitize_identifier(), except that percent codes stay. WordPress drops
+ * every % that two hex characters follow, which cuts SEO variables (%%category%%, %date(Y)%) and
+ * ordinary text (25%ca). A \x01 behind each % hides it from that one step, and the character strip
+ * takes the \x01 out again. Text that decodes to a tag loses all its percent codes, as before.
+ *
+ * @param string $value Raw value from input.
  * @return string Sanitized single-line plain text.
  */
 function aafm_sanitize_plain_text( string $value ): string {
-	return str_replace( aafm_unsafe_text_characters(), '', sanitize_text_field( $value ) );
+	$text = aafm_sanitize_identifier( str_replace( '%', "%\x01", $value ) );
+	return aafm_text_decodes_to_tag( $text ) ? aafm_sanitize_identifier( $text ) : $text;
+}
+
+/**
+ * Whether percent-decoding a text, once or repeatedly, gives a "<" that is not in it now.
+ *
+ * @param string $text Sanitized text.
+ * @return bool Also true for text that is still changing after five rounds: nobody writes that by hand.
+ */
+function aafm_text_decodes_to_tag( string $text ): bool {
+	$decoded = $text;
+	for ( $round = 0; $round < 5; $round++ ) {
+		$next = rawurldecode( $decoded );
+		if ( $next === $decoded ) {
+			return substr_count( $decoded, '<' ) > substr_count( $text, '<' );
+		}
+		$decoded = $next;
+	}
+	return true;
 }
 
 /**

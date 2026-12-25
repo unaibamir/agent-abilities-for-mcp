@@ -1896,6 +1896,31 @@ function aafm_acf_write_field( string $field_key, $value, $selector ): array {
 }
 
 /**
+ * Run an SEO plugin's save so that its own sanitize_text_field() leaves our percent codes alone.
+ *
+ * Yoast SEO and AIOSEO clean each text field again while saving and would cut %%category%% or 25%ca
+ * from it. Only text that aafm_sanitize_plain_text() would not change is kept; every other value gets
+ * the plugin's own cleaning.
+ *
+ * @param array<int|string,mixed> $values The values being saved.
+ * @param callable                $write  The save.
+ * @return mixed What the save returns.
+ */
+function aafm_with_percent_codes_kept( array $values, callable $write ) {
+	$kept = array_filter(
+		$values,
+		static fn( $value ): bool => is_string( $value ) && false !== strpos( $value, '%' ) && aafm_sanitize_plain_text( $value ) === $value
+	);
+	$keep = static fn( $filtered, $raw ) => in_array( $raw, $kept, true ) ? $raw : $filtered;
+	add_filter( 'sanitize_text_field', $keep, PHP_INT_MAX, 2 );
+	try {
+		return $write();
+	} finally {
+		remove_filter( 'sanitize_text_field', $keep, PHP_INT_MAX );
+	}
+}
+
+/**
  * Save a post's AIOSEO fields through AIOSEO's own Post::savePost() and log its outcome.
  *
  * A patch key outside the keys the aioseo-update-post ability builds refuses the call before
@@ -1922,7 +1947,7 @@ function aafm_aioseo_write( int $post_id, array $data ): array {
 	}
 
 	$class    = AAFM_AIOSEO_MODEL;
-	$returned = $class::savePost( $post_id, $data );
+	$returned = aafm_with_percent_codes_kept( $data, static fn() => $class::savePost( $post_id, $data ) );
 	$result   = array(
 		'status'   => null === $returned ? AAFM_WRITE_ACCEPTED : AAFM_WRITE_REFUSED,
 		'returned' => $returned,

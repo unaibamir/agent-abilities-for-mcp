@@ -256,6 +256,10 @@ class Post {
 		foreach ( $data as $key => $value ) {
 			$column = $robots_columns[ $key ] ?? $key;
 			if ( property_exists( $model, $column ) ) {
+				// Post::applyPatchFields() (AIOSEO 5.0.7) runs each text field through sanitize_text_field().
+				if ( is_string( $value ) && '' !== $value && 1 !== preg_match( '/url/', $column ) ) {
+					$value = sanitize_text_field( $value );
+				}
 				$model->$column = $value;
 			}
 		}

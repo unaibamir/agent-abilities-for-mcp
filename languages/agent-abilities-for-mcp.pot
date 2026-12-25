@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T22:40:02+05:00\n"
+"POT-Creation-Date: 2026-12-25T23:14:12+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -3826,63 +3826,63 @@ msgstr ""
 msgid "A user with that email address already exists, so no user was created."
 msgstr ""
 
-#: includes/abilities/users.php:489
+#: includes/abilities/users.php:490
 msgid "ID of the user to edit. The caller needs the edit-users capability plus edit access to this specific user."
 msgstr ""
 
-#: includes/abilities/users.php:493
+#: includes/abilities/users.php:494
 msgid "New public display name. Sanitized as plain text; omit to leave the current value unchanged."
 msgstr ""
 
-#: includes/abilities/users.php:497
+#: includes/abilities/users.php:498
 msgid "New first name. Sanitized as plain text; omit to leave the current value unchanged."
 msgstr ""
 
-#: includes/abilities/users.php:501
+#: includes/abilities/users.php:502
 msgid "New last name. Sanitized as plain text; omit to leave the current value unchanged."
 msgstr ""
 
-#: includes/abilities/users.php:506
+#: includes/abilities/users.php:507
 msgid "New email address, applied immediately via wp_update_user rather than WordPress's usual pending-email confirmation step. Must be a valid address."
 msgstr ""
 
-#: includes/abilities/users.php:510
+#: includes/abilities/users.php:511
 msgid "New role slug to assign. Only honored when the caller holds the promote-users capability, can promote this specific user, and the role is one they are allowed to hand out; otherwise the whole update is rejected, not just the role change. A change that would demote the site's last remaining administrator is always refused."
 msgstr ""
 
-#: includes/abilities/users.php:740
+#: includes/abilities/users.php:741
 msgid "This is the site's last administrator, so it was not deleted. Give another user the administrator role first."
 msgstr ""
 
-#: includes/abilities/users.php:741
+#: includes/abilities/users.php:742
 msgid "This is the site's last administrator, so its role was not changed. Give another user the administrator role first."
 msgstr ""
 
-#: includes/abilities/users.php:767
+#: includes/abilities/users.php:768
 msgid "ID of the user to permanently delete. Refused for the caller's own account and for the site's last remaining administrator."
 msgstr ""
 
-#: includes/abilities/users.php:772
+#: includes/abilities/users.php:773
 msgid "ID of an existing user to reassign the deleted user's content to. Not marked required by the schema, but the delete is refused without it: it must be given, must exist, and must differ from the user being deleted."
 msgstr ""
 
-#: includes/abilities/users.php:783
+#: includes/abilities/users.php:784
 msgid "True when the account was permanently deleted (single-site). False on multisite, where core only removes the user from the current site."
 msgstr ""
 
-#: includes/abilities/users.php:787
+#: includes/abilities/users.php:788
 msgid "Present on multisite: the user was removed from the current site, but the network account and its logins still exist."
 msgstr ""
 
-#: includes/abilities/users.php:846
+#: includes/abilities/users.php:847
 msgid "No user has that id, so nothing was deleted."
 msgstr ""
 
-#: includes/abilities/users.php:857
+#: includes/abilities/users.php:858
 msgid "You cannot delete your own account, so nothing was deleted."
 msgstr ""
 
-#: includes/abilities/users.php:872
+#: includes/abilities/users.php:873
 msgid "Pass reassign_to as the id of another existing user who takes over this user's content, so nothing was deleted."
 msgstr ""
 
@@ -3930,7 +3930,7 @@ msgstr ""
 msgid "Whether values of this attribute get their own public archive page (like a taxonomy term archive). New attributes default to false when omitted; on update, an omitted value leaves the existing setting unchanged."
 msgstr ""
 
-#: includes/abilities/woocommerce/attributes.php:340
+#: includes/abilities/woocommerce/attributes.php:341
 msgid "The global attribute's id, from wc-list-product-attributes or the id returned by wc-create-product-attribute. Must reference an existing attribute or the request fails."
 msgstr ""
 
@@ -4896,74 +4896,74 @@ msgstr ""
 msgid "Sort position among shipping zones, lowest first. Zones are matched against a customer's address in this order, so an earlier zone whose locations also match a later zone's address wins. New zones default to 0 when omitted; on update, an omitted value leaves the zone's existing order unchanged."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:280
+#: includes/abilities/woocommerce/shipping.php:281
 msgid "A shipping zone needs a name, so nothing was saved."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:398
+#: includes/abilities/woocommerce/shipping.php:399
 msgid "The shipping zone's id. Use 0 for the \"Rest of the World\" zone, which always exists."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:522
+#: includes/abilities/woocommerce/shipping.php:523
 msgid "The shipping zone's id to update. Must reference an existing editable zone (1 or higher); zone 0 is the Rest of the World zone and cannot be edited."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:567
+#: includes/abilities/woocommerce/shipping.php:568
 msgid "The Rest of the World zone (zone 0) cannot be renamed or reordered. Pass the id of a zone you created (1 or higher)."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:724
+#: includes/abilities/woocommerce/shipping.php:725
 msgid "The shipping zone's id whose methods to list. Use 0 for the \"Rest of the World\" zone."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:803
-#: includes/abilities/woocommerce/shipping.php:946
+#: includes/abilities/woocommerce/shipping.php:804
+#: includes/abilities/woocommerce/shipping.php:947
 msgid "The shipping zone's id the method instance belongs to. Use 0 for the \"Rest of the World\" zone."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:808
+#: includes/abilities/woocommerce/shipping.php:809
 msgid "The shipping method INSTANCE id within the zone (a method added to a zone, not the method type). Get it from wc-list-shipping-methods for the zone, or from the instance_id returned by wc-create-shipping-method."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:839
-#: includes/abilities/woocommerce/shipping.php:918
-#: includes/abilities/woocommerce/shipping.php:996
+#: includes/abilities/woocommerce/shipping.php:840
+#: includes/abilities/woocommerce/shipping.php:919
+#: includes/abilities/woocommerce/shipping.php:997
 msgid "Shipping method not found in this zone."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:866
+#: includes/abilities/woocommerce/shipping.php:867
 msgid "The shipping zone's id to add the method to. Use 0 for the \"Rest of the World\" zone."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:871
+#: includes/abilities/woocommerce/shipping.php:872
 msgid "The WooCommerce shipping method type to add to the zone: flat_rate, free_shipping, or local_pickup."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:951
+#: includes/abilities/woocommerce/shipping.php:952
 msgid "The shipping method INSTANCE id within the zone (from wc-list-shipping-methods or the instance_id returned by wc-create-shipping-method)."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:955
+#: includes/abilities/woocommerce/shipping.php:956
 msgid "Display name shown for this method instance at checkout, overriding the shipping method type's generic label (e.g. \"Flat rate\"). Falls back to the method type's own title when never set."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:960
+#: includes/abilities/woocommerce/shipping.php:961
 msgid "Whether the shipping method is enabled, as the string \"yes\" or \"no\". This differs from the payment-gateway abilities, where the equivalent enabled flag is a boolean (true/false); shipping keeps a string to match WooCommerce's own shipping-method storage."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:1027
+#: includes/abilities/woocommerce/shipping.php:1028
 msgid "The enabled state could not be saved. Nothing on the shipping method was changed."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:1102
+#: includes/abilities/woocommerce/shipping.php:1103
 msgid "The method title could not be saved, but the enabled state was already updated. Read the shipping method to see its current state."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:1103
+#: includes/abilities/woocommerce/shipping.php:1104
 msgid "The method title could not be saved. Nothing on the shipping method was changed."
 msgstr ""
 
-#: includes/abilities/woocommerce/shipping.php:1115
+#: includes/abilities/woocommerce/shipping.php:1116
 msgid "The requested changes were saved, but the shipping method could not be re-read to confirm them. Call wc-get-shipping-method to verify its current state."
 msgstr ""
 
@@ -5121,7 +5121,7 @@ msgid "Optional slug for the class. When omitted, WooCommerce derives one from n
 msgstr ""
 
 #. translators: %s: the tax class slug that could not be confirmed.
-#: includes/abilities/woocommerce/tax.php:977
+#: includes/abilities/woocommerce/tax.php:978
 #, php-format
 msgid "WooCommerce reported the tax class \"%s\" was created, but it could not be confirmed as stored. A concurrent request may have claimed the slug first. Check WooCommerce's tax settings before retrying."
 msgstr ""
@@ -14811,7 +14811,7 @@ msgid "Too many requests were sent during one purge."
 msgstr ""
 
 #. translators: %s: the name of the input field that held the URL.
-#: includes/text.php:173
+#: includes/text.php:200
 #, php-format
 msgid "The %s value is not a valid URL, so nothing was changed. Use an https:// or http:// address, a mailto: or tel: link, a path starting with /, or an anchor starting with #."
 msgstr ""

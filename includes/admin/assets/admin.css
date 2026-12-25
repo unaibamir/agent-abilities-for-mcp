@@ -2711,7 +2711,7 @@ body {
 
 			.aafm-seg-btn {
 				min-block-size: 26px;
-				padding-inline: 8px;
+				padding-inline: var(--aafm-space-2);
 			}
 		}
 

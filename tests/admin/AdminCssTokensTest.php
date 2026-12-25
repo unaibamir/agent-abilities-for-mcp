@@ -165,6 +165,10 @@ final class AdminCssTokensTest extends TestCase {
 		$this->assertStringNotContainsString( '.aafm-btn[disabled]{', $css, 'No area has a copy of its own.' );
 	}
 
+	public function test_the_log_filter_wraps_and_uses_the_spacing_token_on_a_phone(): void {
+		$this->assertStringContainsString( '.aafm-activity-toolbar.aafm-seg{flex-wrap:wrap;block-size:auto;max-inline-size:100%;min-block-size:var(--aafm-control-h);.aafm-seg-btn{min-block-size:26px;padding-inline:var(--aafm-space-2);}}', self::squash( self::css() ) );
+	}
+
 	public function test_the_panel_of_a_tab_shows_that_it_has_the_focus(): void {
 		$this->assertStringContainsString( 'summary:focus-visible,.aafm-subject-panel:focus-visible{outline:none;box-shadow:var(--aafm-ring);}', self::squash( self::css() ) );
 	}

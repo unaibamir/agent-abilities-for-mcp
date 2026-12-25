@@ -1756,6 +1756,32 @@ class AuthorizeTest extends TestCase {
 		$this->assertStringContainsString( "form-action 'self' https://app.example;", $policy( 'https://app.example/[::1]' ) );
 	}
 
+	/**
+	 * Rows from before the stricter address check stay in the table. Such an address could add a
+	 * directive to the policy of the approval page, so it gets a page of its own, also after an approval.
+	 */
+	public function test_a_stored_address_that_is_no_longer_accepted_gets_a_local_page(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$bad    = 'https://x;frame-ancestors evil.example/cb';
+		$client = str_repeat( 'ab', 16 );
+		aafm_oauth_insert_client(
+			array(
+				'client_id'      => $client,
+				'client_name'    => 'Old App',
+				'redirect_uris'  => array( $bad, 'https://app.example/cb' ),
+				'grant_types'    => array( 'authorization_code' ),
+				'response_types' => array( 'code' ),
+			)
+		);
+		foreach ( array( 'first', 'approved' ) as $when ) {
+			$out = $this->authorize( $this->authorize_query( $client, $bad ) );
+			$this->assertSame( array( null, 400 ), array( $out['redirect'], $out['status'] ), $when );
+			$this->assertStringContainsString( 'This app was registered with an address that this site no longer accepts. Remove the app in your AI client, then add it again.', $out['html'] );
+			aafm_oauth_record_consent( $user, $client );
+		}
+		$this->assertStringStartsWith( 'https://app.example/cb?code=', (string) $this->authorize( $this->authorize_query( $client, 'https://app.example/cb' ) )['redirect'], 'Its other address still works.' );
+	}
+
 	public function test_a_refused_state_leaves_one_row_that_does_not_hold_it(): void {
 		$user   = $this->acting_as( 'administrator' );
 		$client = $this->register_client();

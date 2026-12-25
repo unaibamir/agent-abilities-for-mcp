@@ -229,6 +229,14 @@ function aafm_oauth_validate_authorize_params( array $params ) {
 		);
 	}
 
+	// A row can be older than today's rules for an address.
+	if ( ! aafm_oauth_validate_redirect_uri( $redirect_uri ) ) {
+		return aafm_oauth_local_error(
+			'invalid_redirect_uri',
+			__( 'This app was registered with an address that this site no longer accepts. Remove the app in your AI client, then add it again.', 'agent-abilities-for-mcp' )
+		);
+	}
+
 	// From here on, redirect_uri is trusted: remaining failures are redirectable OAuth errors.
 
 	// 3. The response type, PKCE and the resource.

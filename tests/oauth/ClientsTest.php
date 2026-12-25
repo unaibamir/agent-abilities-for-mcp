@@ -176,6 +176,53 @@ class ClientsTest extends TestCase {
 	}
 
 	/**
+	 * The host goes into the security policy of the approval page and onto the page itself, so it holds
+	 * only the characters of a host name.
+	 */
+	public function test_refuses_an_address_with_anything_but_plain_characters_or_with_a_broken_host(): void {
+		foreach (
+			array(
+				'https://x;frame-ancestors evil.example/cb',
+				'https://x;frame-ancestors/cb',
+				'https://x,y.example/cb',
+				"https://x'y.example/cb",
+				'https://%61pp.example/cb',
+				'https://app.example\\.evil.example/cb',
+				"https://\u{441}laude.ai/cb",
+				"https://app.example/\u{e9}",
+				'https://app.example/a b',
+				"https://app.example/a\u{a0}b",
+				'https://app.example/cb?a=b c',
+			) as $uri
+		) {
+			$this->assertFalse( aafm_oauth_validate_redirect_uri( $uri ), $uri );
+			$this->assertWPError( aafm_oauth_register_client( array( 'redirect_uris' => array( 'https://app.example/cb', $uri ) ) ), $uri );
+		}
+	}
+
+	public function test_accepts_every_ordinary_address(): void {
+		$uris = array(
+			'https://app.example',
+			'https://App.Example:8443/cb',
+			'https://app_1.example./cb',
+			'https://xn--laude-0ye.ai/cb',
+			'https://203.0.113.10/cb',
+			'https://[2001:db8::1]:8443/cb',
+			'https://app.example/a%2Fb%20c/%C3%A9?next=%2Fx%3Fy%3D1&z=~!$\'(),;:@[]',
+			'http://[::1]:5/cb',
+			'http://127.0.0.1:33418/',
+			'http://localhost:54321/callback?a=1',
+		);
+		foreach ( AAFM_OAUTH_CIMD_KNOWN_IDS as $file ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin.
+			$uris = array_merge( $uris, json_decode( (string) file_get_contents( AAFM_PLUGIN_DIR . 'includes/oauth/cimd-documents/' . $file ), true )['redirect_uris'] );
+		}
+		foreach ( $uris as $uri ) {
+			$this->assertTrue( aafm_oauth_validate_redirect_uri( $uri ), $uri );
+		}
+	}
+
+	/**
 	 * A javascript: scheme redirect is rejected.
 	 */
 	public function test_rejects_javascript_scheme(): void {

@@ -435,8 +435,8 @@ function aafm_oauth_count_active_clients(): int {
 /**
  * Validate a single redirect URI against the registration allowlist.
  *
- * Enforces: non-empty and at most 2048 bytes; no wildcard anywhere; no fragment and
- * no userinfo component; a present host; and a scheme of exactly https, or http only
+ * Enforces: non-empty and at most 2048 bytes; printable ASCII only; no wildcard anywhere; no
+ * fragment and no userinfo component; a plain host; and a scheme of exactly https, or http only
  * when the host is a loopback address (localhost, 127.0.0.1, ::1). The scheme is
  * matched against an explicit allowlist so odd-parsing values such as
  * "javascript:alert(1)" cannot slip through.
@@ -449,11 +449,11 @@ function aafm_oauth_validate_redirect_uri( string $uri ): bool {
 		return false;
 	}
 
-	// Reject C0 control characters and DEL (CR, LF, TAB, NUL, …) anywhere in the URI.
-	// wp_parse_url() strips these before parsing, so the host would validate clean while
-	// the raw string we persist still carries the control chars - a header-splitting /
-	// open-redirect seed. Validate the exact bytes we store.
-	if ( preg_match( '/[\x00-\x1F\x7F]/', $uri ) ) {
+	// Printable ASCII without a space, checked on the exact bytes we store. wp_parse_url() strips
+	// control characters (CR, LF, TAB, NUL, …) before parsing, so the host would validate clean while
+	// the raw string still carries them - a header-splitting / open-redirect seed. A foreign letter in
+	// the host could pass for a known name on the approval page; such a domain has an xn-- form.
+	if ( 1 !== preg_match( '/\A[\x21-\x7E]+\z/', $uri ) ) {
 		return false;
 	}
 
@@ -475,7 +475,9 @@ function aafm_oauth_validate_redirect_uri( string $uri ): bool {
 	$scheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
 	$host   = isset( $parts['host'] ) ? strtolower( $parts['host'] ) : '';
 
-	if ( '' === $host ) {
+	// A host name, an IPv4 address or a bracketed IPv6 address. The host goes into the policy header of
+	// the approval page, where a ";" would start a directive of the app's own.
+	if ( 1 !== preg_match( '/\A(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])\z/', $host ) ) {
 		return false;
 	}
 

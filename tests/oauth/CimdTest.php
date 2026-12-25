@@ -319,6 +319,7 @@ final class CimdTest extends TestCase {
 			array( 'rule_redirects', $this->document( array( 'redirect_uris' => 'https://app.example/cb' ) ) ),
 			array( 'rule_redirects', $this->document( array( 'redirect_uris' => $many ) ) ),
 			array( 'rule_redirects', $this->document( array( 'redirect_uris' => array( 'cursor://x/cb', 5, 'http://app.example/cb' ) ) ) ),
+			array( 'rule_redirects', $this->document( array( 'redirect_uris' => array( 'https://x;frame-ancestors evil.example/cb', "https://\u{441}laude.ai/cb" ) ) ) ),
 			array( 'rule_redirects', $this->document( array(), 'redirect_uris' ) ),
 			array( 'rule_secret', $this->document( array( 'client_secret' => 'x' ) ) ),
 			array( 'rule_secret', $this->document( array( 'client_secret_expires_at' => 0 ) ) ),

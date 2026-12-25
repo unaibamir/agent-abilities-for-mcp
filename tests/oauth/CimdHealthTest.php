@@ -246,6 +246,21 @@ final class CimdHealthTest extends TestCase {
 	}
 
 	/**
+	 * A host that somebody allowed says nothing about the apps' own servers.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_site_that_also_allows_an_ordinary_host_is_not_announced(): void {
+		define( 'WP_HTTP_BLOCK_EXTERNAL', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+		define( 'WP_ACCESSIBLE_HOSTS', 'api.wordpress.org,example.com' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+		$this->assertFalse( aafm_oauth_cimd_run_check() );
+		$this->assertSame( 'blocked_by_site', $this->stored()['cause'] );
+		$this->assertFalse( aafm_oauth_cimd_advertised() );
+		$this->assertSame( 0, $this->checks, 'No request was sent.' );
+	}
+
+	/**
 	 * A block that lets every host through is no block.
 	 *
 	 * @runInSeparateProcess

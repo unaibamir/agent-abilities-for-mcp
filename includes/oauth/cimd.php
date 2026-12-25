@@ -76,9 +76,10 @@ function aafm_oauth_cimd_run_check(): bool {
 	if ( ! aafm_oauth_enabled() || ! aafm_oauth_cimd_enabled() ) {
 		return false;
 	}
-	// WordPress.org is often the one host a site with WP_HTTP_BLOCK_EXTERNAL lets through, and the apps'
-	// own servers stay blocked. So ask WordPress about an ordinary host first; that sends nothing.
-	$cause = aafm_oauth_cimd_site_blocks( 'https://example.com/' ) ? 'blocked_by_site' : '';
+	// A site with WP_HTTP_BLOCK_EXTERNAL often lets WordPress.org and a few other hosts through, and the
+	// apps' own servers stay blocked. So ask WordPress first about a reserved name that nobody has a
+	// reason to allow; that sends nothing.
+	$cause = aafm_oauth_cimd_site_blocks( 'https://app.invalid/' ) ? 'blocked_by_site' : '';
 	if ( '' === $cause ) {
 		$body  = aafm_oauth_cimd_fetch( AAFM_OAUTH_CIMD_CHECK_URL, 64 * KB_IN_BYTES );
 		$cause = is_wp_error( $body ) ? (string) ( $body->get_error_data()['cause'] ?? 'connect' ) : '';

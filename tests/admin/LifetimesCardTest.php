@@ -76,7 +76,7 @@ class LifetimesCardTest extends TestCase {
 		$this->assertStringContainsString( '<label for="aafm-lifetimes-cimd">Let apps identify themselves with a web address</label>', $html );
 		$this->assertMatchesRegularExpression( '/<input type="checkbox" id="aafm-lifetimes-cimd" data-saved="1" aria-describedby="aafm-lifetimes-cimd-help aafm-lifetimes-cimd-status"[^>]*checked=/', $html );
 		$this->assertGreaterThan( strpos( $html, 'id="aafm-lifetimes-dcr"' ), strpos( $html, 'id="aafm-lifetimes-cimd"' ) );
-		$this->assertStringContainsString( 'Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when you approve the app. If this site cannot reach outside addresses, apps register themselves instead. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', $html );
+		$this->assertStringContainsString( 'Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when the approval page opens. If this site cannot reach outside addresses, apps register themselves instead, as long as Dynamic client registration is on. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', $html );
 		$this->assertStringContainsString( ' id="aafm-lifetimes-cimd-status">Not checked yet. Choose Check my connection to test it.</p>', $html );
 
 		update_option( 'aafm_oauth_cimd_enabled', '0' );

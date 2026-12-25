@@ -604,9 +604,9 @@ function aafm_connection_cimd_status(): string {
 	}
 	$text = $health['ok']
 		/* translators: %s: date and time of the last check. */
-		? __( 'Apps are told about this. Last checked %s.', 'agent-abilities-for-mcp' )
+		? __( 'This site tells apps that they can use a web address. Last checked %s.', 'agent-abilities-for-mcp' )
 		/* translators: %s: date and time of the last check. */
-		: __( 'Apps are not told about this, because this site could not reach an outside address when it last checked, %s. Choose Check my connection to test again.', 'agent-abilities-for-mcp' );
+		: __( 'This site does not tell apps that they can use a web address, because it could not reach an outside address when it last checked, %s. Choose Check my connection to test again.', 'agent-abilities-for-mcp' );
 	return sprintf( $text, aafm_format_admin_datetime( gmdate( 'Y-m-d H:i:s', $health['checked'] ) ) );
 }
 
@@ -676,7 +676,7 @@ function aafm_render_lifetimes_card( array $data ): void {
 		esc_html__( 'Let apps identify themselves with a web address', 'agent-abilities-for-mcp' ),
 		$data['cimd'] ? '1' : '0',
 		checked( (bool) $data['cimd'], true, false ),
-		esc_html__( 'Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when you approve the app. If this site cannot reach outside addresses, apps register themselves instead. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', 'agent-abilities-for-mcp' ),
+		esc_html__( 'Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when the approval page opens. If this site cannot reach outside addresses, apps register themselves instead, as long as Dynamic client registration is on. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', 'agent-abilities-for-mcp' ),
 		'' === $data['cimd_status'] ? ' hidden' : '',
 		esc_html( $data['cimd_status'] )
 	);

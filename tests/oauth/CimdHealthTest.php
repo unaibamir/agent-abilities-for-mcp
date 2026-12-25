@@ -480,7 +480,7 @@ final class CimdHealthTest extends TestCase {
 
 		$json = $this->save_card( array( 'aafm_oauth_cimd_enabled' => '1' ) );
 		$this->assertTrue( $json['data']['cimd'] );
-		$this->assertStringStartsWith( 'Apps are told about this. Last checked ', $json['data']['cimd_status'] );
+		$this->assertStringStartsWith( 'This site tells apps that they can use a web address. Last checked ', $json['data']['cimd_status'] );
 		$this->assertSame( '1', aafm_option_row( 'aafm_oauth_cimd_enabled' )['value'] );
 		$this->assertSame( 1, $this->checks );
 		$this->assertCount( 2, $this->switch_rows() );
@@ -548,9 +548,9 @@ final class CimdHealthTest extends TestCase {
 		$this->assertSame( 'Not checked yet. Choose Check my connection to test it.', $line() );
 		$when = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), time() - HOUR_IN_SECONDS );
 		$this->checked( true, HOUR_IN_SECONDS );
-		$this->assertSame( "Apps are told about this. Last checked $when.", $line() );
+		$this->assertSame( "This site tells apps that they can use a web address. Last checked $when.", $line() );
 		$this->checked( false, HOUR_IN_SECONDS );
-		$this->assertSame( "Apps are not told about this, because this site could not reach an outside address when it last checked, $when. Choose Check my connection to test again.", $line() );
+		$this->assertSame( "This site does not tell apps that they can use a web address, because it could not reach an outside address when it last checked, $when. Choose Check my connection to test again.", $line() );
 		update_option( 'aafm_oauth_cimd_enabled', '0' );
 		$this->assertSame( '', $line() );
 		update_option( 'aafm_oauth_cimd_enabled', '1' );

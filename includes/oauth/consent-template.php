@@ -245,7 +245,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 
 	if ( 'metadata' === ( $view['client_source'] ?? '' ) ) {
 		if ( ! empty( $view['loopback'] ) ) {
-			$unverified .= ' ' . __( 'It sends access to a program on this computer.', 'agent-abilities-for-mcp' );
+			$unverified .= ' ' . __( 'If you approve, access goes to a program on this computer.', 'agent-abilities-for-mcp' );
 		}
 		if ( ! empty( $view['copy_used'] ) ) {
 			$unverified .= ' ' . __( 'This site could not read the live details just now, so it used a copy that comes with the plugin and may be out of date.', 'agent-abilities-for-mcp' );

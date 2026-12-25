@@ -964,7 +964,7 @@ final class CimdTest extends TestCase {
 	public function test_the_page_says_where_the_details_come_from(): void {
 		$this->acting_as( 'administrator' );
 		$from  = 'This app\'s details come from app.example. This site has not reviewed it. Approve it only if you started this connection and recognise where it is sending access.';
-		$local = 'It sends access to a program on this computer.';
+		$local = 'If you approve, access goes to a program on this computer.';
 		$html  = html_entity_decode( $this->open()['html'], ENT_QUOTES );
 		$this->assertStringContainsString( $from, $html );
 		$this->assertStringNotContainsString( $local, $html );

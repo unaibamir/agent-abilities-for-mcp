@@ -926,7 +926,7 @@ final class ConnectionDoctorTest extends TestCase {
 		$this->outside();
 		$this->respond( $this->endpoint_ok() );
 		$this->post_as( 'administrator' );
-		$this->assertStringStartsWith( 'Apps are told about this. Last checked ', $this->run_handler( 'aafm_ajax_run_doctor' )['data']['cimd_status'] );
+		$this->assertStringStartsWith( 'This site tells apps that they can use a web address. Last checked ', $this->run_handler( 'aafm_ajax_run_doctor' )['data']['cimd_status'] );
 	}
 
 	public function test_a_doctor_run_writes_no_activity_rows(): void {

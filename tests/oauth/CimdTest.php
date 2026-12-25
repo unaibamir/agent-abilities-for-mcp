@@ -157,11 +157,12 @@ final class CimdTest extends TestCase {
 	 *
 	 * @param array{redirect:?string,status:?int,html:string} $out  Answer.
 	 * @param string                                          $text Text of the page.
+	 * @param int                                             $status HTTP status.
 	 * @return void
 	 */
-	private function assert_stopped( array $out, string $text ): void {
+	private function assert_stopped( array $out, string $text, int $status = 400 ): void {
 		$this->assertNull( $out['redirect'] );
-		$this->assertSame( 400, $out['status'] );
+		$this->assertSame( $status, $out['status'] );
 		$this->assertStringContainsString( esc_html( $text ), $out['html'] );
 		$this->assertStringNotContainsString( 'Its registration may have been deleted', $out['html'] );
 		$this->assertSame( 0, $this->rows( 'codes' ) );
@@ -543,7 +544,7 @@ final class CimdTest extends TestCase {
 		for ( $i = 0; $i < 10; $i++ ) {
 			$this->assertSame( 400, $this->open()['status'] );
 		}
-		$this->assert_stopped( $this->open( self::CLAUDE, self::CLAUDE_REDIRECT ), 'Too many sign-in attempts. Wait a minute, then try again.' );
+		$this->assert_stopped( $this->open( self::CLAUDE, self::CLAUDE_REDIRECT ), 'Too many sign-in attempts. Wait a minute, then try again.', 429 );
 		$this->assertSame( 10, $this->fetches );
 		$this->assertSame( 'cimd:rate_limit', $this->last_detail() );
 	}

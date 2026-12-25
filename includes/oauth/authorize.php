@@ -653,6 +653,9 @@ function aafm_oauth_local_error_html( string $message, string $help = '' ): stri
  */
 function aafm_oauth_render_local_error( int $status, string $message, string $help = '' ): void {
 	aafm_oauth_send_consent_headers();
+	if ( 429 === $status ) {
+		header( 'Retry-After: ' . AAFM_OAUTH_RATE_WINDOW );
+	}
 	status_header( $status );
 	header( 'Content-Type: text/html; charset=utf-8' );
 	echo aafm_oauth_local_error_html( $message, $help ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in aafm_oauth_local_error_html().
@@ -1062,6 +1065,9 @@ function aafm_oauth_handle_authorize(): void {
 				aafm_oauth_render_local_error( $valid->get_error_data()['status'], $valid->get_error_message() );
 			}
 			aafm_oauth_log_refusal( $valid, $params['client_id'] );
+			if ( 'aafm_cimd_busy' === $valid->get_error_code() ) {
+				aafm_oauth_render_local_error( 429, $valid->get_error_message() );
+			}
 			aafm_oauth_render_local_error( 400, $valid->get_error_message(), aafm_oauth_local_error_help( $valid ) );
 		}
 

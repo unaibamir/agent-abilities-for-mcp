@@ -391,12 +391,12 @@ function aafm_oauth_cimd_document( string $client_id ) {
  * accents, so a lookup can find the row of another spelling.
  *
  * @param string $client_id Client ID as it was sent.
- * @return bool True when no row matches or the stored ID is identical; false otherwise, and when the read failed.
+ * @return bool|null True when no row matches or the stored ID is identical, false when it differs, null when the read failed.
  */
-function aafm_oauth_client_id_is_exact( string $client_id ): bool {
+function aafm_oauth_client_id_is_exact( string $client_id ): ?bool {
 	global $wpdb;
 	$view = aafm_wpdb_scalar( $wpdb->prepare( 'SELECT client_id FROM %i WHERE client_id = %s', $wpdb->prefix . 'aafm_oauth_clients', $client_id ) );
-	return $view['ok'] && ( null === $view['value'] || hash_equals( (string) $view['value'], $client_id ) );
+	return $view['ok'] ? null === $view['value'] || hash_equals( (string) $view['value'], $client_id ) : null;
 }
 
 /**

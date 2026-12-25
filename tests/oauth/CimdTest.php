@@ -790,7 +790,7 @@ final class CimdTest extends TestCase {
 		$this->assertTrue( aafm_oauth_client_id_is_exact( self::APP ) );
 		$this->assertFalse( aafm_oauth_client_id_is_exact( 'https://app.example/OAuth/client.json' ) );
 		$this->assertFalse( aafm_oauth_client_id_is_exact( "https://app.example/o\u{e1}uth/client.json" ) );
-		$this->assertFalse( QueryFaultInjector::fail_query( 'SELECT client_id FROM', static fn(): bool => aafm_oauth_client_id_is_exact( self::APP ) ) );
+		$this->assertNull( QueryFaultInjector::fail_query( 'SELECT client_id FROM', static fn(): ?bool => aafm_oauth_client_id_is_exact( self::APP ) ) );
 
 		$out = $this->open( 'https://app.example/OAuth/client.json' );
 		$this->assertNull( $out['redirect'] );
@@ -1303,7 +1303,7 @@ final class CimdTest extends TestCase {
 			}
 			$failed = QueryFaultInjector::fail_query( 'SELECT client_id FROM', fn(): array => $this->token( $code ) );
 			$this->assertSame( array( 'error', 'error_description' ), array_keys( $failed ) );
-			$this->assertSame( 'code' === $grant ? 'invalid_grant' : 'server_error', $failed['error'] );
+			$this->assertSame( 'server_error', $failed['error'], 'A failed read says nothing about the code or the token.' );
 
 			$tokens = $this->token( $code );
 			$this->assertArrayHasKey( 'access_token', $tokens, 'Nothing was used up: ' . $grant );

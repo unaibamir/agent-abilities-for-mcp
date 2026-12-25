@@ -634,7 +634,15 @@ function aafm_oauth_rest_token_authorization_code( WP_REST_Request $request ): W
 	}
 
 	// The tables ignore letter case and accents, so another spelling of the ID would find the same code.
-	if ( ! aafm_oauth_client_id_is_exact( $client_id ) ) {
+	$exact = aafm_oauth_client_id_is_exact( $client_id );
+	if ( null === $exact ) {
+		return aafm_oauth_rest_protocol_error(
+			'server_error',
+			__( 'The access token could not be issued.', 'agent-abilities-for-mcp' ),
+			500
+		);
+	}
+	if ( ! $exact ) {
 		return $invalid_grant;
 	}
 

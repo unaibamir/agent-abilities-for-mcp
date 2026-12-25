@@ -890,7 +890,7 @@ final class ConnectionDoctorTest extends TestCase {
 		$this->assertSame( 1, $this->checks, 'The run checks first.' );
 		$this->assertSame( 'App details by web address', $row['label'] );
 		$this->assertSame( array( 'pass', '' ), array( $row['status'], $row['who'] ) );
-		$this->assertSame( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow requests to /?aafm_oauth=authorize, /wp-json/agent-abilities-for-mcp/ and /wp-login.php on this site. If the firewall also stops Revoke, use Pause all access, which still works. If a sign-in fails, search the Activity Log for cimd to see why.', $row['detail'] );
+		$this->assertSame( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow a web address inside requests to ' . home_url( '/?aafm_oauth=authorize' ) . ', ' . rest_url( 'agent-abilities-for-mcp/' ) . ' and ' . wp_login_url() . ' on this site, and to keep the firewall\'s other rules on for them. If the firewall also stops Revoke, Pause all access still works, but it stops every connection until you resume. If a sign-in fails, search the Activity Log for cimd to see why.', $row['detail'] );
 
 		$this->outside( 503 );
 		$row = $this->row( $run(), 'cimd' );

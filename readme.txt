@@ -323,7 +323,7 @@ Click Check my connection on the Connection tab and the Connection Doctor runs i
 
 = An app shows a 403 error before the approval page appears. What can I do? =
 
-A firewall on your host or CDN may be refusing the request, because it contains a web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`), to `/wp-json/agent-abilities-for-mcp/` and to `/wp-login.php`. If the firewall also stops Revoke on the Connection screen, use Pause all access, which still works.
+A firewall on your host or CDN may be refusing the request, because it contains a web address. Ask your host to allow a web address inside requests to your site's sign-in address (`/?aafm_oauth=authorize`), to `/wp-json/agent-abilities-for-mcp/` and to `/wp-login.php`, and to keep the firewall's other rules on for them, above all on the login page. If the firewall also stops Revoke on the Connection screen, Pause all access still works, but it stops every connection until you resume.
 
 = Why does ChatGPT say my server must advertise PKCE? =
 

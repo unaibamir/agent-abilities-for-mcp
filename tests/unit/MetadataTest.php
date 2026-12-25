@@ -303,7 +303,7 @@ final class MetadataTest extends TestCase {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			$text = (string) file_get_contents( AAFM_PLUGIN_DIR . $file );
 			$this->assertSame( 1, preg_match( '/An app shows a 403 error before the approval page appears\.[^\n]*\n\n([^\n]+)/', $text, $answer ), $file );
-			foreach ( array( '/?aafm_oauth=authorize', '/wp-json/agent-abilities-for-mcp/', 'wp-login.php', 'Pause all access' ) as $needle ) {
+			foreach ( array( '/?aafm_oauth=authorize', '/wp-json/agent-abilities-for-mcp/', 'wp-login.php', 'allow a web address inside requests', 'keep the firewall\'s other rules on', 'it stops every connection until you resume' ) as $needle ) {
 				$this->assertStringContainsString( $needle, $answer[1], $file );
 			}
 			$this->assertStringNotContainsString( 'turn off', $answer[1], $file );

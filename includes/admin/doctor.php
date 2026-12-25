@@ -868,7 +868,9 @@ function aafm_doctor_sign_in_details_differ( array $served ): bool {
 function aafm_doctor_check_cimd(): array {
 	$label = __( 'App details by web address', 'agent-abilities-for-mcp' );
 	if ( aafm_oauth_cimd_advertised() ) {
-		return aafm_doctor_row( 'cimd', $label, 'pass', '', __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow requests to /?aafm_oauth=authorize, /wp-json/agent-abilities-for-mcp/ and /wp-login.php on this site. If the firewall also stops Revoke, use Pause all access, which still works. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' ) );
+		/* translators: 1: the site's sign-in address for apps, 2: the address of this plugin's REST routes, 3: the login page address. */
+		$detail = __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow a web address inside requests to %1$s, %2$s and %3$s on this site, and to keep the firewall\'s other rules on for them. If the firewall also stops Revoke, Pause all access still works, but it stops every connection until you resume. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' );
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', sprintf( $detail, home_url( '/?aafm_oauth=authorize' ), rest_url( 'agent-abilities-for-mcp/' ), wp_login_url() ) );
 	}
 
 	$dcr_off = aafm_oauth_dcr_enabled() ? '' : __( 'Dynamic client registration is off too, so new apps cannot connect.', 'agent-abilities-for-mcp' );

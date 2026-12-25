@@ -201,7 +201,7 @@ The Model Context Protocol is an open specification that Anthropic originally de
 * **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
 * **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
 * **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
-* **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` are stored as sent. The Events Calendar accepts a new start or end alone, GeoDirectory addresses keep quotes and backslashes, and MCP Adapter is now 0.7.4.
+* **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` are stored as sent in titles, SEO fields and schemas. The Events Calendar accepts a new start or end alone, GeoDirectory addresses keep quotes and backslashes, and MCP Adapter is now 0.7.4.
 
 ### 1.13.2
 

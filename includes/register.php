@@ -1217,9 +1217,9 @@ function aafm_register_ability_with_log( string $name, array $args ) {
 		// reason: $original_permission is third-party code on any bridged wrapper (bridge.php
 		// delegates straight into a foreign ability's own callback), and even a native one runs
 		// current_user_can(), whose map_meta_cap/user_has_cap filters any plugin can hook. Without
-		// this the throw escapes into the adapter, which builds its error from
-		// $throwable->getMessage() (McpTool.php:358-366) and sends that raw vendor text to the
-		// client - the exact thing includes/audit/log.php forbids. Core's own execute() refuses to
+		// this the throw escapes into the adapter. Up to 0.7.3 (another plugin's copy can be the one
+		// in use) it builds its error from $throwable->getMessage() and sends that raw vendor text to
+		// the client - the exact thing includes/audit/log.php forbids. Core's own execute() refuses to
 		// leak a permission error (the permission branch of WP_Ability::execute()); the MCP path
 		// never reaches that gate.
 		$crash_detail = null;

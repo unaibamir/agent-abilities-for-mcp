@@ -868,7 +868,7 @@ function aafm_doctor_sign_in_details_differ( array $served ): bool {
 function aafm_doctor_check_cimd(): array {
 	$label = __( 'App details by web address', 'agent-abilities-for-mcp' );
 	if ( aafm_oauth_cimd_advertised() ) {
-		return aafm_doctor_row( 'cimd', $label, 'pass', '', __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow it for this site, or turn this off so that apps register themselves instead. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' ) );
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow requests to /?aafm_oauth=authorize, /wp-json/agent-abilities-for-mcp/ and /wp-login.php on this site. If the firewall also stops Revoke, use Pause all access, which still works. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' ) );
 	}
 
 	$dcr_off = aafm_oauth_dcr_enabled() ? '' : __( 'Dynamic client registration is off too, so new apps cannot connect.', 'agent-abilities-for-mcp' );

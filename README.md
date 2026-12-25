@@ -167,7 +167,7 @@ If the notice still shows, another plugin ships its own copy of the adapter. The
 
 ### An app shows a 403 error before the approval page appears. What can I do?
 
-A firewall on your host or CDN may be refusing the request, because it contains the app's web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`) and to `/wp-json/agent-abilities-for-mcp/`. If they cannot, turn off "Let apps identify themselves with a web address" on the Connection screen, under Token lifetimes and client registration, keep Dynamic client registration on, wait ten minutes, then remove the app's connection and add it again.
+A firewall on your host or CDN may be refusing the request, because it contains a web address. Ask your host to allow requests to your site's sign-in address (`/?aafm_oauth=authorize`), to `/wp-json/agent-abilities-for-mcp/` and to `/wp-login.php`. If the firewall also stops Revoke on the Connection screen, use Pause all access, which still works.
 
 ### Can an AI agent clear my page cache, check redirects or see my backups?
 

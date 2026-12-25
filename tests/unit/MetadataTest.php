@@ -294,6 +294,22 @@ final class MetadataTest extends TestCase {
 		$this->assertLessThanOrEqual( 4900, $words, 'The FAQ is within 100 words of the wordpress.org cap.' );
 	}
 
+	/**
+	 * Turning the web address setting off does not get an app past a firewall: the same app's
+	 * registration is refused too. The answer names every address the host has to allow.
+	 */
+	public function test_readmes_name_the_addresses_a_firewall_must_allow(): void {
+		foreach ( array( 'readme.txt', 'README.md' ) as $file ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$text = (string) file_get_contents( AAFM_PLUGIN_DIR . $file );
+			$this->assertSame( 1, preg_match( '/An app shows a 403 error before the approval page appears\.[^\n]*\n\n([^\n]+)/', $text, $answer ), $file );
+			foreach ( array( '/?aafm_oauth=authorize', '/wp-json/agent-abilities-for-mcp/', 'wp-login.php', 'Pause all access' ) as $needle ) {
+				$this->assertStringContainsString( $needle, $answer[1], $file );
+			}
+			$this->assertStringNotContainsString( 'turn off', $answer[1], $file );
+		}
+	}
+
 	public function test_readme_ability_counts_are_not_drifted(): void {
 		// Both readmes state the catalog size in digits. Assert it against the live registry so the
 		// numbers can never silently fall out of sync again.

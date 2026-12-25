@@ -474,4 +474,18 @@ final class PlainTextSanitizationTest extends TestCase {
 		$this->assertStringNotContainsString( '%', get_post( $only )->post_name );
 		$this->assertNotSame( '', get_post( $only )->post_name );
 	}
+
+	public function test_a_clean_slug_another_plugin_has_set_stays(): void {
+		add_filter(
+			'wp_insert_post_data',
+			static function ( $data ) {
+				$data['post_name'] = 'their-slug';
+				return $data;
+			},
+			5
+		);
+		$id = self::factory()->post->create( array( 'post_title' => 'Hosting 50%faster' ) );
+
+		$this->assertSame( 'their-slug', get_post( $id )->post_name );
+	}
 }

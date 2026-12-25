@@ -119,8 +119,8 @@ function aafm_text_decodes_to_tag( string $text ): bool {
  *
  * WordPress keeps a code such as %fa in the slug it makes from a title, but the web server decodes it
  * in the request, so the post is not found under its own link. This covers every tool that writes a
- * title, and a draft that anyone publishes later. A slug that was sent or is already stored stays, and
- * so does the slug of a title without a code, for example one in another script.
+ * title, and a draft that anyone publishes later. A slug that was sent, is already stored or holds no
+ * code stays, and so does the slug of a title without a code, for example one in another script.
  *
  * @param array<string,mixed> $data    Slashed post data about to be stored.
  * @param array<string,mixed> $postarr The data the save was called with.
@@ -131,8 +131,9 @@ function aafm_slug_without_percent_codes( $data, $postarr ) {
 	// wp_update_post() passes the stored slug along, empty for a draft without one. An update that names
 	// no slug at all may be keeping a stored one, so it is left alone.
 	$has_slug = ! empty( $postarr['post_name'] ) || ( $id > 0 && ! isset( $postarr['post_name'] ) );
-	if ( $has_slug || '' === (string) $data['post_name'] || 'trash' === $data['post_status']
-		|| 1 !== preg_match( '/%[0-9a-f]{2}/i', (string) $data['post_title'] ) ) {
+	$code     = '/%[0-9a-f]{2}/i';
+	if ( $has_slug || 'trash' === $data['post_status'] || 1 !== preg_match( $code, (string) $data['post_name'] )
+		|| 1 !== preg_match( $code, (string) $data['post_title'] ) ) {
 		return $data;
 	}
 	$slug              = sanitize_title( aafm_sanitize_identifier( wp_unslash( (string) $data['post_title'] ) ), (string) $data['post_type'] );

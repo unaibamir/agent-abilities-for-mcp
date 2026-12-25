@@ -140,4 +140,14 @@ final class AdminCssTokensTest extends TestCase {
 	public function test_the_count_on_the_chosen_tab_has_the_colour_of_its_label(): void {
 		$this->assertStringContainsString( 'color:#fff;.count{color:inherit;}', self::squash( self::css() ) );
 	}
+
+	public function test_a_control_that_gets_the_focus_stops_clear_of_what_stays_in_place(): void {
+		$css = self::squash( self::css() );
+		$this->assertStringContainsString( ':is(a,button,input,select,textarea,summary){scroll-margin-block-end:76px;}', $css );
+		$this->assertStringContainsString( '.aafm-savebar:is(a,button,input){scroll-margin-block-end:0;}', $css, 'The bar holds still itself.' );
+	}
+
+	public function test_the_panel_of_a_tab_shows_that_it_has_the_focus(): void {
+		$this->assertStringContainsString( 'summary:focus-visible,.aafm-subject-panel:focus-visible{outline:none;box-shadow:var(--aafm-ring);}', self::squash( self::css() ) );
+	}
 }

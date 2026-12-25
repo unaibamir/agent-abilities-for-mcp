@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T10:16:09+05:00\n"
+"POT-Creation-Date: 2026-12-25T22:40:02+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -241,7 +241,7 @@ msgstr ""
 #: includes/abilities/tec/venues.php:207
 #: includes/abilities/terms.php:115
 #: includes/abilities/users.php:113
-#: includes/abilities/wpbakery-elements.php:1029
+#: includes/abilities/wpbakery-elements.php:1030
 #: includes/abilities/wpbakery-site.php:231
 msgid "1-based page number for pagination. Defaults to 1."
 msgstr ""
@@ -287,30 +287,30 @@ msgid "ID of the post whose All in One SEO fields to write. The current user mus
 msgstr ""
 
 #: includes/abilities/aioseo.php:463
-#: includes/abilities/yoast.php:541
+#: includes/abilities/yoast.php:544
 msgid "SEO title override for the post."
 msgstr ""
 
 #: includes/abilities/aioseo.php:464
-#: includes/abilities/yoast.php:542
+#: includes/abilities/yoast.php:545
 msgid "Meta description override for the post."
 msgstr ""
 
 #: includes/abilities/aioseo.php:465
 #: includes/abilities/rankmath.php:421
-#: includes/abilities/yoast.php:544
+#: includes/abilities/yoast.php:547
 msgid "Canonical URL override for the post, checked as a URL; a value that would need rewriting is refused."
 msgstr ""
 
 #: includes/abilities/aioseo.php:466
 #: includes/abilities/rankmath.php:422
-#: includes/abilities/yoast.php:545
+#: includes/abilities/yoast.php:548
 msgid "Open Graph (Facebook) title override for the post."
 msgstr ""
 
 #: includes/abilities/aioseo.php:467
 #: includes/abilities/rankmath.php:423
-#: includes/abilities/yoast.php:546
+#: includes/abilities/yoast.php:549
 msgid "Open Graph (Facebook) description override for the post."
 msgstr ""
 
@@ -432,12 +432,12 @@ msgid "One element's shortcode tag, such as fusion_button. Returns that element 
 msgstr ""
 
 #: includes/abilities/avada-elements.php:712
-#: includes/abilities/wpbakery-elements.php:1023
+#: includes/abilities/wpbakery-elements.php:1024
 msgid "Only elements whose name or tag contains this text."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:717
-#: includes/abilities/wpbakery-elements.php:1028
+#: includes/abilities/wpbakery-elements.php:1029
 msgid "Number of elements per page, clamped to the 1-50 range. Defaults to 20 when omitted."
 msgstr ""
 
@@ -454,16 +454,16 @@ msgid "Settings left out because the map gave them no setting name."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:881
-#: includes/abilities/wpbakery-elements.php:1289
+#: includes/abilities/wpbakery-elements.php:1290
 msgid "Pass to restore-revision to put the page back as it was. Null when nothing was saved or no revision is kept."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:886
 #: includes/abilities/avada.php:984
-#: includes/abilities/wpbakery-elements.php:1294
-#: includes/abilities/wpbakery-elements.php:2244
-#: includes/abilities/wpbakery-elements.php:2331
-#: includes/abilities/wpbakery-elements.php:2474
+#: includes/abilities/wpbakery-elements.php:1295
+#: includes/abilities/wpbakery-elements.php:2245
+#: includes/abilities/wpbakery-elements.php:2332
+#: includes/abilities/wpbakery-elements.php:2475
 #: includes/abilities/wpbakery.php:611
 msgid "Present only when there is no restore point: the site or the content type keeps no revisions, WordPress saved none before the change, or the one saved was deleted during the save by the revision limit or another plugin. Says why there is no way back."
 msgstr ""
@@ -473,7 +473,7 @@ msgid "The element's index in the outline from avada-get-page-content with inclu
 msgstr ""
 
 #: includes/abilities/avada-elements.php:916
-#: includes/abilities/wpbakery-elements.php:1256
+#: includes/abilities/wpbakery-elements.php:1257
 msgid "The tag and fingerprint the outline returned for that index. Refused when that element has changed since."
 msgstr ""
 
@@ -495,7 +495,7 @@ msgid "New inner content for an element with no child elements, such as a text b
 msgstr ""
 
 #: includes/abilities/avada-elements.php:968
-#: includes/abilities/wpbakery-elements.php:1285
+#: includes/abilities/wpbakery-elements.php:1286
 msgid "Settings whose stored value changed, and text when the inner content did. Empty when nothing was saved."
 msgstr ""
 
@@ -510,7 +510,7 @@ msgid "Dynamic data drives the setting %s on this element, so a stored value wou
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1057
-#: includes/abilities/wpbakery-elements.php:1374
+#: includes/abilities/wpbakery-elements.php:1375
 msgid "Give at least one of set_atts, remove_atts or text. Nothing was changed."
 msgstr ""
 
@@ -521,19 +521,19 @@ msgid "This element shows the global library item %1$d, which every page that sh
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1240
-#: includes/abilities/wpbakery-elements.php:1664
+#: includes/abilities/wpbakery-elements.php:1665
 msgid "One insert may add at most 50 elements, nested at most 6 deep. Split the change into smaller inserts. Nothing was changed."
 msgstr ""
 
 #. translators: 1: the refusal, 2: the parent tag or "top level", 3: the child tag.
 #: includes/abilities/avada-elements.php:1312
-#: includes/abilities/wpbakery-elements.php:1615
+#: includes/abilities/wpbakery-elements.php:1616
 #, php-format
 msgid "%1$s Parent: %2$s. Child: %3$s."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1312
-#: includes/abilities/wpbakery-elements.php:1615
+#: includes/abilities/wpbakery-elements.php:1616
 msgid "top level"
 msgstr ""
 
@@ -542,8 +542,8 @@ msgid "A column needs type set to its width, a fraction such as 1_2 or a percent
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1592
-#: includes/abilities/wpbakery-elements.php:1981
-#: includes/abilities/wpbakery-elements.php:2008
+#: includes/abilities/wpbakery-elements.php:1982
+#: includes/abilities/wpbakery-elements.php:2009
 msgid "Give anchor_index, anchor_expect and placement together. Only an empty post takes an insert without them. Nothing was changed."
 msgstr ""
 
@@ -562,7 +562,7 @@ msgid "The page fingerprint from the last avada-get-page-content read or the las
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1929
-#: includes/abilities/wpbakery-elements.php:2168
+#: includes/abilities/wpbakery-elements.php:2169
 msgid "Index of the element the new place is named against, from the same outline."
 msgstr ""
 
@@ -571,7 +571,7 @@ msgid "The tag and fingerprint the outline returned for anchor_index."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1934
-#: includes/abilities/wpbakery-elements.php:2187
+#: includes/abilities/wpbakery-elements.php:2188
 msgid "Where, relative to the anchor element: before or after it, or as its first or last child."
 msgstr ""
 
@@ -584,12 +584,12 @@ msgid "Inner content for an element with no children, such as a text block, a ti
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1968
-#: includes/abilities/wpbakery-elements.php:2221
+#: includes/abilities/wpbakery-elements.php:2222
 msgid "Child elements, each with the same keys: tag, atts, text, children."
 msgstr ""
 
 #: includes/abilities/avada-elements.php:1973
-#: includes/abilities/wpbakery-elements.php:2226
+#: includes/abilities/wpbakery-elements.php:2227
 msgid "The element to add, with its children. At most 50 elements, nested at most 6 deep."
 msgstr ""
 
@@ -1363,75 +1363,75 @@ msgstr ""
 msgid "ID of the comment to permanently delete. This bypasses the Trash and cannot be undone; use moderate-comment's trash action instead for a recoverable delete."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:74
+#: includes/abilities/geodirectory.php:71
 msgid "Get GeoDirectory listings"
 msgstr ""
 
-#: includes/abilities/geodirectory.php:75
+#: includes/abilities/geodirectory.php:72
 msgid "List GeoDirectory business/place listings (title, status, link). Returns truncated: true if an internal enumeration cap was hit, meaning total is a floor rather than an exact count. Default-off integration; enable it in the Integrations tab."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:82
+#: includes/abilities/geodirectory.php:79
 msgid "Get a GeoDirectory listing"
 msgstr ""
 
-#: includes/abilities/geodirectory.php:83
+#: includes/abilities/geodirectory.php:80
 msgid "Read one GeoDirectory listing by id, including its address and coordinates. Default-off integration."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:90
+#: includes/abilities/geodirectory.php:87
 msgid "Create a GeoDirectory listing"
 msgstr ""
 
-#: includes/abilities/geodirectory.php:91
+#: includes/abilities/geodirectory.php:88
 msgid "Create a new GeoDirectory business/place listing with a title, content, and optional address/coordinates. Default-off integration."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:98
+#: includes/abilities/geodirectory.php:95
 msgid "Update a GeoDirectory listing"
 msgstr ""
 
 #. translators: %s: page builder names, for example Elementor and Divi.
-#: includes/abilities/geodirectory.php:101
+#: includes/abilities/geodirectory.php:98
 #, php-format
 msgid "Update an existing listing's title, content, or address/coordinates. Fields omitted from the call are left untouched. Default-off integration. Refuses when the listing is owned by a foreign page builder (%s), since a write here would either have no visible effect or corrupt its own stored markup."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:765
-#: includes/abilities/geodirectory.php:943
+#: includes/abilities/geodirectory.php:761
+#: includes/abilities/geodirectory.php:939
 msgid "Latitude in degrees, from -90 to 90. A value outside that range is refused."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:771
-#: includes/abilities/geodirectory.php:949
+#: includes/abilities/geodirectory.php:767
+#: includes/abilities/geodirectory.php:945
 msgid "Longitude in degrees, from -180 to 180. A value outside that range is refused."
 msgstr ""
 
 #. translators: %s: fragment describing what could not be confirmed, e.g. "its address or location fields did not save".
-#: includes/abilities/geodirectory.php:819
+#: includes/abilities/geodirectory.php:815
 #, php-format
 msgid "The listing could not be created: %s. Nothing was created."
 msgstr ""
 
 #. translators: %s: fragment describing what could not be confirmed, e.g. "its address or location fields did not save".
-#: includes/abilities/geodirectory.php:824
+#: includes/abilities/geodirectory.php:820
 #, php-format
 msgid "The listing could not be created: %s, and the incomplete listing could not be removed automatically. Delete it manually."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:901
+#: includes/abilities/geodirectory.php:897
 msgid "its title or content could not be confirmed as saved"
 msgstr ""
 
-#: includes/abilities/geodirectory.php:908
+#: includes/abilities/geodirectory.php:904
 msgid "its address or location fields did not save"
 msgstr ""
 
-#: includes/abilities/geodirectory.php:1044
+#: includes/abilities/geodirectory.php:1040
 msgid "The listing was updated, but its title or content could not be confirmed as saved."
 msgstr ""
 
-#: includes/abilities/geodirectory.php:1052
+#: includes/abilities/geodirectory.php:1048
 msgid "The listing was updated, but its address or location fields did not save."
 msgstr ""
 
@@ -3202,30 +3202,34 @@ msgid "Post status, e.g. draft or publish. Defaults to draft."
 msgstr ""
 
 #: includes/abilities/tec/events.php:520
+msgid "This event does not have both dates stored, so nothing was changed. Send both start_date and end_date."
+msgstr ""
+
+#: includes/abilities/tec/events.php:560
 msgid "The event start or end date could not be read, so nothing was changed. Use a format like 2027-01-01 09:00:00."
 msgstr ""
 
-#: includes/abilities/tec/events.php:521
+#: includes/abilities/tec/events.php:561
 msgid "The event end cannot be before its start, so nothing was changed."
 msgstr ""
 
-#: includes/abilities/tec/events.php:592
+#: includes/abilities/tec/events.php:632
 msgid "ID of the event to update."
 msgstr ""
 
-#: includes/abilities/tec/events.php:594
+#: includes/abilities/tec/events.php:634
 msgid "Post status, e.g. draft or publish. Leave it out to keep the event's current status."
 msgstr ""
 
-#: includes/abilities/tec/events.php:595
+#: includes/abilities/tec/events.php:635
 msgid "ID of an existing venue to associate with this event. A venue cannot be cleared with this tool; remove it in the event editor."
 msgstr ""
 
-#: includes/abilities/tec/events.php:697
+#: includes/abilities/tec/events.php:741
 msgid "The event was updated, but its all-day flag could not be confirmed as cleared."
 msgstr ""
 
-#: includes/abilities/tec/events.php:736
+#: includes/abilities/tec/events.php:780
 msgid "ID of the event to trash."
 msgstr ""
 
@@ -5430,93 +5434,93 @@ msgstr ""
 msgid "Give at least one setting. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1015
+#: includes/abilities/wpbakery-elements.php:1016
 msgid "page for the elements of a page (the default), grid to include the Grid Builder's elements for a grid template."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1019
+#: includes/abilities/wpbakery-elements.php:1020
 msgid "One element's shortcode tag, such as vc_custom_heading. Returns that element with its settings."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1048
+#: includes/abilities/wpbakery-elements.php:1049
 msgid "From the map: only, the elements allowed inside, and except, the ones refused. Both empty when the map sets no rule."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1052
+#: includes/abilities/wpbakery-elements.php:1053
 msgid "From the map: only, the elements it may sit in, and except, the ones it may not. Both empty when the map sets no rule."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1057
+#: includes/abilities/wpbakery-elements.php:1058
 msgid "Only with tag. kind is how wpbakery-update-element takes the value; writable says whether it can; needs is unfiltered_html for Design Options and for settings that can carry script or raw HTML."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1065
+#: includes/abilities/wpbakery-elements.php:1066
 msgid "Map entries and settings left out because the map could not resolve them or they had no setting name."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1238
-#: includes/abilities/wpbakery-elements.php:2155
+#: includes/abilities/wpbakery-elements.php:1239
+#: includes/abilities/wpbakery-elements.php:2156
 msgid "ID of the page, post or Grid Builder template."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1243
-#: includes/abilities/wpbakery-elements.php:2167
+#: includes/abilities/wpbakery-elements.php:1244
+#: includes/abilities/wpbakery-elements.php:2168
 msgid "The element's index in the outline from wpbakery-get-page-content with include_structure."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1260
+#: includes/abilities/wpbakery-elements.php:1261
 msgid "Setting name to value, each value in the input form of its kind from wpbakery-list-elements."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1265
+#: includes/abilities/wpbakery-elements.php:1266
 msgid "Setting names to remove, which returns them to the element's default."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1269
+#: includes/abilities/wpbakery-elements.php:1270
 msgid "New inner content for an element with a content setting and no child elements, such as a text block. HTML is filtered as in a post; the code of a raw HTML or raw JS element needs unfiltered HTML."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1363
-#: includes/abilities/wpbakery-elements.php:2126
+#: includes/abilities/wpbakery-elements.php:1364
+#: includes/abilities/wpbakery-elements.php:2127
 #: includes/abilities/wpbakery-site.php:599
 msgid "This post is not a WPBakery page. Edit a page built with another builder in that builder. Nothing was changed."
 msgstr ""
 
 #. translators: 1: the parent tag, 2: the child tag.
-#: includes/abilities/wpbakery-elements.php:1597
+#: includes/abilities/wpbakery-elements.php:1598
 #, php-format
 msgid "WPBakery's element map on this site does not list %1$s, so its nesting rule cannot be read and nothing can be placed inside it with this tool. Use WPBakery's editor for this container. Nothing was changed. Child: %2$s."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1677
+#: includes/abilities/wpbakery-elements.php:1678
 msgid "A row must keep at least one column, so this change would break the layout. Remove or move the whole row instead. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1887
+#: includes/abilities/wpbakery-elements.php:1888
 msgid "Text in this template holds HTML that WordPress removes for a user who may not post unfiltered HTML, such as a script, an event attribute or a link protocol it does not allow. Remove it from the template, or ask such a user to insert it. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:1994
+#: includes/abilities/wpbakery-elements.php:1995
 msgid "WPBakery's editor is not switched on for this post type for this user, so a WPBakery page cannot be started here. Nothing was changed."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:2160
+#: includes/abilities/wpbakery-elements.php:2161
 msgid "The page fingerprint from the last wpbakery-get-page-content read or the last write's response. A page that changed since is refused."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:2181
+#: includes/abilities/wpbakery-elements.php:2182
 msgid "The tag and fingerprint the outline returned for that index."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:2212
+#: includes/abilities/wpbakery-elements.php:2213
 msgid "Setting name to value, each in the input form of its kind from wpbakery-list-elements."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:2216
+#: includes/abilities/wpbakery-elements.php:2217
 msgid "Inner content for an element with a content setting and no children, such as a text block."
 msgstr ""
 
-#: includes/abilities/wpbakery-elements.php:2509
+#: includes/abilities/wpbakery-elements.php:2510
 msgid "This site keeps only 1 revision per post (WP_POST_REVISIONS or the wp_revisions_to_keep filter), so WordPress would delete the revision that brings the removed element back during the same save. Raise the limit to 2 or more, or remove the element in WPBakery's editor. Nothing was changed."
 msgstr ""
 
@@ -5758,57 +5762,57 @@ msgstr ""
 msgid "Reads the rendered SEO head markup for a post from Yoast, best-effort: the returned head string is empty when Yoast exposes no head API for that post, with head_status set to empty and a note; an empty head does not mean the page has no SEO tags. Requires the edit-posts capability and edit access to that post."
 msgstr ""
 
-#: includes/abilities/yoast.php:329
+#: includes/abilities/yoast.php:332
 msgid "Some of the SEO fields were saved and some were not; read the post to see its current state."
 msgstr ""
 
-#: includes/abilities/yoast.php:354
+#: includes/abilities/yoast.php:357
 msgid "The SEO plugin returned no head for this post. It may not have indexed the post yet or may have failed to render. This doesn't mean the page has no SEO tags."
 msgstr ""
 
-#: includes/abilities/yoast.php:488
+#: includes/abilities/yoast.php:491
 msgid "ID of the post whose Yoast SEO fields to read. The current user must have edit access to it."
 msgstr ""
 
-#: includes/abilities/yoast.php:537
+#: includes/abilities/yoast.php:540
 msgid "ID of the post whose Yoast SEO fields to write. The current user must have edit access to it."
 msgstr ""
 
-#: includes/abilities/yoast.php:543
+#: includes/abilities/yoast.php:546
 msgid "Yoast's target focus keyword, used to score this post's on-page SEO."
 msgstr ""
 
-#: includes/abilities/yoast.php:547
+#: includes/abilities/yoast.php:550
 msgid "Open Graph (Facebook) share image URL, checked as a URL; a value that would need rewriting is refused. Unlike Rank Math, no media-library attachment lookup is performed; an accepted URL is stored as given."
 msgstr ""
 
-#: includes/abilities/yoast.php:548
+#: includes/abilities/yoast.php:551
 msgid "Twitter Card title override. Unlike Rank Math and AIOSEO, Yoast has no separate use-Facebook-data fallback to disable, so this value is used as-is once set."
 msgstr ""
 
-#: includes/abilities/yoast.php:549
+#: includes/abilities/yoast.php:552
 msgid "Twitter Card description override. Unlike Rank Math and AIOSEO, Yoast has no separate use-Facebook-data fallback to disable, so this value is used as-is once set."
 msgstr ""
 
-#: includes/abilities/yoast.php:550
+#: includes/abilities/yoast.php:553
 msgid "Twitter Card share image URL, checked as a URL; a value that would need rewriting is refused. No media-library attachment lookup is performed; an accepted URL is stored as given."
 msgstr ""
 
 #. translators: %s: the enum "value = meaning" pairs, e.g. "0 = use the site default, 1 = noindex, 2 = index".
-#: includes/abilities/yoast.php:568
+#: includes/abilities/yoast.php:571
 #, php-format
 msgid "Yoast noindex directive, matching Yoast's own storage: %s."
 msgstr ""
 
-#: includes/abilities/yoast.php:575
+#: includes/abilities/yoast.php:578
 msgid "Yoast nofollow directive: 0 = follow, 1 = nofollow."
 msgstr ""
 
-#: includes/abilities/yoast.php:579
+#: includes/abilities/yoast.php:582
 msgid "Advanced robots directives as a comma-separated list. Accepted tokens: noarchive, nosnippet, noimageindex. Unknown tokens are dropped."
 msgstr ""
 
-#: includes/abilities/yoast.php:691
+#: includes/abilities/yoast.php:694
 msgid "ID of the post to render the Yoast SEO head for."
 msgstr ""
 
@@ -14807,7 +14811,7 @@ msgid "Too many requests were sent during one purge."
 msgstr ""
 
 #. translators: %s: the name of the input field that held the URL.
-#: includes/text.php:139
+#: includes/text.php:173
 #, php-format
 msgid "The %s value is not a valid URL, so nothing was changed. Use an https:// or http:// address, a mailto: or tel: link, a path starting with /, or an anchor starting with #."
 msgstr ""
@@ -14816,28 +14820,28 @@ msgstr ""
 msgid "The undo did not finish, so check the item before trying again."
 msgstr ""
 
-#: includes/undo/engine.php:1223
+#: includes/undo/engine.php:1227
 msgid "The undo could not be confirmed, so check the item before trying again."
 msgstr ""
 
-#: includes/undo/engine.php:1247
+#: includes/undo/engine.php:1251
 msgid "The undo did not change anything: the field could not be restored exactly, possibly because a plugin altered the value as it was written, so it was left as it is."
 msgstr ""
 
-#: includes/undo/engine.php:1248
+#: includes/undo/engine.php:1252
 msgid "The undo did not change anything, so nothing was written."
 msgstr ""
 
-#: includes/undo/engine.php:1272
+#: includes/undo/engine.php:1276
 msgid "The undo was applied, but its history entry could not be saved. Check the item."
 msgstr ""
 
-#: includes/undo/engine.php:1281
+#: includes/undo/engine.php:1285
 #, php-format
 msgid "The undo did not fully apply: %1$s did not match, so the value may have been changed as it was restored, possibly by a plugin. Change %2$d records the current state and can be reverted."
 msgstr ""
 
-#: includes/undo/engine.php:1283
+#: includes/undo/engine.php:1287
 #, php-format
 msgid "The undo did not fully apply: %1$s did not match. Change %2$d records the current state and can be reverted."
 msgstr ""

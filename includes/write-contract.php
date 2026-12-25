@@ -2369,8 +2369,9 @@ function aafm_activity_log_write_outcome( array $result, array $target ): void {
 	// administrator-level agent when alerts fire. They hold no setting an owner chose; the
 	// aafm_notifications settings row is the one that stays logged. The first-call flag is the same
 	// kind of bookkeeping: set during an agent's first call or a Dashboard visit, it is not a setting
-	// the agent or the admin changed.
-	if ( 'option' === ( $target['kind'] ?? null ) && in_array( $target['key'] ?? null, array( 'aafm_notify_pending', 'aafm_notify_queue', 'aafm_first_call_recorded' ), true ) ) {
+	// the agent or the admin changed. So is the result of the check for outside addresses, which runs with
+	// every "Check my connection" and in the daily clean-up; a result that cannot be saved has its own row.
+	if ( 'option' === ( $target['kind'] ?? null ) && in_array( $target['key'] ?? null, array( 'aafm_notify_pending', 'aafm_notify_queue', 'aafm_first_call_recorded', 'aafm_oauth_cimd_health' ), true ) ) {
 		return;
 	}
 

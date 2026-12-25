@@ -166,6 +166,23 @@ final class CimdHealthTest extends TestCase {
 		$this->assertTrue( aafm_oauth_cimd_run_check(), 'The list is larger than an app\'s document may be.' );
 	}
 
+	/**
+	 * It runs at every "Check my connection", and once a day while it fails. Nobody changed a setting.
+	 */
+	public function test_the_check_adds_nothing_to_the_activity_log(): void {
+		aafm_install_activity_log();
+		add_action( 'aafm_write_completed', 'aafm_activity_log_write_outcome', PHP_INT_MIN, 2 );
+		$before = aafm_activity_count();
+
+		aafm_oauth_cimd_run_check();
+		$this->outside( 503, 'x' );
+		aafm_oauth_cimd_run_check();
+		$this->assertSame( $before, aafm_activity_count() );
+
+		aafm_update_option_verified( 'aafm_oauth_cimd_enabled', '0' );
+		$this->assertSame( $before + 1, aafm_activity_count(), 'The switch is a setting and stays logged.' );
+	}
+
 	public function test_the_request_goes_to_wordpress_org_and_does_not_name_this_site(): void {
 		remove_all_filters( 'aafm_media_fetch_pre_fetch_result' );
 		$options = array();

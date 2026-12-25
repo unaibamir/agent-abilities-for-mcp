@@ -119,6 +119,15 @@ final class PolicySwitchReadFailureTest extends TestCase {
 				'closed'      => false,
 				'filter'      => '1',
 			),
+			'web address'      => array(
+				'option'      => 'aafm_oauth_cimd_enabled',
+				'get'         => static fn() => aafm_oauth_cimd_enabled(),
+				'stored'      => '0',
+				'restrictive' => false,
+				'permissive'  => true,
+				'closed'      => false,
+				'filter'      => '1',
+			),
 			'access lifetime'  => array(
 				'option'      => 'aafm_oauth_access_ttl',
 				'get'         => fn() => $this->minted_lifetimes()[0],
@@ -433,6 +442,13 @@ final class PolicySwitchReadFailureTest extends TestCase {
 			'DCR'              => array(
 				'option' => 'aafm_oauth_dcr_enabled',
 				'get'    => static fn() => aafm_oauth_dcr_enabled(),
+				'stored' => '0',
+				'filter' => 'yes',
+				'answer' => true,
+			),
+			'web address'      => array(
+				'option' => 'aafm_oauth_cimd_enabled',
+				'get'    => static fn() => aafm_oauth_cimd_enabled(),
 				'stored' => '0',
 				'filter' => 'yes',
 				'answer' => true,

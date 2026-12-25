@@ -34,7 +34,7 @@ final class AdminMenuIconTest extends TestCase {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$svg = (string) file_get_contents( $path );
 		$this->assertStringContainsString( '<svg', $svg );
-		// The colored app icon is a filled <rect> square; the menu mark is shield-only.
+		// The colored app icon is a filled <rect> square; the menu mark has no tile.
 		$this->assertStringNotContainsString( '<rect', $svg, 'Menu icon must not carry the app-icon square.' );
 	}
 }

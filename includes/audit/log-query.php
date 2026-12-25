@@ -159,7 +159,7 @@ function aafm_activity_filters_normalize( array $raw ): array {
 	if ( isset( $raw['user'] ) && is_scalar( $raw['user'] ) && '' !== trim( (string) $raw['user'] ) ) {
 		$out['user'] = mb_substr( trim( (string) $raw['user'] ), 0, 60 );
 	}
-	if ( isset( $raw['conn'] ) && is_scalar( $raw['conn'] ) && 1 === preg_match( '/^[A-Za-z0-9_\-]{1,191}\z/', (string) $raw['conn'] ) ) {
+	if ( isset( $raw['conn'] ) && is_scalar( $raw['conn'] ) && ( 1 === preg_match( '/^[A-Za-z0-9_\-]{1,191}\z/', (string) $raw['conn'] ) || true === aafm_oauth_cimd_validate_id( (string) $raw['conn'] ) ) ) {
 		$out['conn'] = (string) $raw['conn'];
 	}
 	$tool = $raw['tool'] ?? ( $raw['ability'] ?? '' );
@@ -454,9 +454,9 @@ function aafm_activity_summary( bool $refresh = false ): array {
  * Resolve OAuth client ids to their names in one query.
  *
  * @param array<int,mixed> $client_ids Client ids (empty strings are ignored).
- * @return array<string,string> client_id => client_name for the ids that still exist.
+ * @return array<string,string>|null client_id => client_name for the ids that still exist, null when the read failed.
  */
-function aafm_activity_connection_names( array $client_ids ): array {
+function aafm_activity_connection_names( array $client_ids ): ?array {
 	global $wpdb;
 	$ids = array();
 	foreach ( $client_ids as $id ) {
@@ -473,47 +473,52 @@ function aafm_activity_connection_names( array $client_ids ): array {
 	$view = aafm_wpdb_results( $wpdb->prepare( 'SELECT client_id, client_name FROM %i WHERE client_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%s' ) ) . ')', array_merge( array( $wpdb->prefix . 'aafm_oauth_clients' ), $ids ) ) );
 	$wpdb->suppress_errors( $suppressed );
 
+	if ( ! $view['ok'] || ! is_array( $view['value'] ) ) {
+		return null;
+	}
 	$names = array();
-	if ( $view['ok'] && is_array( $view['value'] ) ) {
-		foreach ( $view['value'] as $row ) {
-			$names[ (string) $row['client_id'] ] = (string) $row['client_name'];
-		}
+	foreach ( $view['value'] as $row ) {
+		$names[ (string) $row['client_id'] ] = (string) $row['client_name'];
 	}
 	return $names;
 }
 
 /**
- * An app's name with the start of its client id after it. Apps choose their own names when they
- * register, so two can share one; the id is what tells them apart, and the Search box matches it.
+ * An app's name with the short form of its client id after it. Apps choose their own names, so two
+ * can share one; the id is what tells them apart, and the Search box matches it.
  *
  * @param string $name      The registered name ('' falls back to the id alone).
  * @param string $client_id The OAuth client id.
  * @return string
  */
 function aafm_activity_app_label( string $name, string $client_id ): string {
-	$short = substr( $client_id, 0, 8 );
+	$short = aafm_oauth_client_short_id( $client_id );
 	if ( '' === $name ) {
 		return $short;
 	}
-	/* translators: 1: the name an app registered under. 2: the first eight characters of its OAuth client id. */
+	/* translators: 1: the name of an app. 2: the first eight characters of its OAuth client id, or the host name of an app that uses a web address as its id. */
 	return sprintf( __( '%1$s (%2$s)', 'agent-abilities-for-mcp' ), $name, $short );
 }
 
 /**
  * The Connection column text for one log row.
  *
- * @param array<string,mixed>  $row   A log row.
- * @param array<string,string> $names Result of aafm_activity_connection_names() for the page.
+ * @param array<string,mixed>       $row   A log row.
+ * @param array<string,string>|null $names Result of aafm_activity_connection_names() for the page.
  * @return string
  */
-function aafm_activity_connection_label( array $row, array $names ): string {
+function aafm_activity_connection_label( array $row, ?array $names ): string {
 	$client = (string) ( $row['client_id'] ?? '' );
 	if ( '' !== $client ) {
 		if ( isset( $names[ $client ] ) && '' !== $names[ $client ] ) {
 			return aafm_activity_app_label( $names[ $client ], $client );
 		}
-		/* translators: %s: the first eight characters of an OAuth client id whose app was removed. */
-		return sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), substr( $client, 0, 8 ) );
+		// Without a row, an app that uses a web address was removed or never approved; the log cannot tell.
+		if ( null === $names || aafm_oauth_is_cimd_id( $client ) ) {
+			return aafm_oauth_client_short_id( $client );
+		}
+		/* translators: %s: the first eight characters of an OAuth client id whose app was removed, or its host name when the id is a web address. */
+		return sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $client ) );
 	}
 	$event   = (string) ( $row['event_type'] ?? 'ability_call' );
 	$ability = (string) ( $row['ability'] ?? '' );

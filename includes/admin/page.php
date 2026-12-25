@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * The top-level menu icon: a URL to the shipped monochrome brand mark.
  *
  * A plain URL (rendered by WordPress as an <img> in the menu) avoids inlining the SVG as
- * an encoded data URI, which the source-tree security guard forbids. The mark is a white
- * shield that reads on both the dark menu and the blue current-item background; the full
+ * an encoded data URI, which the source-tree security guard forbids. The mark is the
+ * white logo, which reads on both the dark menu and the blue current-item background; the full
  * colored logo lives on the wp.org listing and the website, not here. Falls back to a
  * core Dashicon if the asset is somehow missing so the menu never breaks.
  *
@@ -212,7 +212,8 @@ function aafm_enqueue_admin_assets( string $hook ): void {
 				'pauseAll'                 => __( 'Pause all access', 'agent-abilities-for-mcp' ),
 				'resumeAll'                => __( 'Resume all access', 'agent-abilities-for-mcp' ),
 				'pauseAllConfirm'          => __( 'Pause all MCP access through this site? Every connected agent is refused until you resume.', 'agent-abilities-for-mcp' ),
-				'dcrOffConfirm'            => __( 'Turn off dynamic client registration? ChatGPT and Claude can no longer register themselves, so new connections from them will fail until you turn it back on.', 'agent-abilities-for-mcp' ),
+				'dcrOffConfirm'            => __( 'Turn off dynamic client registration? Apps can no longer register themselves, so new connections from apps that cannot identify themselves with a web address will fail until you turn it back on.', 'agent-abilities-for-mcp' ),
+				'cimdOffConfirm'           => __( 'Turn off "Let apps identify themselves with a web address"? Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app.', 'agent-abilities-for-mcp' ),
 				'settingsNotSaved'         => __( 'Could not save. Your previous settings are still in effect.', 'agent-abilities-for-mcp' ),
 				'allowlistEmptied'         => __( 'Saved, but every line was dropped as invalid. The allowlist is now empty, so connections from anywhere are allowed.', 'agent-abilities-for-mcp' ),
 				/* translators: %d: number of allowlist lines that were dropped as invalid. */
@@ -337,6 +338,7 @@ function aafm_enqueue_admin_assets( string $hook ): void {
 				'allowlistConnectionLabel' => __( 'Connection: %s', 'agent-abilities-for-mcp' ),
 				'allowlistScope'           => __( 'Scope', 'agent-abilities-for-mcp' ),
 				'allowlistAllowedHeading'  => __( 'Allowed abilities', 'agent-abilities-for-mcp' ),
+				'allowlistActionHeading'   => __( 'Action', 'agent-abilities-for-mcp' ),
 				'allowlistRemove'          => __( 'Remove', 'agent-abilities-for-mcp' ),
 				'allowlistSaved'           => __( 'Saved.', 'agent-abilities-for-mcp' ),
 				'allowlistSaveFailed'      => __( 'Could not save. Please try again.', 'agent-abilities-for-mcp' ),
@@ -850,7 +852,7 @@ function aafm_save_post_types_section( array $posted, bool $refuse_additions = f
 
 /**
  * Shared line-by-line sanitizer for a posted meta-key textarea: split on newlines, trim,
- * run through aafm_sanitize_plain_text() (never sanitize_key(), which would strip `*`),
+ * run through aafm_sanitize_identifier() (never sanitize_key(), which would strip `*`),
  * drop empties, optionally drop hard-blocked keys, and de-duplicate.
  *
  * $hard_block is null for a deny-list field (denied keys are never filtered - denying an
@@ -871,7 +873,7 @@ function aafm_sanitize_meta_keys_lines( array $posted, string $field, ?callable 
 	$raw  = isset( $posted[ $field ] ) ? (string) $posted[ $field ] : '';
 	$keys = array();
 	foreach ( (array) preg_split( '/\r\n|\r|\n/', $raw ) as $line ) {
-		$key = aafm_sanitize_plain_text( trim( (string) $line ) );
+		$key = aafm_sanitize_identifier( trim( (string) $line ) );
 		if ( '' === $key ) {
 			continue;
 		}
@@ -887,7 +889,7 @@ function aafm_sanitize_meta_keys_lines( array $posted, string $field, ?callable 
  * Sanitize the posted "exposed meta keys" textarea into a clean, de-duplicated allowlist.
  *
  * Splits on newlines, trims each line (meta keys are case-sensitive, so case is preserved;
- * only surrounding whitespace and control chars are stripped via aafm_sanitize_plain_text), drops
+ * only surrounding whitespace and control chars are stripped via aafm_sanitize_identifier), drops
  * empties, drops any hard-blocked key so a blocked key can never even be stored, de-duplicates,
  * and re-indexes. The read path (aafm_allowed_meta_keys) re-floors anyway; this is best-effort.
  *
@@ -904,7 +906,7 @@ function aafm_sanitize_allowed_meta_keys_input( array $posted ): array {
  * Mirrors aafm_sanitize_allowed_meta_keys_input() but for the DENY list: it KEEPS the `*`
  * wildcard sentinel (deny-all) and does NOT strip hard-blocked keys - denying an already
  * hard-blocked key is a harmless no-op, and the deny list must be able to name anything an
- * admin wants refused. Splits on newlines, trims, aafm_sanitize_plain_text (never sanitize_key,
+ * admin wants refused. Splits on newlines, trims, aafm_sanitize_identifier (never sanitize_key,
  * which would strip `*`), drops empties, and de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).
@@ -918,7 +920,7 @@ function aafm_sanitize_denied_meta_keys_input( array $posted ): array {
  * Parse the exposed-user-meta textarea into a clean list.
  *
  * Mirrors the allow-list sanitizer but for user meta and KEEPS the `*` wildcard. Splits on
- * newlines, trims, aafm_sanitize_plain_text (never sanitize_key, which would strip `*`), drops
+ * newlines, trims, aafm_sanitize_identifier (never sanitize_key, which would strip `*`), drops
  * empties and any hard-blocked user key (best-effort - aafm_allowed_user_meta_keys() re-floors
  * anyway), and de-duplicates.
  *
@@ -933,7 +935,7 @@ function aafm_sanitize_exposed_user_meta_keys_input( array $posted ): array {
  * Parse the denied-user-meta textarea into a clean list.
  *
  * Like aafm_sanitize_denied_meta_keys_input() but user-scoped: KEEPS `*` (deny-all) and does
- * NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_plain_text, drops empties,
+ * NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_identifier, drops empties,
  * de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).
@@ -947,7 +949,7 @@ function aafm_sanitize_denied_user_meta_keys_input( array $posted ): array {
  * Parse the exposed-term-meta textarea into a clean list.
  *
  * Mirrors aafm_sanitize_exposed_user_meta_keys_input() but term-scoped (the term/post-meta
- * hard-block applies). KEEPS the `*` wildcard, splits on newlines, trims, aafm_sanitize_plain_text
+ * hard-block applies). KEEPS the `*` wildcard, splits on newlines, trims, aafm_sanitize_identifier
  * (never sanitize_key, which would strip `*`), drops empties and any hard-blocked key
  * (best-effort - aafm_allowed_term_meta_keys() re-floors anyway), and de-duplicates.
  *
@@ -962,7 +964,7 @@ function aafm_sanitize_exposed_term_meta_keys_input( array $posted ): array {
  * Parse the denied-term-meta textarea into a clean list.
  *
  * Like aafm_sanitize_denied_user_meta_keys_input() but term-scoped: KEEPS `*` (deny-all) and
- * does NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_plain_text, drops
+ * does NOT strip hard-blocked keys. Splits on newlines, trims, aafm_sanitize_identifier, drops
  * empties, de-duplicates.
  *
  * @param array<string,mixed> $posted Raw $_POST payload (slashes handled by the caller).
@@ -1684,22 +1686,42 @@ function aafm_admin_tabs(): array {
 }
 
 /**
- * Render the page shell + the active tab.
+ * Print the page header first on admin_notices, so it stands above every notice on our page.
+ *
+ * Core fires that hook before the page callback, and only its script moves the notices below a
+ * page's heading. Printing the header on the hook gives the right order without a script.
  *
  * @return void
  */
-function aafm_render_admin_page(): void {
-	if ( ! current_user_can( 'manage_options' ) ) {
+function aafm_print_page_header_above_notices(): void {
+	global $hook_suffix;
+	if ( 'toplevel_page_agent-abilities-for-mcp' !== $hook_suffix || ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$tabs = aafm_admin_tabs();
+	aafm_render_page_header();
+	aafm_page_header_printed( true );
+}
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab routing, no state change.
-	$active = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'dashboard';
-	if ( ! isset( $tabs[ $active ] ) ) {
-		$active = 'dashboard';
-	}
+/**
+ * Whether the header is already on the page. Reading it clears it, so one print covers one page.
+ *
+ * @param bool $set Record that the header was printed.
+ * @return bool
+ */
+function aafm_page_header_printed( bool $set = false ): bool {
+	static $printed = false;
 
+	$was     = $printed;
+	$printed = $set;
+	return $was;
+}
+
+/**
+ * Render the page header in its own wrapper: logo, title, status pills and support links.
+ *
+ * @return void
+ */
+function aafm_render_page_header(): void {
 	$adapter_version = aafm_loaded_adapter_version();
 	if ( null !== $adapter_version ) {
 		$pill_class = 'aafm-pill aafm-pill-success';
@@ -1709,10 +1731,16 @@ function aafm_render_admin_page(): void {
 		$pill_label = __( 'Adapter not loaded', 'agent-abilities-for-mcp' );
 	}
 
-	echo '<div class="wrap aafm-wrap">';
+	echo '<div class="wrap aafm-wrap aafm-head-wrap">';
 
 	// Header: title + lede on the left; the status pills and the support links on the right.
-	echo '<div class="aafm-page-head"><div class="title-wrap">';
+	echo '<div class="aafm-page-head">';
+	// The logo in its colours for a dark background. Decorative: the name follows in the h1.
+	echo wp_kses(
+		'<svg class="aafm-page-head-logo" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#f0f6fc" d="M21.7 224C17.2 224 14.3 219.3 16.3 215.3L106.3 35.3C107.4 33.3 109.4 32 111.7 32L144.3 32C146.6 32 148.6 33.3 149.7 35.3L239.7 215.3C241.7 219.3 238.8 224 234.3 224L203.7 224C201.4 224 199.4 222.7 198.3 220.7L130.7 85.4C129.6 83.2 126.4 83.2 125.3 85.4L57.7 220.7C56.6 222.7 54.6 224 52.3 224Z"/><path fill="#72aee6" d="M78.1 224C74.4 224 72 220.1 73.6 216.8L117.6 128.8C118.5 127.1 120.2 126 122.1 126L133.9 126C135.8 126 137.5 127.1 138.4 128.8L182.4 216.8C184 220.1 181.6 224 177.9 224L149.1 224C147.2 224 145.5 222.9 144.6 221.2L130.7 193.4C129.6 191.2 126.4 191.2 125.3 193.4L111.4 221.2C110.5 222.9 108.8 224 106.9 224Z"/></svg>',
+		aafm_svg_allowed_html()
+	);
+	echo '<div class="title-wrap">';
 	echo '<h1>' . esc_html__( 'Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '</h1>';
 	echo '<p class="aafm-page-lede">' . esc_html__( 'Give an AI agent scoped, audited access to this site. Nothing from this plugin is exposed until you turn it on, and every call to its tools is logged.', 'agent-abilities-for-mcp' ) . '</p>';
 	echo '</div>';
@@ -1795,9 +1823,35 @@ function aafm_render_admin_page(): void {
 	echo '</div>';
 	echo '</div>'; // .aafm-page-head-side
 	echo '</div>'; // .aafm-page-head
+	echo '</div>'; // .aafm-head-wrap
+}
 
-	// Anchor for core's admin-notice relocation: the <h1> now sits inside
-	// .aafm-page-head, so mark where WordPress should drop notices.
+/**
+ * Render the page shell + the active tab.
+ *
+ * @return void
+ */
+function aafm_render_admin_page(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$tabs = aafm_admin_tabs();
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab routing, no state change.
+	$active = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'dashboard';
+	if ( ! isset( $tabs[ $active ] ) ) {
+		$active = 'dashboard';
+	}
+
+	// Normally the header is already above the notices. Print it here when another plugin emptied
+	// admin_notices, or when the hook never ran.
+	if ( ! aafm_page_header_printed() ) {
+		aafm_render_page_header();
+	}
+
+	echo '<div class="wrap aafm-wrap aafm-page-wrap">';
+
+	// Core's script moves admin notices to just after this mark, between the header and the tabs.
 	echo '<hr class="wp-header-end">';
 
 	aafm_render_undo_notice();
@@ -3573,7 +3627,7 @@ function aafm_render_help_tab(): void {
 			. '<li><strong>' . esc_html__( 'Gemini CLI:', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'add it to the mcpServers block in your settings.json.', 'agent-abilities-for-mcp' ) . '</li>'
 			. '</ul>'
 			. '<p>' . esc_html__( 'For the proxy clients, copy the config straight from Connection → Step 2 instead of building it by hand. On Windows, use that tab\'s "Windows" view (it wraps the launcher in cmd /c); for a local or staging site, it adds the certificate handling. Both are covered in the Connecting section above.', 'agent-abilities-for-mcp' ) . '</p>'
-			. '<p><strong>' . esc_html__( 'The Gemini app:', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'We have not found a way to add a custom MCP server in the Gemini app, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it.', 'agent-abilities-for-mcp' ) . '</p>',
+			. '<p><strong>' . esc_html__( 'The Gemini app:', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'Google describes custom apps for the Gemini app, for adults in the US with a personal Google account. We have not tested one with this plugin, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it.', 'agent-abilities-for-mcp' ) . '</p>',
 			$inline
 		)
 	);
@@ -3584,7 +3638,7 @@ function aafm_render_help_tab(): void {
 		wp_kses(
 			'<p>' . esc_html__( 'The plugin is built to be safe by default. In plain terms:', 'agent-abilities-for-mcp' ) . '</p>'
 			. '<ul>'
-			. '<li><strong>' . esc_html__( 'No phoning home.', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'It never contacts an AI provider or a telemetry service, and your credentials never leave the site. The AI client connects in to you, not the other way round. The one exception is the off-by-default "Upload media from URL" ability: turn it on and it will fetch the exact URL your AI client gives it so that file can be added to your media library.', 'agent-abilities-for-mcp' ) . '</li>'
+			. '<li><strong>' . esc_html__( 'No phoning home.', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'It never sends your content to an AI provider on its own or contacts a telemetry service, and your credentials never leave the site. The AI client connects in to you, not the other way round. Your site itself contacts outside addresses in three cases. With OAuth and "Let apps identify themselves with a web address" on, it reads the public details of an app that someone is approving, and it checks api.wordpress.org to see whether it can reach outside addresses. Turning that setting off stops both. And if you turn on the "Upload media from URL" ability, which is off by default, it fetches the exact URL your AI client gives it so that file can be added to your media library.', 'agent-abilities-for-mcp' ) . '</li>'
 			. '<li><strong>' . esc_html__( 'A dedicated low-privilege user.', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'The agent authenticates as its own separate WordPress user via an Application Password, not as you and not as an administrator. You choose that user\'s role, so you set its ceiling.', 'agent-abilities-for-mcp' ) . '</li>'
 			. '<li><strong>' . esc_html__( 'Two locks on every ability.', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'An ability works only if you explicitly enabled it on the Abilities tab AND the agent user\'s capabilities allow it. Nothing is enabled by default, so the agent starts with zero abilities until you turn them on.', 'agent-abilities-for-mcp' ) . '</li>'
 			. '<li><strong>' . esc_html__( 'Trash and permanent delete are different abilities.', 'agent-abilities-for-mcp' ) . '</strong> ' . esc_html__( 'Trash abilities (trash a post or page) move content to the Trash, where you can restore it, and the Changes tab lets you revert what agents edited in the last 30 days. Delete abilities erase for good and cannot be undone: deleting a post or page outright, and every media or user deletion, is permanent.', 'agent-abilities-for-mcp' ) . '</li>'
@@ -3599,7 +3653,7 @@ function aafm_render_help_tab(): void {
 	aafm_render_help_entry(
 		__( 'What does the plugin log, and does it call out to anything?', 'agent-abilities-for-mcp' ),
 		wp_kses(
-			'<p>' . esc_html__( 'The plugin never sends your content, credentials, or other site data anywhere. It can make two outbound requests of its own: the Connection tab\'s checks, which only request this site\'s own address, and, only if you turn on the "Upload media from URL" ability, a fetch of the URL your AI client supplies so that file can be added to your media library. Like any HTTP request, that fetch reveals the URL, your site\'s IP, and its timing to whatever server answers it.', 'agent-abilities-for-mcp' ) . '</p>'
+			'<p>' . esc_html__( 'The plugin never sends your content or credentials anywhere on its own. Your AI client receives what its tool calls return. The plugin can make four kinds of outbound request, and it emails alerts if you turn them on. The Connection tab\'s checks request this site\'s own address. With OAuth and "Let apps identify themselves with a web address" on, your site reads the public details of an app that someone is approving, from the web address the app gives, and it requests a small public version list from api.wordpress.org to see whether it can reach outside addresses. And only if you turn on the "Upload media from URL" ability, it fetches the URL your AI client supplies so that file can be added to your media library. These show your site\'s IP address, the time and this plugin\'s name to the server that answers.', 'agent-abilities-for-mcp' ) . '</p>'
 			. '<p>' . esc_html__( 'The activity log records the argument KEYS of each call (the arguments column never holds the values), a short identifier-only note such as an object id or an error code, and the source IP address of the request. It also records how long a call spent inside the tool, and a denied call records why it was refused. An error code returned by another plugin\'s bridged ability is recorded behind a "foreign:" prefix, kept only when it is a short key-shaped string of letters, digits, underscore and hyphen, and never with its message or error data; a plugin that builds that code from its own input can put a short fragment of that input there. You can clear the log any time from the Activity Log tab. Switch alerts on under Settings, Notifications.', 'agent-abilities-for-mcp' ) . '</p>',
 			$inline
 		)

@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log
  * Plugin URI:        https://agentabilitieswp.com
  * Description:       WordPress MCP server for Claude and ChatGPT with limited access, a pause switch, read-only mode, drafts you approve, playbooks and an audit log.
- * Version:           1.13.2
+ * Version:           1.14.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Unaib Amir
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AAFM_VERSION', '1.13.2' );
+define( 'AAFM_VERSION', '1.14.0' );
 define( 'AAFM_PLUGIN_FILE', __FILE__ );
 define( 'AAFM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AAFM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -32,7 +32,7 @@ define( 'AAFM_MIN_ADAPTER_VERSION', '0.6.1' );
 // plugins under the same WP\MCP\ namespace, but PHP can load only one McpAdapter per request:
 // whichever copy is declared first wins site-wide. A sibling shipping an older copy via a plain
 // Composer autoloader (confirmed: Rank Math SEO 0.4.1) can win that race and trip our floor check,
-// killing our /mcp route. We MUST run our own 0.7.0 (0.4.1 lacks the per-connection capability
+// killing our /mcp route. We MUST run our own 0.7.4 (0.4.1 lacks the per-connection capability
 // gate). A prepended autoloader alone is not enough - later plugins' Composer autoloaders also
 // prepend and leapfrog ours - so we EAGER-LOAD our copy: declare every WP\MCP\ class from our
 // bundle now, during the plugin-include phase. Declaring every class up front beats a sibling's
@@ -244,6 +244,7 @@ require_once AAFM_PLUGIN_DIR . 'includes/oauth/pkce.php';
 // which calls into them and the audit log's aafm_source_ip().
 require_once AAFM_PLUGIN_DIR . 'includes/oauth/http.php';
 require_once AAFM_PLUGIN_DIR . 'includes/oauth/clients.php';
+require_once AAFM_PLUGIN_DIR . 'includes/oauth/cimd.php';
 require_once AAFM_PLUGIN_DIR . 'includes/oauth/grants.php';
 
 // OAuth lifecycle audit logging: one activity-log row per register/authorize/token/refresh/revoke
@@ -293,6 +294,8 @@ add_action( 'plugins_loaded', 'aafm_oauth_preserve_toggle_on_upgrade', 1 );
 // a stored '0'. Flip that old default on once, early, with its own guard. See
 // aafm_oauth_dcr_adopt_on_by_default().
 add_action( 'plugins_loaded', 'aafm_oauth_dcr_adopt_on_by_default', 1 );
+// After it, because it reads what the owner chose for registration.
+add_action( 'plugins_loaded', 'aafm_oauth_cimd_adopt_default', 2 );
 
 // Surface the transport's 401 challenge (resource_metadata) as a real
 // WWW-Authenticate header on the dispatched REST error response.
@@ -567,6 +570,7 @@ function aafm_bootstrap() {
 		add_action( 'wp_ajax_aafm_notify_test', 'aafm_ajax_notify_test' );
 		add_action( 'wp_ajax_aafm_backup_verify_now', 'aafm_ajax_backup_verify_now' );
 		add_action( 'admin_post_aafm_notify_dismiss', 'aafm_handle_notify_dismiss' );
+		add_action( 'admin_notices', 'aafm_print_page_header_above_notices', PHP_INT_MIN );
 		add_action( 'admin_notices', 'aafm_notify_admin_notice' );
 		add_action( 'admin_notices', 'aafm_render_review_request_notice' );
 		add_action( 'admin_notices', 'aafm_notice_omitted_abilities' );

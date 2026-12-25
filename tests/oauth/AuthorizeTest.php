@@ -15,6 +15,7 @@ declare( strict_types=1 );
 
 namespace AAFM\Tests\OAuth;
 
+use AAFM\Tests\Support\AuthorizeRequests;
 use AAFM\Tests\Support\QueryFaultInjector;
 use AAFM\Tests\TestCase;
 use WP_Error;
@@ -23,6 +24,7 @@ use WP_Error;
  * Verifies authorize-request validation, consent persistence, and the consent render.
  */
 class AuthorizeTest extends TestCase {
+	use AuthorizeRequests;
 
 	/**
 	 * Install the OAuth tables before each test (they are TEMPORARY under the suite).
@@ -1048,6 +1050,47 @@ class AuthorizeTest extends TestCase {
 	}
 
 	/**
+	 * Both pages are built without the theme, so each one has to say its own language and direction.
+	 */
+	public function test_the_approval_and_error_pages_follow_the_direction_of_the_site(): void {
+		$old = $GLOBALS['wp_locale']->text_direction;
+		try {
+			foreach ( array( 'ltr', 'rtl' ) as $direction ) {
+				$GLOBALS['wp_locale']->text_direction = $direction;
+				$html                                 = '<html lang="' . get_bloginfo( 'language' ) . '" dir="' . $direction . '">';
+				$this->assertStringContainsString( $html, $this->consent_html() );
+				$this->assertStringContainsString( $html, aafm_oauth_local_error_html( 'Wrong address.' ) );
+			}
+		} finally {
+			$GLOBALS['wp_locale']->text_direction = $old;
+		}
+	}
+
+	public function test_the_consent_page_says_where_an_apps_details_come_from(): void {
+		$own = 'This app registered itself and has not been reviewed by anyone.';
+		$this->assertStringContainsString( $own, $this->consent_html() );
+		$this->assertStringContainsString( $own, $this->consent_html( array( 'client_source' => 'registered' ) ) );
+
+		$html = $this->consent_html(
+			array(
+				'client_source'  => 'metadata',
+				'client_id_host' => 'app.example<script>',
+			)
+		);
+		$this->assertStringContainsString( 'Unverified app<', $html );
+		$this->assertStringContainsString( 'details come from app.example&lt;script&gt;.', $html );
+		$this->assertStringNotContainsString( $own, $html );
+	}
+
+	public function test_a_repeat_approval_names_its_access_and_offers_no_choice(): void {
+		$this->acting_as( 'administrator' );
+		$html = $this->consent_html( array( 'repeat_label' => 'Read only' ) );
+		$this->assertStringContainsString( 'You approved this app before. It keeps the same access: Read only.', $html );
+		$this->assertSame( array(), $this->offered( $html ) );
+		$this->assertCount( 4, $this->offered( $this->consent_html( array( 'repeat_label' => '' ) ) ) );
+	}
+
+	/**
 	 * The high-privilege warning shows only when the approving account can administer the site.
 	 */
 	public function test_consent_render_shows_high_privilege_warning_only_for_admins(): void {
@@ -1231,9 +1274,10 @@ class AuthorizeTest extends TestCase {
 	 *
 	 * @param string $client   Client id.
 	 * @param string $redirect Captured redirect URL carrying the code.
+	 * @param string $uri      The app's registered address.
 	 * @return array<string,mixed> The token response body.
 	 */
-	private function redeem( string $client, string $redirect ): array {
+	private function redeem( string $client, string $redirect, string $uri = 'https://app.example/cb' ): array {
 		$query = array();
 		wp_parse_str( (string) wp_parse_url( $redirect, PHP_URL_QUERY ), $query );
 		$request = new \WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
@@ -1241,7 +1285,7 @@ class AuthorizeTest extends TestCase {
 			array(
 				'grant_type'    => 'authorization_code',
 				'code'          => (string) ( $query['code'] ?? '' ),
-				'redirect_uri'  => 'https://app.example/cb',
+				'redirect_uri'  => $uri,
 				'client_id'     => $client,
 				'code_verifier' => 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
 			)
@@ -1620,5 +1664,166 @@ class AuthorizeTest extends TestCase {
 		aafm_oauth_render_consent_page( $base );
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'This is an administrator account.', $html );
+	}
+
+	public function test_state_comes_back_byte_for_byte(): void {
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$this->assert_state_comes_back_unchanged( $client, 'https://app.example/cb' );
+	}
+
+	/**
+	 * WordPress 7.2 parses markup with the HTML API; older versions use the regular expressions.
+	 */
+	public function test_state_comes_back_byte_for_byte_with_the_older_markup_filter(): void {
+		$this->use_legacy_kses();
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$this->assert_state_comes_back_unchanged( $client, 'https://app.example/cb' );
+	}
+
+	public function test_an_error_sent_to_the_app_carries_the_unchanged_state(): void {
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		foreach ( $this->awkward_states() as $state ) {
+			$out = $this->query_of(
+				$this->authorize(
+					$this->authorize_query(
+						$client,
+						'https://app.example/cb',
+						array(
+							'response_type' => 'token',
+							'state'         => $state,
+						)
+					)
+				)['redirect']
+			);
+			$this->assertSame( 'unsupported_response_type', $out['error'] ?? null );
+			$this->assertSame( $state, $out['state'] ?? null );
+		}
+	}
+
+	public function test_a_state_that_cannot_be_sent_back_is_refused_and_never_rewritten(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		$text   = 'The app sent a sign-in request that this site cannot use. Start again from the app.';
+		foreach ( array( "a\nb", "a\0b", "a\x7fb", "\xC3\x28", str_repeat( 's', 4097 ) ) as $state ) {
+			foreach ( array( $user, 0 ) as $who ) {
+				wp_set_current_user( $who );
+				$out = $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => $state ) ) );
+				$this->assertNull( $out['redirect'] );
+				$this->assertSame( 400, $out['status'] );
+				$this->assertStringContainsString( $text, $out['html'] );
+			}
+		}
+		wp_set_current_user( $user );
+		$this->assertSame( 200, $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => str_repeat( 's', 4096 ) ) ) )['status'] );
+		$this->assertSame( '', $this->form_fields( $this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => '' ) ) . '&state[]=x' )['html'] )['state'] );
+	}
+
+	public function test_a_login_on_a_subfolder_site_comes_back_to_the_folder_once(): void {
+		$client = $this->register_client();
+		$query  = $this->authorize_query( $client, 'https://app.example/cb' );
+		$home   = static fn(): string => 'https://example.org/blog';
+		add_filter( 'pre_option_home', $home );
+		$back   = array();
+		foreach ( array( '/blog/', '/blog', '/blogger/', '/' ) as $path ) {
+			$url           = $this->login_return( $query, $path );
+			$back[ $path ] = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$this->assertSame( 'https://app.example/cb', $this->query_of( $url )['redirect_uri'] ?? null );
+		}
+		remove_filter( 'pre_option_home', $home );
+		$this->assertSame(
+			array(
+				'/blog/'    => '/blog/',
+				'/blog'     => '/blog/',
+				'/blogger/' => '/blog/blogger/',
+				'/'         => '/blog/',
+			),
+			$back
+		);
+		$this->assertSame( '/', (string) wp_parse_url( $this->login_return( $query ), PHP_URL_PATH ) );
+	}
+
+	/**
+	 * The policy also governs the redirect after Approve, and it cannot name a bracketed IPv6 host.
+	 */
+	public function test_the_policy_lets_the_approval_reach_every_loopback_host(): void {
+		$policy = static fn( string $uri ): string => aafm_oauth_consent_csp( aafm_oauth_redirect_uri_origin( $uri ) );
+		$this->assertStringContainsString( "form-action 'self' http://localhost:54321;", $policy( 'http://localhost:54321/callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http://127.0.0.1:54321;", $policy( 'http://127.0.0.1:54321/callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http:;", $policy( 'http://[::1]:54321/oauth_callback' ) );
+		$this->assertStringContainsString( "form-action 'self' http:;", $policy( 'http://[::1]/oauth_callback' ) );
+		$this->assertStringContainsString( "form-action 'self' https://app.example;", $policy( 'https://app.example/[::1]' ) );
+	}
+
+	/**
+	 * Rows from before the stricter address check stay in the table. Such an address could add a
+	 * directive to the policy of the approval page, so it gets a page of its own, also after an approval.
+	 */
+	public function test_a_stored_address_that_is_no_longer_accepted_gets_a_local_page(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$bad    = 'https://x;frame-ancestors evil.example/cb';
+		$client = str_repeat( 'ab', 16 );
+		aafm_oauth_insert_client(
+			array(
+				'client_id'      => $client,
+				'client_name'    => 'Old App',
+				'redirect_uris'  => array( $bad, 'https://app.example/cb' ),
+				'grant_types'    => array( 'authorization_code' ),
+				'response_types' => array( 'code' ),
+			)
+		);
+		foreach ( array( 'first', 'approved' ) as $when ) {
+			$out = $this->authorize( $this->authorize_query( $client, $bad ) );
+			$this->assertSame( array( null, 400 ), array( $out['redirect'], $out['status'] ), $when );
+			$this->assertStringContainsString( 'This app was registered with an address that this site no longer accepts. Remove the app in your AI client, then add it again.', $out['html'] );
+			aafm_oauth_record_consent( $user, $client );
+		}
+		$this->assertStringStartsWith( 'https://app.example/cb?code=', (string) $this->authorize( $this->authorize_query( $client, 'https://app.example/cb' ) )['redirect'], 'Its other address still works.' );
+	}
+
+	/**
+	 * Accented letters in the path and query are fine. They leave this site percent-encoded, and only the
+	 * plain host gets into the policy of the approval page.
+	 */
+	public function test_an_address_with_accented_letters_signs_in(): void {
+		$this->acting_as( 'administrator' );
+		$uri    = "https://app.example/caf\u{e9}?x=\u{e9}";
+		$client = $this->register_client( $uri );
+		$query  = $this->authorize_query( $client, $uri );
+		$this->assertSame( $uri, $this->query_of( $this->login_return( $query ) )['redirect_uri'] ?? null );
+		$this->assertStringContainsString( "form-action 'self' https://app.example;", aafm_oauth_consent_csp( aafm_oauth_redirect_uri_origin( $uri ) ) );
+
+		$page = $this->authorize( $query );
+		$this->assertSame( 200, $page['status'] );
+		$denied = (string) $this->submit_form( $page['html'], 'deny' )['redirect'];
+		$this->assertStringStartsWith( 'https://app.example/caf%C3%A9?x=%C3%A9&error=access_denied', $denied );
+		$this->assertDoesNotMatchRegularExpression( '/[^\x21-\x7E]/', $denied );
+
+		$back = (string) $this->submit_form( $page['html'] )['redirect'];
+		$this->assertStringStartsWith( 'https://app.example/caf%C3%A9?x=%C3%A9&code=', $back );
+		$this->assertDoesNotMatchRegularExpression( '/[^\x21-\x7E]/', $back );
+		$this->assertArrayHasKey( 'access_token', $this->redeem( $client, $back, $uri ) );
+	}
+
+	public function test_a_refused_state_leaves_one_row_that_does_not_hold_it(): void {
+		$user   = $this->acting_as( 'administrator' );
+		$client = $this->register_client();
+		aafm_clear_activity_log();
+		$this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => "secret\nstate" ) ) );
+		$rows = aafm_query_activity( array( 'per_page' => 5 ) );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'oauth:authorize', $rows[0]['ability'] );
+		$this->assertSame( 'denied', $rows[0]['status'] );
+		$this->assertSame( 'state', $rows[0]['detail'] );
+		$this->assertSame( $client, $rows[0]['client_id'] );
+		$this->assertSame( $user, (int) $rows[0]['principal_user_id'] );
+		$this->assertStringNotContainsString( 'secret', (string) wp_json_encode( $rows ) );
+
+		aafm_clear_activity_log();
+		wp_set_current_user( 0 );
+		$this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => "a\nb" ) ) );
+		$this->assertSame( array(), aafm_query_activity( array( 'per_page' => 5 ) ), 'A visitor who is not signed in cannot fill the log.' );
 	}
 }

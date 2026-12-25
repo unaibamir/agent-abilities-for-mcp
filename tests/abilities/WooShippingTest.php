@@ -1489,4 +1489,13 @@ final class WooShippingTest extends TestCase {
 			$this->outcome_details()
 		);
 	}
+
+	/** WooCommerce drops percent codes from a zone name; a name of nothing else is no name. */
+	public function test_create_shipping_zone_refuses_a_name_that_is_only_a_percent_code(): void {
+		$this->acting_as( 'administrator' );
+		$res = aafm_exec_wc_create_shipping_zone( array( 'zone_name' => '%ca' ) );
+
+		$this->assertInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'aafm_wc_invalid_zone_name', $res->get_error_code() );
+	}
 }

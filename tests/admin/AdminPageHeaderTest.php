@@ -58,6 +58,85 @@ final class AdminPageHeaderTest extends TestCase {
 	}
 
 	/**
+	 * What one admin screen prints: the admin_notices hook with a sample notice, then our page.
+	 *
+	 * @param string $screen   Hook suffix of the screen.
+	 * @param bool   $hooked   Whether our header callback is on admin_notices.
+	 * @param bool   $our_page Whether our page callback runs after the notices.
+	 * @return string
+	 */
+	private function screen_html( string $screen, bool $hooked, bool $our_page = true ): string {
+		$this->acting_as( 'administrator' );
+		remove_all_actions( 'admin_notices' );
+		add_action(
+			'admin_notices',
+			static function (): void {
+				echo '<div class="sample-banner"></div>';
+			},
+			1
+		);
+		if ( $hooked ) {
+			add_action( 'admin_notices', 'aafm_print_page_header_above_notices', PHP_INT_MIN );
+		}
+
+		$before                 = $GLOBALS['hook_suffix'] ?? null;
+		$GLOBALS['hook_suffix'] = $screen; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored below.
+		ob_start();
+		do_action( 'admin_notices' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook.
+		if ( $our_page ) {
+			aafm_render_admin_page();
+		}
+		$html                   = (string) ob_get_clean();
+		$GLOBALS['hook_suffix'] = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring.
+		return $html;
+	}
+
+	public function test_header_prints_once_above_the_notices_and_the_tabs_follow_them(): void {
+		$html = $this->screen_html( 'toplevel_page_agent-abilities-for-mcp', true );
+
+		$this->assertSame( 1, substr_count( $html, '<div class="aafm-page-head">' ) );
+		$this->assertSame( 1, substr_count( $html, '<h1>' ) );
+		$order = array_map(
+			static fn( string $part ) => strpos( $html, $part ),
+			array( '<div class="aafm-page-head">', 'sample-banner', 'wp-header-end', '<nav class="nav-tab-wrapper"' )
+		);
+		$this->assertNotContains( false, $order );
+		$sorted = $order;
+		sort( $sorted );
+		$this->assertSame( $sorted, $order, 'Header, notices, the mark core moves notices to, then the tabs.' );
+	}
+
+	public function test_page_prints_the_header_itself_when_the_hook_was_emptied(): void {
+		$html = $this->screen_html( 'toplevel_page_agent-abilities-for-mcp', false );
+		$this->assertSame( 1, substr_count( $html, '<div class="aafm-page-head">' ) );
+
+		// A header printed on the hook covers one page only.
+		$this->screen_html( 'toplevel_page_agent-abilities-for-mcp', true );
+		$this->assertSame( 1, substr_count( $this->page_html(), '<div class="aafm-page-head">' ) );
+	}
+
+	public function test_header_stays_off_other_admin_pages(): void {
+		$this->assertSame( '<div class="sample-banner"></div>', $this->screen_html( 'index.php', true, false ) );
+	}
+
+	public function test_header_hook_is_registered_at_the_earliest_priority(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading plugin source.
+		$main = (string) file_get_contents( AAFM_PLUGIN_FILE );
+		$this->assertStringContainsString( "add_action( 'admin_notices', 'aafm_print_page_header_above_notices', PHP_INT_MIN );", $main );
+	}
+
+	/**
+	 * The margins that line notices up would shift a pop-up another plugin prints among them. CSS
+	 * cannot ask for an element's position, so the script marks it and both margin rules skip the mark.
+	 */
+	public function test_a_popup_among_the_notices_keeps_its_own_place(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a bundled static asset from disk in a test.
+		$script = (string) file_get_contents( AAFM_PLUGIN_DIR . 'includes/admin/assets/admin.js' );
+		$this->assertStringContainsString( "classList.toggle( 'aafm-floating', [ 'fixed', 'absolute' ].includes( getComputedStyle( el ).position ) )", $script );
+		$this->assertSame( 2, substr_count( $this->admin_css(), '~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {' ) );
+	}
+
+	/**
 	 * The bundled admin stylesheet.
 	 *
 	 * @return string

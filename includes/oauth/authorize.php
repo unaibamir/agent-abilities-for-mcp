@@ -47,10 +47,66 @@ function aafm_oauth_error_is_redirectable( WP_Error $error ): bool {
  *
  * @param string $code    OAuth-style error code.
  * @param string $message Human-readable message.
+ * @param string $cause   Short machine-readable cause, for the log and the help text.
  * @return \WP_Error
  */
-function aafm_oauth_local_error( string $code, string $message ): WP_Error {
-	return new WP_Error( $code, $message, array( 'aafm_local' => true ) );
+function aafm_oauth_local_error( string $code, string $message, string $cause = '' ): WP_Error {
+	return new WP_Error(
+		$code,
+		$message,
+		array(
+			'aafm_local' => true,
+			'cause'      => $cause,
+		)
+	);
+}
+
+/**
+ * Whether an app's `state` can be sent back exactly as it came: not too long, valid UTF-8 and no
+ * control characters. Anything else is refused, never rewritten.
+ *
+ * @param string $state The raw value.
+ * @return bool
+ */
+function aafm_oauth_state_is_valid( string $state ): bool {
+	return ! aafm_oauth_field_too_long( $state ) && 1 === preg_match( '/\A[^\x00-\x1F\x7F]*\z/u', $state );
+}
+
+/**
+ * The local error for a sign-in request with a missing, broken or oversized part.
+ *
+ * @param string $cause What was wrong.
+ * @return \WP_Error
+ */
+function aafm_oauth_bad_request_error( string $cause ): WP_Error {
+	return aafm_oauth_local_error( 'invalid_request', __( 'The app sent a sign-in request that this site cannot use. Start again from the app.', 'agent-abilities-for-mcp' ), $cause );
+}
+
+/**
+ * Log one refused sign-in. Only an error with a cause is logged, and only its cause: never the
+ * request address, the state or anything else the app sent. An app that uses a web address as its ID
+ * is named only when that address is valid.
+ *
+ * @param \WP_Error $error     The local error.
+ * @param string    $client_id The client identifier the app sent.
+ * @return void
+ */
+function aafm_oauth_log_refusal( WP_Error $error, string $client_id ): void {
+	$cause = $error->get_error_data()['cause'] ?? '';
+	if ( '' === $cause ) {
+		return;
+	}
+	$user = wp_get_current_user();
+	aafm_oauth_log_event(
+		'authorize',
+		'denied',
+		array(
+			'client_id'  => aafm_oauth_is_cimd_id( $client_id ) && true !== aafm_oauth_cimd_validate_id( $client_id ) ? '' : $client_id,
+			'user_id'    => $user->ID,
+			'user_login' => $user->user_login,
+			'detail'     => 'state' === $cause ? $cause : 'cimd:' . $cause,
+		)
+	);
 }
 
 /**
@@ -84,6 +140,49 @@ function aafm_oauth_get_active_client( string $client_id ): ?array {
 }
 
 /**
+ * Check the parts of an authorize request that do not depend on the client: the response type, PKCE
+ * and the resource indicator.
+ *
+ * @param array<string,mixed> $params Request parameters.
+ * @return string|\WP_Error The resource to mint for, or a redirectable OAuth error.
+ */
+function aafm_oauth_check_authorize_fields( array $params ) {
+	// Only the authorization-code flow is supported.
+	if ( 'code' !== (string) ( $params['response_type'] ?? '' ) ) {
+		return new WP_Error(
+			'unsupported_response_type',
+			__( 'Only the authorization code response type is supported.', 'agent-abilities-for-mcp' )
+		);
+	}
+
+	// PKCE is mandatory and S256-only.
+	if ( 'S256' !== (string) ( $params['code_challenge_method'] ?? '' ) ) {
+		return new WP_Error(
+			'invalid_request',
+			__( 'PKCE with the S256 method is required.', 'agent-abilities-for-mcp' )
+		);
+	}
+	$challenge = (string) ( $params['code_challenge'] ?? '' );
+	if ( '' === $challenge || ! aafm_pkce_is_valid_challenge( $challenge ) ) {
+		return new WP_Error(
+			'invalid_request',
+			__( 'A valid PKCE code challenge is required.', 'agent-abilities-for-mcp' )
+		);
+	}
+
+	// Resource indicator: absent => default to the endpoint; present => must equal
+	// the endpoint exactly so the minted code audience-matches the bearer validator.
+	$resource = (string) ( $params['resource'] ?? '' );
+	if ( '' !== $resource && ! hash_equals( aafm_endpoint_url(), $resource ) ) {
+		return new WP_Error(
+			'invalid_target',
+			__( 'The requested resource is not served by this server.', 'agent-abilities-for-mcp' )
+		);
+	}
+	return aafm_endpoint_url();
+}
+
+/**
  * Validate and normalize an authorization request's parameters.
  *
  * Returns a normalized param set (with `resource` defaulted to the MCP endpoint) on
@@ -92,22 +191,28 @@ function aafm_oauth_get_active_client( string $client_id ): ?array {
  * other failure is a redirectable OAuth error. The order matters: client_id and
  * redirect_uri are resolved FIRST so an open-redirect can never seed a later error.
  *
- * @param array<string,mixed> $params Raw, already-sanitized request parameters.
- * @return array<string,string>|\WP_Error Normalized params, or a validation error.
+ * An app whose client_id is a web address goes through aafm_oauth_cimd_validate_authorize_params()
+ * instead, which may fetch the app's document: call this only for a signed-in user who may connect apps.
+ *
+ * @param array<string,mixed> $params Request parameters from aafm_oauth_read_authorize_params().
+ * @return array<string,mixed>|\WP_Error Normalized params (strings, plus `document` for an app with one), or a validation error.
  */
 function aafm_oauth_validate_authorize_params( array $params ) {
-	$response_type = isset( $params['response_type'] ) ? (string) $params['response_type'] : '';
-	$client_id     = isset( $params['client_id'] ) ? (string) $params['client_id'] : '';
-	$redirect_uri  = isset( $params['redirect_uri'] ) ? (string) $params['redirect_uri'] : '';
-	$challenge     = isset( $params['code_challenge'] ) ? (string) $params['code_challenge'] : '';
-	$method        = isset( $params['code_challenge_method'] ) ? (string) $params['code_challenge_method'] : '';
-	$resource      = isset( $params['resource'] ) ? (string) $params['resource'] : '';
-	$state         = isset( $params['state'] ) ? (string) $params['state'] : '';
-	$scope         = isset( $params['scope'] ) ? (string) $params['scope'] : '';
+	$client_id    = isset( $params['client_id'] ) ? (string) $params['client_id'] : '';
+	$redirect_uri = isset( $params['redirect_uri'] ) ? (string) $params['redirect_uri'] : '';
+	$state        = isset( $params['state'] ) ? (string) $params['state'] : '';
 
-	// 1. Resolve the client. Unknown/inactive => local error (never redirect).
+	if ( ! aafm_oauth_state_is_valid( $state ) ) {
+		return aafm_oauth_bad_request_error( 'state' );
+	}
+	if ( aafm_oauth_is_cimd_id( $client_id ) ) {
+		return aafm_oauth_cimd_validate_authorize_params( $params );
+	}
+
+	// 1. Resolve the client. Unknown/inactive => local error (never redirect). The table ignores letter
+	// case, so the row must also carry the exact ID: "HTTPS://..." is not the app stored as "https://...".
 	$client = aafm_oauth_get_active_client( $client_id );
-	if ( null === $client ) {
+	if ( null === $client || ! hash_equals( (string) $client['client_id'], $client_id ) ) {
 		return aafm_oauth_local_error(
 			'invalid_client',
 			__( 'This app is no longer registered with this site.', 'agent-abilities-for-mcp' )
@@ -117,47 +222,27 @@ function aafm_oauth_validate_authorize_params( array $params ) {
 	// 2. The redirect_uri must exactly match one the client registered. Mismatch =>
 	// local error: we must not bounce to an unvalidated URI (open-redirect guard).
 	$registered = json_decode( isset( $client['redirect_uris'] ) ? (string) $client['redirect_uris'] : '[]', true );
-	if ( ! is_array( $registered ) || '' === $redirect_uri || ! in_array( $redirect_uri, $registered, true ) ) {
+	if ( ! is_array( $registered ) || ! aafm_oauth_redirect_uri_allowed( $redirect_uri, $registered, false ) ) {
 		return aafm_oauth_local_error(
 			'invalid_redirect_uri',
 			__( 'The redirect URI does not match the client registration.', 'agent-abilities-for-mcp' )
 		);
 	}
 
+	// A row can be older than today's rules for an address.
+	if ( ! aafm_oauth_validate_redirect_uri( $redirect_uri ) ) {
+		return aafm_oauth_local_error(
+			'invalid_redirect_uri',
+			__( 'This app was registered with an address that this site no longer accepts. Remove the app in your AI client, then add it again.', 'agent-abilities-for-mcp' )
+		);
+	}
+
 	// From here on, redirect_uri is trusted: remaining failures are redirectable OAuth errors.
 
-	// 3. Only the authorization-code flow is supported.
-	if ( 'code' !== $response_type ) {
-		return new WP_Error(
-			'unsupported_response_type',
-			__( 'Only the authorization code response type is supported.', 'agent-abilities-for-mcp' )
-		);
-	}
-
-	// 4. PKCE is mandatory and S256-only.
-	if ( 'S256' !== $method ) {
-		return new WP_Error(
-			'invalid_request',
-			__( 'PKCE with the S256 method is required.', 'agent-abilities-for-mcp' )
-		);
-	}
-	if ( '' === $challenge || ! aafm_pkce_is_valid_challenge( $challenge ) ) {
-		return new WP_Error(
-			'invalid_request',
-			__( 'A valid PKCE code challenge is required.', 'agent-abilities-for-mcp' )
-		);
-	}
-
-	// 5. Resource indicator: absent => default to the endpoint; present => must equal
-	// the endpoint exactly so the minted code audience-matches the bearer validator.
-	$endpoint = aafm_endpoint_url();
-	if ( '' === $resource ) {
-		$resource = $endpoint;
-	} elseif ( ! hash_equals( $endpoint, $resource ) ) {
-		return new WP_Error(
-			'invalid_target',
-			__( 'The requested resource is not served by this server.', 'agent-abilities-for-mcp' )
-		);
+	// 3. The response type, PKCE and the resource.
+	$resource = aafm_oauth_check_authorize_fields( $params );
+	if ( is_wp_error( $resource ) ) {
+		return $resource;
 	}
 
 	return array(
@@ -165,11 +250,11 @@ function aafm_oauth_validate_authorize_params( array $params ) {
 		'client_id'             => $client_id,
 		'client_name'           => isset( $client['client_name'] ) ? (string) $client['client_name'] : '',
 		'redirect_uri'          => $redirect_uri,
-		'code_challenge'        => $challenge,
+		'code_challenge'        => (string) $params['code_challenge'],
 		'code_challenge_method' => 'S256',
 		'resource'              => $resource,
 		'state'                 => $state,
-		'scope'                 => $scope,
+		'scope'                 => isset( $params['scope'] ) ? (string) $params['scope'] : '',
 	);
 }
 
@@ -241,6 +326,44 @@ function aafm_oauth_has_consent( int $user_id, string $client_id ): bool {
 }
 
 /**
+ * The user's earlier approval of an app, when it lets them go on. A paused one stops everybody and an
+ * ended one everybody but a site owner, who may renew it. A failed read stops too: it must not pass
+ * for "no approval" and let a paused connection through.
+ *
+ * @param int    $user_id   WordPress user ID.
+ * @param string $client_id The public client identifier.
+ * @return array<string,mixed>|\WP_Error|null The state of the approval, null when there is none, or a local error with its HTTP `status`.
+ */
+function aafm_oauth_usable_grant( int $user_id, string $client_id ) {
+	$stop = static function ( int $status, string $message ): WP_Error {
+		return new WP_Error(
+			'aafm_grant',
+			$message,
+			array(
+				'aafm_local' => true,
+				'status'     => $status,
+			)
+		);
+	};
+
+	$grant   = aafm_oauth_grant_state( $user_id, $client_id );
+	$consent = aafm_oauth_consent_view( $user_id, $client_id );
+	if ( null === $grant || ! $consent['ok'] ) {
+		return $stop( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
+	}
+	if ( ! $consent['value'] ) {
+		return null;
+	}
+	if ( $grant['paused'] ) {
+		return $stop( 403, __( 'The site owner has paused this connection. Ask them to resume it, then try again.', 'agent-abilities-for-mcp' ) );
+	}
+	if ( $grant['expired'] && ! current_user_can( 'manage_options' ) ) {
+		return $stop( 403, __( 'This connection has ended. Ask the site owner to renew it.', 'agent-abilities-for-mcp' ) );
+	}
+	return $grant;
+}
+
+/**
  * Record (or refresh) the user's consent. The first approval stores the preset; a repeat approval
  * changes only `granted_at` (pause, end date, last use, rate override and preset belong to the owner
  * and survive it). The existing row keeps its `id`.
@@ -299,8 +422,12 @@ function aafm_oauth_record_consent( int $user_id, string $client_id, string $pre
  * Read and sanitize the authorize parameters from the active request.
  *
  * Reads from $_POST on a POST, $_GET otherwise. Every value is unslashed and run
- * through sanitize_text_field(). Nonce verification for the POST happens in the
- * handler before this is trusted to act, so the read itself is recommended-only.
+ * through sanitize_text_field(), except `state`: the app must get back exactly what it
+ * sent, so it stays raw here and the validator refuses what cannot be sent back. A
+ * `client_id` that is a web address stays raw too: it is compared byte for byte, and
+ * aafm_oauth_cimd_validate_id() refuses one that sanitizing would change.
+ * Nonce verification for the POST happens in the handler before this is trusted to act,
+ * so the read itself is recommended-only.
  *
  * @return array<string,string>
  */
@@ -314,6 +441,13 @@ function aafm_oauth_read_authorize_params(): array {
 	foreach ( $keys as $key ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above; values are sanitized here.
 		$params[ $key ] = isset( $source[ $key ] ) ? sanitize_text_field( wp_unslash( $source[ $key ] ) ) : '';
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above; checked by aafm_oauth_state_is_valid() and escaped or encoded wherever it goes.
+	$params['state'] = isset( $source['state'] ) && is_string( $source['state'] ) ? wp_unslash( $source['state'] ) : '';
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above.
+	$client_id = isset( $source['client_id'] ) && is_string( $source['client_id'] ) ? wp_unslash( $source['client_id'] ) : '';
+	if ( aafm_oauth_is_cimd_id( $client_id ) ) {
+		$params['client_id'] = $client_id;
 	}
 
 	return $params;
@@ -369,7 +503,8 @@ function aafm_oauth_redirect_uri_origin( string $redirect_uri ): string {
 function aafm_oauth_consent_csp( string $redirect_origin = '' ): string {
 	$form_action = "form-action 'self'";
 	if ( '' !== $redirect_origin ) {
-		$form_action .= ' ' . $redirect_origin;
+		// A policy cannot name a bracketed IPv6 host, so an app that listens on [::1] gets the scheme.
+		$form_action .= ' ' . ( 0 === strpos( $redirect_origin, 'http://[::1]' ) ? 'http:' : $redirect_origin );
 	}
 
 	// The consent stylesheet is enqueued from plugins_url(), whose origin derives from
@@ -456,13 +591,27 @@ function aafm_oauth_unknown_client_help(): string {
 
 /**
  * The extra help markup for a local validation error: the unknown-client steps for invalid_client,
- * nothing for any other error.
+ * what to try next for an app that uses a web address, nothing for any other error.
  *
  * @param \WP_Error $error The validation error.
  * @return string Escaped HTML, or '' when there is no help for this error.
  */
 function aafm_oauth_local_error_help( WP_Error $error ): string {
-	return 'invalid_client' === $error->get_error_code() ? aafm_oauth_unknown_client_help() : '';
+	$code = $error->get_error_code();
+	if ( 'invalid_client' === $code ) {
+		return aafm_oauth_unknown_client_help();
+	}
+	// These apps do not fall back to registration by themselves, and they never learn of an error that
+	// is shown here.
+	$without_cimd = array( 'aafm_cimd_bad_id', 'aafm_cimd_unreachable', 'aafm_cimd_bad_document', 'aafm_cimd_method', 'aafm_cimd_redirect' );
+	$help         = '';
+	if ( 'aafm_cimd_off' === $code || in_array( $code, $without_cimd, true ) ) {
+		$help .= '<p>' . esc_html__( 'Remove this connection in the app and add it again. If the app lets you choose, pick automatic registration.', 'agent-abilities-for-mcp' ) . '</p>';
+	}
+	if ( in_array( $code, $without_cimd, true ) ) {
+		$help .= '<p>' . esc_html__( 'If that does not help, a site administrator can turn off "Let apps identify themselves with a web address" on the Connection screen, under Token lifetimes and client registration, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting.', 'agent-abilities-for-mcp' ) . '</p>';
+	}
+	return $help;
 }
 
 /**
@@ -473,7 +622,7 @@ function aafm_oauth_local_error_help( WP_Error $error ): string {
  * @return string
  */
 function aafm_oauth_local_error_html( string $message, string $help = '' ): string {
-	return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
+	return '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '" dir="' . ( is_rtl() ? 'rtl' : 'ltr' ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'
 		. esc_html__( 'Authorization error', 'agent-abilities-for-mcp' )
 		. '</title></head><body><p>'
 		. esc_html( $message )
@@ -504,6 +653,9 @@ function aafm_oauth_local_error_html( string $message, string $help = '' ): stri
  */
 function aafm_oauth_render_local_error( int $status, string $message, string $help = '' ): void {
 	aafm_oauth_send_consent_headers();
+	if ( 429 === $status ) {
+		header( 'Retry-After: ' . AAFM_OAUTH_RATE_WINDOW );
+	}
 	status_header( $status );
 	header( 'Content-Type: text/html; charset=utf-8' );
 	echo aafm_oauth_local_error_html( $message, $help ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in aafm_oauth_local_error_html().
@@ -540,8 +692,8 @@ function aafm_oauth_redirect_error( string $redirect_uri, string $error, string 
 /**
  * Redirect back to a client redirect_uri with a fresh authorization code, then exit.
  *
- * @param array<string,string> $valid The normalized, validated authorize params.
- * @param int                  $user_id The approving user.
+ * @param array<string,mixed> $valid   The normalized, validated authorize params.
+ * @param int                 $user_id The approving user.
  * @return void
  */
 function aafm_oauth_issue_code_and_redirect( array $valid, int $user_id ): void {
@@ -568,16 +720,16 @@ function aafm_oauth_issue_code_and_redirect( array $valid, int $user_id ): void 
 	// Audit the grant: an authorization code was issued to this client for this user. The raw code
 	// is never logged - only who approved, which client, and where the grant is sent.
 	$approver = wp_get_current_user();
-	aafm_oauth_log_event(
-		'authorize',
-		'success',
-		array(
-			'client_id'     => $valid['client_id'],
-			'redirect_host' => aafm_oauth_audit_host_from_uri( $valid['redirect_uri'] ),
-			'user_id'       => $user_id,
-			'user_login'    => $approver instanceof WP_User ? (string) $approver->user_login : '',
-		)
+	$context  = array(
+		'client_id'     => $valid['client_id'],
+		'redirect_host' => aafm_oauth_audit_host_from_uri( $valid['redirect_uri'] ),
+		'user_id'       => $user_id,
+		'user_login'    => $approver instanceof WP_User ? (string) $approver->user_login : '',
 	);
+	if ( 'copy' === ( $valid['document']['source'] ?? '' ) ) {
+		$context['detail'] = 'cimd_copy:' . $valid['document']['cause'];
+	}
+	aafm_oauth_log_event( 'authorize', 'success', $context );
 
 	// RFC 9207 §2 requires iss on every authorization response, single-sourced with the
 	// issuer the AS metadata publishes (aafm_oauth_issuer()) so the two can never drift.
@@ -675,22 +827,36 @@ function aafm_oauth_consent_presets(): array {
  * approving user can administer the site, a high-privilege warning.
  *
  * Offers the access presets an approver may give (an owner any, anyone else no wider than the
- * site default); an owner renewing an expired grant sees its current access and no choice.
+ * site default). Someone who approved the app before, and an owner renewing an expired grant, see
+ * its current access and no choice.
  *
- * @param array<string,string>     $valid    The normalized, validated authorize params.
- * @param array<string,mixed>|null $renewing The expired grant an owner is renewing, or null.
+ * @param array<string,mixed>      $valid The normalized, validated authorize params.
+ * @param array<string,mixed>|null $grant The state of the user's earlier approval, or null when there is none.
  * @return void
  */
-function aafm_oauth_show_consent( array $valid, ?array $renewing = null ): void {
-	$user = wp_get_current_user();
+function aafm_oauth_show_consent( array $valid, ?array $grant = null ): void {
+	$user    = wp_get_current_user();
+	$is_cimd = isset( $valid['document'] );
+
+	// The limits of a registered copy of the same app do not follow it to its new ID, so say so once.
+	$older = false;
+	if ( $is_cimd && null === $grant ) {
+		$older = aafm_oauth_has_older_connection( $user->ID, $valid['client_id'], $valid['client_name'] );
+		if ( null === $older ) {
+			aafm_oauth_render_local_error( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
+		}
+	}
 
 	$hidden_keys   = array( 'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource' );
 	$hidden_inputs = array();
 	foreach ( $hidden_keys as $key ) {
+		// Not esc_attr(): it leaves an "&amp;" that is already in the value alone, and the browser would
+		// post "&". The backslash is written as an entity because wp_kses() drops one that stands
+		// right before the closing quote.
 		$hidden_inputs[] = sprintf(
 			'<input type="hidden" name="%1$s" value="%2$s">',
 			esc_attr( $key ),
-			esc_attr( isset( $valid[ $key ] ) ? $valid[ $key ] : '' )
+			str_replace( '\\', '&#92;', _wp_specialchars( $valid[ $key ] ?? '', ENT_QUOTES, 'UTF-8', true ) )
 		);
 	}
 
@@ -719,13 +885,25 @@ function aafm_oauth_show_consent( array $valid, ?array $renewing = null ): void 
 		'nonce_field'      => wp_nonce_field( 'aafm_oauth_consent|' . $valid['client_id'], '_wpnonce', true, false ),
 		'hidden_inputs'    => $hidden_inputs,
 		'presets'          => array(),
-		'renewing'         => null !== $renewing,
+		'renewing'         => null !== $grant && $grant['expired'],
 		'current_label'    => '',
 	);
-	if ( null !== $renewing ) {
-		$view['current_label'] = aafm_access_presets()[ '' === $renewing['preset'] ? 'custom' : (string) $renewing['preset'] ]['label'] ?? '';
-	} else {
+	if ( null === $grant ) {
 		$view['presets'] = aafm_oauth_consent_presets();
+	} else {
+		$label = aafm_access_presets()[ '' === $grant['preset'] ? 'custom' : (string) $grant['preset'] ]['label'] ?? '';
+
+		$view[ $grant['expired'] ? 'current_label' : 'repeat_label' ] = $label;
+	}
+	if ( $is_cimd ) {
+		$view['client_source']  = 'metadata';
+		$view['client_id_host'] = aafm_oauth_cimd_host( $valid['client_id'] );
+		$view['copy_used']      = 'copy' === $valid['document']['source'];
+		// Plain http passes the redirect check only for a loopback host.
+		$view['loopback'] = 0 === stripos( $valid['redirect_uri'], 'http:' );
+		if ( $older ) {
+			$view['older_connection'] = current_user_can( 'manage_options' ) ? 'admin' : 'user';
+		}
 	}
 
 	// The consent form's POST is answered with a 302 to this validated client origin,
@@ -756,6 +934,7 @@ function aafm_oauth_handle_authorize(): void {
 	if ( 'authorize' !== $marker ) {
 		return;
 	}
+	aafm_oauth_no_page_cache();
 
 	// Surface disabled: behave as if the endpoint does not exist.
 	if ( ! aafm_oauth_enabled() ) {
@@ -792,6 +971,11 @@ function aafm_oauth_handle_authorize(): void {
 	// front-end login state, so gate on is_user_logged_in() instead and send only
 	// genuinely logged-out users to wp-login, returning to this exact authorize URL.
 	if ( ! is_user_logged_in() ) {
+		// The login page would drop a control character without a word, so a broken state stops here.
+		if ( ! aafm_oauth_state_is_valid( aafm_oauth_read_authorize_params()['state'] ) ) {
+			aafm_oauth_render_local_error( 400, aafm_oauth_bad_request_error( 'state' )->get_error_message() );
+		}
+
 		// Reconstruct the current authorize URL from the request path so the user
 		// returns to this exact endpoint after signing in. Built off home_url() + the
 		// raw REQUEST_URI rather than add_query_arg( array(), null ), which reads the
@@ -809,12 +993,23 @@ function aafm_oauth_handle_authorize(): void {
 		// esc_url_raw() is WordPress's own function for a URL string headed back out (not a
 		// display string) and leaves valid percent-encoding intact - verified directly against
 		// the same input above.
+		//
+		// esc_url_raw() and the redirect after the login drop characters that browsers send as they
+		// are ("{", "|", "$", "\" and others), so everything outside a plain address is
+		// percent-encoded first.
 		$request_uri = isset( $_SERVER['REQUEST_URI'] )
-			? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) )
+			? esc_url_raw(
+				(string) preg_replace_callback(
+					'/[^A-Za-z0-9\-._~%:\/?#@!()*,=&+\[\]]/',
+					static fn( array $found ): string => rawurlencode( $found[0] ),
+					// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw() around it.
+					wp_unslash( $_SERVER['REQUEST_URI'] )
+				)
+			)
 			: '';
-		$return_to   = home_url( '/' );
+		$return_to = home_url( '/' );
 		if ( '' !== $request_uri ) {
-			$return_to = home_url( $request_uri );
+			$return_to = home_url( aafm_oauth_strip_home_path( $request_uri ) );
 		}
 		// wp-login on our own host; redirect_to is WP's own param, so wp_safe_redirect
 		// is appropriate (it rejects off-host targets).
@@ -866,6 +1061,13 @@ function aafm_oauth_handle_authorize(): void {
 		// Both branches below exit internally; the trailing return makes that terminal
 		// to static analysis so $valid narrows to the array shape past this block.
 		if ( ! aafm_oauth_error_is_redirectable( $valid ) ) {
+			if ( 'aafm_grant' === $valid->get_error_code() ) {
+				aafm_oauth_render_local_error( $valid->get_error_data()['status'], $valid->get_error_message() );
+			}
+			aafm_oauth_log_refusal( $valid, $params['client_id'] );
+			if ( 'aafm_cimd_busy' === $valid->get_error_code() ) {
+				aafm_oauth_render_local_error( 429, $valid->get_error_message() );
+			}
 			aafm_oauth_render_local_error( 400, $valid->get_error_message(), aafm_oauth_local_error_help( $valid ) );
 		}
 
@@ -877,25 +1079,13 @@ function aafm_oauth_handle_authorize(): void {
 
 	$user_id = get_current_user_id();
 
-	// Per-connection state. An unreadable row never reaches consent or a code; a paused grant gets a
-	// local page (no consent screen, no code); an expired grant is renewed only by a site owner.
-	$grant = aafm_oauth_grant_state( $user_id, $valid['client_id'] );
-	if ( null === $grant ) {
-		aafm_oauth_render_local_error( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
+	// Per-connection state. An app with a document had this check before the fetch too; the owner can
+	// pause the connection while the document is read.
+	$grant = aafm_oauth_usable_grant( $user_id, $valid['client_id'] );
+	if ( is_wp_error( $grant ) ) {
+		aafm_oauth_render_local_error( $grant->get_error_data()['status'], $grant->get_error_message() );
 	}
-	// Tri-state read: a failed consent SELECT must not read as "no consent" and let a paused grant through.
-	$consent = aafm_oauth_consent_view( $user_id, $valid['client_id'] );
-	if ( ! $consent['ok'] ) {
-		aafm_oauth_render_local_error( 500, __( 'This connection could not be checked. Please try again.', 'agent-abilities-for-mcp' ) );
-	}
-	$has_consent = $consent['value'];
-	if ( $has_consent && $grant['paused'] ) {
-		aafm_oauth_render_local_error( 403, __( 'The site owner has paused this connection. Ask them to resume it, then try again.', 'agent-abilities-for-mcp' ) );
-	}
-	$renewing = $has_consent && $grant['expired'];
-	if ( $renewing && ! current_user_can( 'manage_options' ) ) {
-		aafm_oauth_render_local_error( 403, __( 'This connection has ended. Ask the site owner to renew it.', 'agent-abilities-for-mcp' ) );
-	}
+	$renewing = null !== $grant && $grant['expired'];
 
 	if ( $is_post ) {
 		// Default-deny: only an explicit 'approve' grants a code. Treat anything else -
@@ -909,6 +1099,25 @@ function aafm_oauth_handle_authorize(): void {
 			aafm_oauth_redirect_error( $valid['redirect_uri'], 'access_denied', $valid['state'] );
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified above; normalized against the preset list below.
+		$posted = isset( $_POST['aafm_oauth_preset'] ) ? wp_unslash( $_POST['aafm_oauth_preset'] ) : null;
+
+		// The page of a repeat approval has no access choice, and says that the old access stays. When
+		// that approval was revoked while the page was open, this is a first approval: ask again.
+		if ( null === $grant && null === $posted && isset( $valid['document'] ) ) {
+			aafm_oauth_show_consent( $valid );
+		}
+
+		// An app that uses a web address gets its client row now, from the document that was just
+		// checked. Nothing of the form is used for it.
+		if ( isset( $valid['document'] ) ) {
+			$stored = aafm_oauth_cimd_store_client( $valid['document'] );
+			if ( is_wp_error( $stored ) ) {
+				aafm_oauth_log_refusal( $stored, $valid['client_id'] );
+				aafm_oauth_render_local_error( 400, $stored->get_error_message() );
+			}
+		}
+
 		// Approve: persist consent, then issue the code. A code must never be minted over a
 		// consent write that did not actually take - redemption would only fail it later as a
 		// dead invalid_grant after the client was already told approval succeeded. Renewing an
@@ -920,8 +1129,6 @@ function aafm_oauth_handle_authorize(): void {
 		// A first approval stores the picked preset, clamped to the owner's default for anyone who is not
 		// an owner; garbage falls back to the default, never to Custom. A repeat approval or a renewal
 		// ignores it: aafm_oauth_record_consent() keeps the stored preset.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified above; normalized against the preset list.
-		$posted = isset( $_POST['aafm_oauth_preset'] ) ? wp_unslash( $_POST['aafm_oauth_preset'] ) : null;
 		$preset = aafm_preset_clamp( aafm_preset_normalize( $posted, aafm_default_preset() ), current_user_can( 'manage_options' ) );
 		if ( ! aafm_oauth_record_consent( $user_id, $valid['client_id'], $preset ) ) {
 			aafm_oauth_render_local_error(
@@ -932,11 +1139,12 @@ function aafm_oauth_handle_authorize(): void {
 		aafm_oauth_issue_code_and_redirect( $valid, $user_id );
 	}
 
-	// GET: a prior consent issues a code immediately; otherwise (or for an expired grant its owner
-	// is renewing) show the screen.
-	if ( $has_consent && ! $renewing ) {
+	// GET: a registered app with a prior consent gets its code immediately. An app that uses a web
+	// address always gets the screen, because its ID is public and any program can send it. So does an
+	// expired grant its owner is renewing.
+	if ( null !== $grant && ! $renewing && ! isset( $valid['document'] ) ) {
 		aafm_oauth_issue_code_and_redirect( $valid, $user_id );
 	}
 
-	aafm_oauth_show_consent( $valid, $renewing ? $grant : null );
+	aafm_oauth_show_consent( $valid, $grant );
 }

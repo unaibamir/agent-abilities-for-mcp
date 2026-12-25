@@ -489,31 +489,71 @@ function aafm_args_tec_create_event(): array {
 }
 
 /**
- * Refuse an event whose end falls before its start, or whose dates cannot be read.
+ * Add the stored start or end to an update that sends only the other one.
  *
- * On create both dates are required. On update either may be omitted, so the omitted one is read
- * from the stored event. Without this an update with end before start returned ok while the dates
- * stayed as they were, because The Events Calendar's repository drops the write.
+ * The Events Calendar works out an event's duration only when both dates come in. With one date it
+ * keeps the old duration, and once that is longer than the new dates it refuses the event, on every
+ * later update too. The stored date is read raw, in the event's own timezone, which is how the
+ * repository reads it back. On an event that stays all-day the date sent is moved to the start or
+ * the end of its day, as in The Events Calendar's own editor.
  *
  * @param array<string,mixed> $input    Validated input.
- * @param int                 $event_id The event being updated, or 0 on create.
+ * @param int                 $event_id The event being updated.
+ * @return array<string,mixed>|WP_Error The input with both dates or with none.
+ */
+function aafm_tec_complete_event_dates( array $input, int $event_id ) {
+	$has_start = isset( $input['start_date'] );
+	if ( isset( $input['end_date'] ) === $has_start ) {
+		return $input;
+	}
+
+	$stored = aafm_with_checked_reads(
+		static fn() => aafm_meta_get( 'post', $event_id, $has_start ? '_EventEndDate' : '_EventStartDate', true ),
+		aafm_generic_error()
+	);
+	if ( is_wp_error( $stored ) ) {
+		return $stored;
+	}
+	if ( ! is_string( $stored ) || '' === $stored ) {
+		return new WP_Error(
+			'aafm_invalid_event_dates',
+			__( 'This event does not have both dates stored, so nothing was changed. Send both start_date and end_date.', 'agent-abilities-for-mcp' ),
+			array( 'status' => 400 )
+		);
+	}
+	$input[ $has_start ? 'end_date' : 'start_date' ] = $stored;
+
+	$sent = (string) $input[ $has_start ? 'start_date' : 'end_date' ];
+	if ( false !== strtotime( $sent ) && tribe_event_is_all_day( $event_id ) && ( $input['all_day'] ?? true ) ) {
+		if ( $has_start ) {
+			$input['start_date'] = tribe_beginning_of_day( $sent );
+		} else {
+			$input['end_date'] = tribe_end_of_day( $sent );
+		}
+	}
+	return $input;
+}
+
+/**
+ * Refuse an event whose end falls before its start, or whose dates cannot be read.
+ *
+ * An update passes through aafm_tec_complete_event_dates() first, so both dates are here or neither
+ * is. Without this an update with end before start returned ok while the dates stayed as they were,
+ * because The Events Calendar's repository drops the write.
+ *
+ * @param array<string,mixed> $input Validated input.
  * @return WP_Error|null Null when the dates are fine or not part of the request.
  */
-function aafm_tec_validate_event_dates( array $input, int $event_id = 0 ): ?WP_Error {
-	$has_start = isset( $input['start_date'] );
-	$has_end   = isset( $input['end_date'] );
-	if ( ! $has_start && ! $has_end ) {
+function aafm_tec_validate_event_dates( array $input ): ?WP_Error {
+	if ( ! isset( $input['start_date'], $input['end_date'] ) ) {
 		return null;
 	}
 
-	$start = $has_start ? (string) $input['start_date'] : ( $event_id > 0 ? (string) tribe_get_start_date( $event_id, false, 'Y-m-d H:i:s' ) : '' );
-	$end   = $has_end ? (string) $input['end_date'] : ( $event_id > 0 ? (string) tribe_get_end_date( $event_id, false, 'Y-m-d H:i:s' ) : '' );
+	$start_time = strtotime( (string) $input['start_date'] );
+	$end_time   = strtotime( (string) $input['end_date'] );
 
-	$start_time = '' === trim( $start ) ? false : strtotime( $start );
-	$end_time   = '' === trim( $end ) ? false : strtotime( $end );
-
-	$unreadable = ( $has_start && false === $start_time ) || ( $has_end && false === $end_time );
-	if ( $unreadable || ( false !== $start_time && false !== $end_time && $end_time < $start_time ) ) {
+	$unreadable = false === $start_time || false === $end_time;
+	if ( $unreadable || $end_time < $start_time ) {
 		return new WP_Error(
 			'aafm_invalid_event_dates',
 			$unreadable
@@ -648,7 +688,11 @@ function aafm_exec_tec_update_event( array $input ) {
 		return aafm_page_builder_owned_error( $owning_builder );
 	}
 
-	$invalid_dates = aafm_tec_validate_event_dates( $input, $id );
+	$input = aafm_tec_complete_event_dates( $input, $id );
+	if ( $input instanceof WP_Error ) {
+		return $input;
+	}
+	$invalid_dates = aafm_tec_validate_event_dates( $input );
 	if ( $invalid_dates instanceof WP_Error ) {
 		return $invalid_dates;
 	}

@@ -466,7 +466,7 @@ function aafm_acf_sanitize_leaf( $value, ?array $def, bool $in_url_struct = fals
 		// container level (a numeric-indexed list of rows) no marker exists and none is needed.
 		$row_layout = isset( $value['acf_fc_layout'] ) && is_scalar( $value['acf_fc_layout'] ) ? (string) $value['acf_fc_layout'] : '';
 		foreach ( $value as $sub_key => $sub ) {
-			$safe_key = is_string( $sub_key ) ? aafm_sanitize_plain_text( $sub_key ) : $sub_key;
+			$safe_key = is_string( $sub_key ) ? aafm_sanitize_identifier( $sub_key ) : $sub_key;
 			if ( $is_cont && $def ) {
 				// A repeater/group/clone/flexible-content level. Numeric keys are row indices that
 				// keep the same container def; string keys are sub-field names whose own def
@@ -1130,7 +1130,7 @@ function aafm_acf_unknown_field_error( array $addresses ): WP_Error {
  * removing it left the whole corpus green until a row was added for it, so a caller could have had
  * its entire request echoed back. The SANITIZE is DEFENSIVE, not demonstrated load-bearing:
  * removing it changes no row, because both callers walk a value aafm_acf_sanitize_value() already
- * returned and that sanitizer puts every string key through aafm_sanitize_plain_text() at every
+ * returned and that sanitizer puts every string key through aafm_sanitize_identifier() at every
  * depth. It stays because this is the last step before caller-derived text becomes a rendered
  * string, and because that upstream guarantee lives in a different function than this one.
  *
@@ -1143,7 +1143,7 @@ function aafm_acf_safe_address_list( array $addresses ): array {
 		// Cast the substr: on PHP 7.4 it returns false rather than '' when it cannot cut, and
 		// strict_types would make that a TypeError. Offset zero cannot actually reach that branch,
 		// so this is the same belt-and-braces cast the clone prefix helper already carries.
-		$safe = aafm_sanitize_plain_text( (string) substr( (string) $address, 0, 200 ) );
+		$safe = aafm_sanitize_identifier( (string) substr( (string) $address, 0, 200 ) );
 		if ( '' !== $safe ) {
 			$clean[] = $safe;
 		}
@@ -1622,7 +1622,7 @@ function aafm_acf_write_fields( array $fields, $selector, string $selector_type 
 	}
 	if ( array() !== $unresolved ) {
 		foreach ( $unresolved as $field_key ) {
-			if ( aafm_acf_meta_key_hard_blocked( $field_key, $selector_type ) || aafm_acf_meta_key_hard_blocked( aafm_sanitize_plain_text( $field_key ), $selector_type ) ) {
+			if ( aafm_acf_meta_key_hard_blocked( $field_key, $selector_type ) || aafm_acf_meta_key_hard_blocked( aafm_sanitize_identifier( $field_key ), $selector_type ) ) {
 				return aafm_generic_error();
 			}
 		}
@@ -1639,7 +1639,7 @@ function aafm_acf_write_fields( array $fields, $selector, string $selector_type 
 
 		// Sanitize ONCE, here, so every floor below judges the very value the write will use.
 		// The sanitizer rewrites array KEYS as well as values - aafm_acf_sanitize_leaf() puts every
-		// string key through aafm_sanitize_plain_text() at every depth - so deriving keys from $raw
+		// string key through aafm_sanitize_identifier() at every depth - so deriving keys from $raw
 		// while handing $clean to update_field() checked a different object than it wrote. That gap
 		// was a live escalation, reproduced on a user selector against a top-level unprefixed
 		// clone: an address of `wp_capabilities` carrying a U+202E matched no sub-field while raw,
@@ -1653,7 +1653,7 @@ function aafm_acf_write_fields( array $fields, $selector, string $selector_type 
 		// while the RAW address does not.
 		//
 		// Enumerating characters here would be a caveat doing work it cannot do, because
-		// aafm_sanitize_plain_text() is str_replace( aafm_unsafe_text_characters(), '',
+		// aafm_sanitize_identifier() is str_replace( aafm_unsafe_text_characters(), '',
 		// sanitize_text_field( $value ) ) and CORE TRANSFORMS THE STRING FIRST. The cheapest way in
 		// was not an exotic character at all: `wp_capabilities` with a TRAILING SPACE, which core
 		// trims. Typo-shaped input, no Trojan Source needed. Also measured as doors on the same

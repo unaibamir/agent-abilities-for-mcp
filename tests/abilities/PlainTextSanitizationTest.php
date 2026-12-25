@@ -280,4 +280,212 @@ final class PlainTextSanitizationTest extends TestCase {
 	public function test_multiline_helper_leaves_ordinary_text_alone(): void {
 		$this->assertSame( "Para one.\n\nPara two.", aafm_sanitize_multiline_text( "Para one.\n\nPara two." ) );
 	}
+
+	/**
+	 * WordPress's sanitize_text_field() drops every % that two hex characters follow. SEO plugins write their
+	 * variables that way, and so does ordinary text, so a stored text field keeps them.
+	 *
+	 * @dataProvider percent_text
+	 *
+	 * @param string $text Text as an agent sends it.
+	 */
+	public function test_helper_keeps_percent_codes_as_sent( string $text ): void {
+		$this->assertSame( $text, aafm_sanitize_plain_text( $text ) );
+	}
+
+	/**
+	 * Text whose percent codes must survive.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function percent_text(): array {
+		return array(
+			'Yoast variables'       => array( '%%category%% %%date%% %%cf_price%%' ),
+			'Rank Math variables'   => array( '%category% %date(Y-m-dTH:i:sP)%' ),
+			'percent before a word' => array( '25%ca' ),
+			'several percentages'   => array( '10%20%30%' ),
+			'encoded letters'       => array( 'wiki/%C3%8Dsland' ),
+			'plain percent'         => array( '100% cotton' ),
+		);
+	}
+
+	/**
+	 * Keeping percent codes must not open a way around the tag stripping: whatever is stored, decoding
+	 * it any number of times gives no tag.
+	 *
+	 * @dataProvider percent_tag_tricks
+	 *
+	 * @param string $text Text that hides a tag.
+	 */
+	public function test_helper_keeps_no_percent_code_that_decodes_to_a_tag( string $text ): void {
+		$out     = aafm_sanitize_plain_text( $text );
+		$decoded = $out;
+		for ( $i = 0; $i < 20; $i++ ) {
+			$decoded = rawurldecode( $decoded );
+			$this->assertStringNotContainsString( '<', $decoded, "Stored as {$out}" );
+		}
+		$this->assertSame( $out, aafm_sanitize_plain_text( $out ), 'Sanitizing twice changes nothing.' );
+	}
+
+	/**
+	 * Ways to hide a tag in percent codes.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function percent_tag_tricks(): array {
+		return array(
+			'encoded tag'          => array( '%3Cscript%3Ealert(1)%3C/script%3E' ),
+			'encoded twice'        => array( '%253Cscript%253E' ),
+			'encoded eight times'  => array( '%' . str_repeat( '25', 8 ) . '3Cscript>' ),
+			'code inside a code'   => array( '%%3C3Cscript>' ),
+			'hex digit encoded'    => array( '%3%63script>' ),
+			'code split by a tag'  => array( '%<b>3Cscript>' ),
+			'code split by a C0'   => array( "%\x013Cscript>" ),
+			'code split by a bidi' => array( "%\u{202E}3Cscript>" ),
+			'real tag with a code' => array( '<img%20src=x>alert(1)25%ca' ),
+			'tag name with a code' => array( '<%73cript>alert(1)' ),
+			'variables and a tag'  => array( '%%category%% %3Cb%3E' ),
+		);
+	}
+
+	public function test_helper_with_a_percent_code_still_does_the_rest_of_the_cleaning(): void {
+		$this->assertSame( 'a 25%ca b', aafm_sanitize_plain_text( "  <b>a</b>\n25%ca\x00\t\u{202E}b " ) );
+		$this->assertSame( '', aafm_sanitize_plain_text( "25%ca\xC3\x28" ), 'Invalid UTF-8 is refused as before.' );
+	}
+
+	/** A key, slug or other identifier keeps the WordPress rule: no percent codes. */
+	public function test_identifier_helper_drops_percent_codes(): void {
+		$this->assertSame( 'wp_tegory', aafm_sanitize_identifier( "wp_%ca\x00tegory" ) );
+		$this->assertSame( 'gallery', aafm_wpbakery_plain_text( '%5Bgallery%5D' ), 'An encoded shortcode bracket must not reach a WPBakery setting.' );
+		$this->assertSame( array( 'dateline' => '%date(Y)%' ), aafm_sanitize_schema_array( array( 'date%calin%dae' => '%date(Y)%' ) ) );
+	}
+
+	public function test_post_title_and_excerpt_keep_percent_codes_through_create_update_and_undo(): void {
+		$this->acting_as( 'administrator' );
+		$made = aafm_exec_create_post(
+			array(
+				'title'   => 'Sale 25%ca',
+				'content' => 'Body.',
+				'excerpt' => 'Now 10%bb',
+			)
+		);
+		$id   = (int) $made['post']['id'];
+		$this->assertSame( 'Sale 25%ca', get_post( $id )->post_title );
+		$this->assertSame( 'Now 10%bb', get_post( $id )->post_excerpt );
+
+		$out = aafm_exec_update_post(
+			array(
+				'post_id' => $id,
+				'title'   => 'Sale 30%da',
+			)
+		);
+		$this->assertNotInstanceOf( \WP_Error::class, $out );
+		$this->assertSame( 'Sale 30%da', get_post( $id )->post_title );
+		$this->assertTrue( aafm_undo_value_passes_forward_rules( 'post:post_title', 'Sale 25%ca', array( 'ability' => 'aafm/update-post' ), array() ) );
+	}
+
+	/**
+	 * WordPress keeps a percent code in the slug it makes from a title, and then does not find the post
+	 * under that address.
+	 */
+	public function test_a_title_with_a_percent_code_gets_a_link_that_finds_the_post(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->acting_as( 'administrator' );
+		$input = array(
+			'title'   => "Hosting 50%faster \\ it's",
+			'content' => 'Body.',
+			'status'  => 'publish',
+		);
+		$first = (int) aafm_exec_create_post( $input )['post']['id'];
+		$twin  = (int) aafm_exec_create_post( $input )['post']['id'];
+
+		$this->assertSame( $input['title'], get_post( $first )->post_title );
+		$this->assertSame( 'hosting-50ster-its', get_post( $first )->post_name );
+		$this->assertSame( 'hosting-50ster-its-2', get_post( $twin )->post_name );
+		$this->go_to( get_permalink( $first ) );
+		$this->assertSame( $first, get_queried_object_id() );
+	}
+
+	public function test_a_draft_with_a_percent_code_gets_its_clean_slug_when_it_is_published(): void {
+		$this->acting_as( 'administrator' );
+		$id = (int) aafm_exec_create_post(
+			array(
+				'title'   => 'Sale 25%ca now',
+				'content' => 'Body.',
+				'status'  => 'draft',
+			)
+		)['post']['id'];
+		$this->assertSame( '', get_post( $id )->post_name, 'A draft has no slug yet, as in WordPress.' );
+		aafm_exec_update_post(
+			array(
+				'post_id' => $id,
+				'status'  => 'publish',
+			)
+		);
+		$this->assertSame( 'sale-25-now', get_post( $id )->post_name );
+
+		$other = self::factory()->post->create(
+			array(
+				'post_status' => 'draft',
+				'post_title'  => 'Sale 30%da now',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $other,
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertSame( 'sale-30-now', get_post( $other )->post_name );
+	}
+
+	public function test_a_sent_a_stored_and_a_non_latin_slug_stay_as_they_are(): void {
+		$this->acting_as( 'administrator' );
+		$sent = (int) aafm_exec_create_post(
+			array(
+				'title'   => 'Sale 25%ca',
+				'content' => 'Body.',
+				'status'  => 'publish',
+				'slug'    => 'my-sale',
+			)
+		)['post']['id'];
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+		aafm_exec_update_post(
+			array(
+				'post_id' => $sent,
+				'title'   => 'Sale 60%ff',
+			)
+		);
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+
+		// wp_insert_post() with an ID and no post_name keeps the stored slug.
+		wp_insert_post(
+			array(
+				'ID'          => $sent,
+				'post_title'  => 'Sale 70%ff',
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+
+		$arabic = self::factory()->post->create( array( 'post_title' => 'عنوان 100%' ) );
+		$this->assertSame( sanitize_title( 'عنوان 100%' ), get_post( $arabic )->post_name );
+		$only = self::factory()->post->create( array( 'post_title' => '%ca' ) );
+		$this->assertStringNotContainsString( '%', get_post( $only )->post_name );
+		$this->assertNotSame( '', get_post( $only )->post_name );
+	}
+
+	public function test_a_clean_slug_another_plugin_has_set_stays(): void {
+		add_filter(
+			'wp_insert_post_data',
+			static function ( $data ) {
+				$data['post_name'] = 'their-slug';
+				return $data;
+			},
+			5
+		);
+		$id = self::factory()->post->create( array( 'post_title' => 'Hosting 50%faster' ) );
+
+		$this->assertSame( 'their-slug', get_post( $id )->post_name );
+	}
 }

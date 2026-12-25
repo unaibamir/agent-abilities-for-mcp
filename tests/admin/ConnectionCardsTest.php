@@ -596,4 +596,46 @@ class ConnectionCardsTest extends TestCase {
 		$this->assertStringNotContainsString( 'Next page', $last );
 		$this->assertSame( 2, substr_count( $last, 'aria-label="Previous page, 2 of 3"' ) );
 	}
+
+	/**
+	 * An app that uses a web address, approved by the current user.
+	 *
+	 * @return string Its ID.
+	 */
+	private function seed_app_with_an_address(): string {
+		$id = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+		$this->assertTrue(
+			aafm_oauth_cimd_store_client(
+				array(
+					'client_id'      => $id,
+					'client_name'    => 'Claude',
+					'redirect_uris'  => array( 'https://claude.ai/api/mcp/auth_callback' ),
+					'grant_types'    => array( 'authorization_code' ),
+					'response_types' => array( 'code' ),
+				)
+			)
+		);
+		aafm_oauth_record_consent( get_current_user_id(), $id );
+		return $id;
+	}
+
+	public function test_an_app_with_a_web_address_is_told_apart_by_its_host(): void {
+		$id     = $this->seed_app_with_an_address();
+		$name   = '<td>Claude<br><span class="aafm-muted aafm-app-host">Identified by claude.ai</span></td>';
+		$shared = 'Every device that uses an app identified by a web address with the same account shares one connection. Revoking it disconnects all of them.';
+
+		$html = $this->render( static fn() => aafm_render_clients_card( aafm_connection_clients_data() ) );
+		$this->assertStringContainsString( $name, $html );
+		$this->assertStringContainsString( '<code title="' . $id . '">claude.ai</code>', $html );
+
+		$html = $this->grants_html();
+		$this->assertStringContainsString( $name, $html );
+		$this->assertStringContainsString( $shared, $html );
+
+		aafm_truncate_oauth_tables();
+		$this->seed_grant();
+		$html = $this->grants_html();
+		$this->assertStringNotContainsString( 'Identified by', $html );
+		$this->assertStringNotContainsString( $shared, $html );
+	}
 }

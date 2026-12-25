@@ -47,4 +47,18 @@ if ( 'small-ok' === $mode ) {
 	exit;
 }
 
+// A large error page or challenge page, with the status the test asks for and no Content-Length.
+if ( 'big-html' === $mode ) {
+	http_response_code( (int) ( $_GET['status'] ?? 200 ) );
+	header( 'Content-Type: text/html' );
+	echo '<html>' . str_repeat( 'x', 200 * 1024 ) . '</html>';
+	exit;
+}
+
+if ( 'slow' === $mode ) {
+	usleep( 3000000 );
+	echo 'late';
+	exit;
+}
+
 http_response_code( 404 );

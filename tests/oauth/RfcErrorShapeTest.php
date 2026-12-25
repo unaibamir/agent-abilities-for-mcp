@@ -367,4 +367,85 @@ class RfcErrorShapeTest extends TestCase {
 			has_filter( 'rest_post_dispatch', 'aafm_oauth_filter_malformed_json' )
 		);
 	}
+
+	/**
+	 * An app that uses a web address has no secret and no key here. One that sends either is refused
+	 * before its code or refresh token is used up, so the right request still works afterwards.
+	 */
+	public function test_client_authentication_from_an_app_with_a_web_address_is_refused_and_uses_nothing_up(): void {
+		$id       = 'https://app.example/oauth/client.json';
+		$redirect = 'http://localhost:54321/callback';
+		$user     = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->assertTrue(
+			aafm_oauth_cimd_store_client(
+				array(
+					'client_id'      => $id,
+					'client_name'    => 'Some App',
+					'redirect_uris'  => array( 'http://localhost/callback' ),
+					'grant_types'    => array( 'authorization_code', 'refresh_token' ),
+					'response_types' => array( 'code' ),
+				)
+			)
+		);
+		aafm_oauth_record_consent( $user, $id );
+		$code = aafm_oauth_mint_code(
+			array(
+				'client_id'      => $id,
+				'wp_user_id'     => $user,
+				'redirect_uri'   => $redirect,
+				'code_challenge' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+				'resource'       => aafm_endpoint_url(),
+			)
+		);
+		$send = static function ( array $fields, string $header = '' ): WP_REST_Response {
+			$request = new WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
+			$request->set_body_params( $fields );
+			if ( '' !== $header ) {
+				$request->set_header( 'Authorization', $header );
+			}
+			return rest_do_request( $request );
+		};
+
+		$fields = array(
+			'grant_type'    => 'authorization_code',
+			'code'          => $code,
+			'redirect_uri'  => $redirect,
+			'client_id'     => $id,
+			'code_verifier' => 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+		);
+		foreach ( array( 'code', 'refresh' ) as $grant ) {
+			foreach ( array( 'client_secret', 'client_assertion', 'client_assertion_type' ) as $field ) {
+				$response = $send( array( $field => 'x' ) + $fields );
+				$this->assertSame( 400, $response->get_status(), $grant . ' ' . $field );
+				$this->assert_rfc6749_error_shape( $response, $response->get_data(), 'invalid_client' );
+				$this->assertSame( array( 'error', 'error_description' ), array_keys( $response->get_data() ) );
+			}
+			$response = $send( $fields, 'bAsIc ' . base64_encode( 'app:secret' ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the Basic scheme is base64.
+			$this->assertSame( 401, $response->get_status() );
+			$this->assertStringStartsWith( 'Basic ', $response->get_headers()['WWW-Authenticate'] );
+			$this->assert_rfc6749_error_shape( $response, $response->get_data(), 'invalid_client' );
+
+			// An empty field is no authentication, and nothing was used up.
+			$response = $send( array( 'client_secret' => '' ) + $fields );
+			$this->assertSame( 200, $response->get_status(), $grant );
+			$fields = array(
+				'grant_type'    => 'refresh_token',
+				'refresh_token' => $response->get_data()['refresh_token'],
+				'client_id'     => $id,
+			);
+		}
+	}
+
+	public function test_a_registered_app_that_sends_a_secret_is_treated_as_before(): void {
+		$request = new WP_REST_Request( 'POST', '/agent-abilities-for-mcp/oauth/token' );
+		$request->set_body_params(
+			array(
+				'grant_type'    => 'refresh_token',
+				'refresh_token' => 'x',
+				'client_id'     => 'abc123',
+				'client_secret' => 'x',
+			)
+		);
+		$this->assertSame( 'invalid_grant', rest_do_request( $request )->get_data()['error'] );
+	}
 }

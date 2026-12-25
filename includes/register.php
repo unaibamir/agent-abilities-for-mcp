@@ -469,10 +469,10 @@ function aafm_result_magnitude( $result ): ?int {
  * callback to log denials and the execute callback to log before + after with real status.
  *
  * Also defaults the MCP `openWorldHint` annotation to false for our own `aafm/*` abilities,
- * unless the ability already declared a value. Nothing native makes an outbound network call
- * (verified: the plugin's one remote HTTP request is an admin-side loopback in
- * includes/admin/connection.php, not an ability), so false is a true statement about the whole
- * native set. A bridged `aafm-bridge/*` wrapper fronts a third-party ability we cannot vouch
+ * unless the ability already declared a value. The requests of the admin checks and of the OAuth
+ * code belong to no ability. aafm/upload-media-from-url does fetch the address it is given;
+ * it declares no value of its own, so it carries this default too.
+ * A bridged `aafm-bridge/*` wrapper fronts a third-party ability we cannot vouch
  * for, so this never touches those; an absent key there still reads as "unknown, assume open"
  * per the MCP schema default, which is the honest state for a foreign ability.
  *
@@ -1217,9 +1217,9 @@ function aafm_register_ability_with_log( string $name, array $args ) {
 		// reason: $original_permission is third-party code on any bridged wrapper (bridge.php
 		// delegates straight into a foreign ability's own callback), and even a native one runs
 		// current_user_can(), whose map_meta_cap/user_has_cap filters any plugin can hook. Without
-		// this the throw escapes into the adapter, which builds its error from
-		// $throwable->getMessage() (McpTool.php:358-366) and sends that raw vendor text to the
-		// client - the exact thing includes/audit/log.php forbids. Core's own execute() refuses to
+		// this the throw escapes into the adapter. Up to 0.7.3 (another plugin's copy can be the one
+		// in use) it builds its error from $throwable->getMessage() and sends that raw vendor text to
+		// the client - the exact thing includes/audit/log.php forbids. Core's own execute() refuses to
 		// leak a permission error (the permission branch of WP_Ability::execute()); the MCP path
 		// never reaches that gate.
 		$crash_detail = null;

@@ -242,6 +242,14 @@ namespace AAFM\Tests {
 			}
 			$split   = $this->split_args( $this->pending_args );
 			$postarr = $split['postarr'];
+			$meta    = $split['meta'];
+			// update_date_meta() (Repositories/Event.php) works out the duration only when both dates come
+			// in, and the calendar table then refuses a duration longer than the dates allow, after the
+			// meta is stored (Models/Validators/Duration.php).
+			if ( 'tribe_events' === $this->post_type && isset( $meta['_EventStartDate'], $meta['_EventEndDate'] ) ) {
+				$zone                            = new \DateTimeZone( $this->raw_meta( '_EventTimezone' ) ?: 'UTC' );
+				$split['meta']['_EventDuration'] = ( new \DateTime( $meta['_EventEndDate'], $zone ) )->getTimestamp() - ( new \DateTime( $meta['_EventStartDate'], $zone ) )->getTimestamp();
+			}
 			if ( array( 'post_type' => $this->post_type ) !== $postarr ) {
 				$postarr['ID'] = $this->where_id;
 				$result        = wp_update_post( $postarr, true );
@@ -250,7 +258,18 @@ namespace AAFM\Tests {
 				}
 			}
 			$this->write_meta( $this->where_id, $split['meta'] );
+			if ( 'tribe_events' === $this->post_type && '' !== $this->raw_meta( '_EventDuration' ) && strtotime( $this->raw_meta( '_EventEndDate' ) ) - strtotime( $this->raw_meta( '_EventStartDate' ) ) < (int) $this->raw_meta( '_EventDuration' ) ) {
+				return array( $this->where_id => false );
+			}
 			return array( $this->where_id => true );
+		}
+
+		/**
+		 * One meta value straight from the table, so the object's meta cache stays as the save left it.
+		 */
+		private function raw_meta( string $key ): string {
+			global $wpdb;
+			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s", $this->where_id, $key ) );
 		}
 
 		/**
@@ -436,6 +455,16 @@ namespace {
 		if ( ! function_exists( 'tribe_event_is_all_day' ) ) {
 			function tribe_event_is_all_day( $event_id ) {
 				return ! empty( get_post_meta( (int) $event_id, '_EventAllDay', true ) );
+			}
+		}
+
+		if ( ! function_exists( 'tribe_beginning_of_day' ) ) {
+			// The multi-day cutoff option is left out: both stubs stand for its default, 00:00.
+			function tribe_beginning_of_day( $date = null ) {
+				return gmdate( 'Y-m-d 00:00:00', strtotime( (string) $date ) );
+			}
+			function tribe_end_of_day( $date = null ) {
+				return gmdate( 'Y-m-d 23:59:59', strtotime( (string) $date ) );
 			}
 		}
 

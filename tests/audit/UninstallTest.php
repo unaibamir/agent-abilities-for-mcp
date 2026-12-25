@@ -174,6 +174,47 @@ final class UninstallTest extends TestCase {
 	}
 
 	/**
+	 * What an uninstall leaves behind or removes of the switch for web addresses.
+	 *
+	 * @param bool $delete Whether the owner chose to delete the data.
+	 */
+	private function assert_uninstall_of_the_web_address_switch( bool $delete ): void {
+		$options = array( 'aafm_oauth_cimd_enabled', 'aafm_oauth_cimd_health', 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched' );
+		foreach ( $options as $option ) {
+			update_option( $option, '1' );
+		}
+		update_option( 'aafm_delete_data_on_uninstall', $delete );
+		aafm_uninstall_site_data();
+		foreach ( $options as $option ) {
+			$this->assertSame( ! $delete, aafm_option_row( $option )['found'], $option );
+		}
+	}
+
+	public function test_uninstall_removes_the_web_address_switch_only_with_the_data(): void {
+		aafm_install_activity_log();
+		aafm_install_oauth_tables();
+		$this->assert_uninstall_of_the_web_address_switch( false );
+		$this->assert_uninstall_of_the_web_address_switch( true );
+		$this->assertSame( array(), array_intersect( array( 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched' ), aafm_config_option_names() ), 'A reset must not start the migration again.' );
+	}
+
+	/**
+	 * Each site of a network has its own switch and result, and its own data choice.
+	 *
+	 * @group ms-required
+	 */
+	public function test_uninstall_removes_the_web_address_switch_of_one_site_only(): void {
+		$this->skipWithoutMultisite();
+		update_option( 'aafm_oauth_cimd_enabled', '0' );
+		switch_to_blog( (int) self::factory()->blog->create() );
+		$this->assertTrue( aafm_oauth_cimd_enabled() );
+		$this->assert_uninstall_of_the_web_address_switch( false );
+		$this->assert_uninstall_of_the_web_address_switch( true );
+		restore_current_blog();
+		$this->assertFalse( aafm_oauth_cimd_enabled() );
+	}
+
+	/**
 	 * Team-lead item A, the delete-data path: both cron events must still be cleared, the same
 	 * as the retain-data path - the unconditional clear at the top of the function must not
 	 * regress once the full teardown below it also runs.

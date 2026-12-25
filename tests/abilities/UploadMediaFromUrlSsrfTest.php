@@ -509,4 +509,109 @@ final class UploadMediaFromUrlSsrfTest extends TestCase {
 		}
 		$this->assertSame( 'image/png', get_post_mime_type( $attachment_id ) );
 	}
+
+	/**
+	 * The cURL options one fetch would use, without a connection.
+	 *
+	 * @param array<string,mixed> $args Fetch arguments.
+	 * @return array<int,mixed>
+	 */
+	private function options_for( array $args ): array {
+		$seen  = array();
+		$catch = static function ( array $options ) use ( &$seen ): array {
+			$seen = $options;
+			return array(); // Missing options stop the fetch before curl_exec().
+		};
+		add_filter( 'aafm_media_fetch_curl_options', $catch );
+		aafm_ssrf_safe_fetch_url( 'https://example.test/a', $args );
+		remove_filter( 'aafm_media_fetch_curl_options', $catch );
+		return $seen;
+	}
+
+	public function test_fetch_arguments_reach_the_curl_handle_and_the_media_tool_keeps_its_own(): void {
+		$set = $this->options_for(
+			array(
+				'timeout'    => 5,
+				'user_agent' => 'Some agent',
+				'accept'     => 'application/json',
+				'cainfo'     => '/tmp/ca.crt',
+			)
+		);
+		$this->assertSame( 5, $set[ CURLOPT_TIMEOUT ] );
+		$this->assertSame( 5, $set[ CURLOPT_CONNECTTIMEOUT ] );
+		$this->assertSame( 'Some agent', $set[ CURLOPT_USERAGENT ] );
+		$this->assertSame( array( 'Accept: application/json' ), $set[ CURLOPT_HTTPHEADER ] );
+		$this->assertSame( '/tmp/ca.crt', $set[ CURLOPT_CAINFO ] );
+		$this->assertTrue( $set[ CURLOPT_SSL_VERIFYPEER ] );
+		$this->assertFalse( $set[ CURLOPT_FOLLOWLOCATION ] );
+
+		$media = $this->options_for( array() );
+		$this->assertSame( 10, $media[ CURLOPT_TIMEOUT ] );
+		$this->assertSame( 10, $media[ CURLOPT_CONNECTTIMEOUT ] );
+		$this->assertSame( 'Agent Abilities for MCP (media fetch)', $media[ CURLOPT_USERAGENT ] );
+		$this->assertArrayNotHasKey( CURLOPT_HTTPHEADER, $media );
+		$this->assertArrayNotHasKey( CURLOPT_CAINFO, $media );
+	}
+
+	public function test_a_refused_target_names_its_cause_only_when_arguments_are_given(): void {
+		$cases = array(
+			'no_curl'         => array( 'aafm_curl_available', '__return_false', 'https://example.test/a' ),
+			'proxy'           => array( 'aafm_url_would_use_proxy', '__return_true', 'https://example.test/a' ),
+			'dns'             => array( 'aafm_resolve_hostname_to_ip', static fn() => false, 'https://example.test/a' ),
+			'private_address' => array( 'aafm_resolve_hostname_to_ip', static fn(): string => '127.0.0.1', 'https://example.test/a' ),
+			'bad_id'          => array( 'aafm_curl_available', '__return_true', 'https://example.test:8443/a' ),
+		);
+		foreach ( $cases as $cause => $case ) {
+			list( $hook, $callback, $url ) = $case;
+			add_filter( $hook, $callback, 99 );
+			$with    = aafm_ssrf_safe_fetch_url( $url, array( 'timeout' => 5 ) );
+			$without = aafm_ssrf_safe_fetch_url( $url );
+			remove_filter( $hook, $callback, 99 );
+			$this->assertWPError( $with, $cause );
+			$this->assertSame( array( 'cause' => $cause ), $with->get_error_data(), $cause );
+			$this->assertWPError( $without, $cause );
+			$this->assertNull( $without->get_error_data(), $cause );
+			$this->assertSame( $without->get_error_code(), $with->get_error_code(), $cause );
+		}
+		$ip = aafm_ssrf_safe_fetch_url( 'https://203.0.113.10/a', array( 'timeout' => 5 ) );
+		$this->assertWPError( $ip );
+		$this->assertSame( array( 'cause' => 'bad_id' ), $ip->get_error_data() );
+	}
+
+	public function test_only_exact_200_refuses_another_success_status_and_max_bytes_replaces_the_upload_limit(): void {
+		$answer = static function ( int $status, string $body, array $args ) {
+			$stub = static fn(): array => array(
+				'headers'  => array(),
+				'body'     => $body,
+				'response' => array(
+					'code'    => $status,
+					'message' => '',
+				),
+			);
+			add_filter( 'aafm_media_fetch_pre_fetch_result', $stub );
+			$out  = aafm_ssrf_safe_fetch_url( 'https://example.test/a', $args );
+			remove_filter( 'aafm_media_fetch_pre_fetch_result', $stub );
+			return $out;
+		};
+		$this->assertSame( 'x', $answer( 203, 'x', array() ) );
+		$this->assertSame( 'x', $answer( 203, 'x', array( 'timeout' => 5 ) ) );
+		foreach (
+			array(
+				'http_203'  => array( 203, 'x' ),
+				'empty'     => array( 200, '' ),
+				'too_large' => array( 200, 'xxx' ),
+			) as $cause => $case
+		) {
+			$out = $answer(
+				$case[0],
+				$case[1],
+				array(
+					'exact_200' => true,
+					'max_bytes' => 2,
+				)
+			);
+			$this->assertWPError( $out, $cause );
+			$this->assertSame( array( 'cause' => $cause ), $out->get_error_data() );
+		}
+	}
 }

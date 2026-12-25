@@ -14,6 +14,9 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
+// Every stored form of a switch that means off.
+const AAFM_OAUTH_OFF_VALUES = array( false, 0, '0', '', 'false', 'no', 'off' );
+
 /**
  * Whether a stored toggle option counts as "on".
  *
@@ -29,11 +32,11 @@ defined( 'ABSPATH' ) || exit;
  * that stored '1' and the surface keeps working untouched - the default only
  * governs installs with no row, i.e. new installs, which now seed '0'.
  *
- * This is the reader for both OAuth on/off toggles. aafm_oauth_enabled() routes
- * through it with the default '0' (OAuth is off until the operator opts in), and
- * aafm_oauth_dcr_enabled() routes through it with the default '1' (dynamic client
- * registration is on by default, disable in Settings). There is no raw get_option()
- * boolean read of either toggle anywhere (verified). The $default only governs an
+ * This is the reader for the OAuth on/off toggles. aafm_oauth_enabled() routes
+ * through it with the default '0' (OAuth is off until the operator opts in);
+ * aafm_oauth_dcr_enabled() and aafm_oauth_cimd_enabled() route through it with the
+ * default '1' (on by default, disable on the Connection tab). There is no raw get_option()
+ * boolean read of any of them. The $default only governs an
  * install with no stored row; a stored value always wins.
  *
  * @param string $key      The toggle option name.
@@ -45,7 +48,7 @@ function aafm_oauth_option_is_on( string $key, string $fallback = '0' ): bool {
 
 	// Only a scalar is a stored switch; any other shape reads as off.
 	$is_on = static function ( $stored ): bool {
-		return is_scalar( $stored ) && ! in_array( $stored, array( false, 0, '0', '', 'false', 'no', 'off' ), true ) && (bool) $stored;
+		return is_scalar( $stored ) && ! in_array( $stored, AAFM_OAUTH_OFF_VALUES, true ) && (bool) $stored;
 	};
 
 	$on = $is_on( $value );
@@ -83,14 +86,14 @@ function aafm_oauth_enabled(): bool {
 /**
  * Whether Dynamic Client Registration (RFC 7591) is enabled.
  *
- * DCR has its own Settings toggle and is ON by default. The MCP clients this OAuth
- * surface exists to serve - ChatGPT and Claude - only ever connect through DCR, so a
- * default-off registration endpoint was a dead end that advertised an authorization
- * server no supported client could actually reach (issue #90). Shipping it on by
- * default removes that footgun; the operator can still turn it off in Settings when
- * they register clients by hand. The public /oauth/register route is rate-limited
- * (per-IP and global, see includes/oauth/http.php) and the real authorization gate is
- * the human consent screen, so open registration alongside OAuth is low-risk.
+ * DCR has its own Settings toggle and is ON by default. Many MCP clients can only
+ * register themselves. ChatGPT and Claude can also identify themselves with a web
+ * address (includes/oauth/cimd.php), but they register on a site that does not announce
+ * that, so with DCR off by default such a site would advertise an authorization server
+ * they could not use (issue #90). The operator can still turn it off in Settings. The
+ * public /oauth/register route is rate-limited (per-IP and global, see
+ * includes/oauth/http.php) and the real authorization gate is the human consent screen,
+ * so open registration alongside OAuth is low-risk.
  *
  * DCR is only reachable when OAuth is on: the register route gates on both toggles and
  * the discovery metadata is served only once OAuth is enabled, so a default-on DCR
@@ -130,12 +133,12 @@ function aafm_oauth_dcr_enabled(): bool {
  * get the off default.
  *
  * DCR is seeded '1' (on by default): the whole point of the OAuth surface is to let
- * ChatGPT and Claude connect, and both only ever register dynamically, so a fresh
- * install ships registration open and the operator turns it off in Settings if they
- * prefer to register clients by hand. Seeding writes the explicit '1' so the Settings
- * toggle renders in its true (on) state from the first load. It stays inert until
- * OAuth itself is switched on, since the register route and discovery both gate on
- * OAuth as well.
+ * apps connect, and many of them can only register themselves. ChatGPT and Claude
+ * register too while the site does not announce the web address way. So a fresh
+ * install ships registration open and the operator can turn it off in Settings.
+ * Seeding writes the explicit '1' so the Settings toggle renders in its true (on)
+ * state from the first load. It stays inert until OAuth itself is switched on, since
+ * the register route and discovery both gate on OAuth as well.
  *
  * @return void
  */
@@ -245,10 +248,10 @@ function aafm_oauth_preserve_toggle_on_upgrade(): void {
  *
  * Dynamic client registration used to default OFF, and its activation seed wrote an
  * explicit '0', so most installs that predate this release hold a stored '0'. That
- * default was the #90 footgun: ChatGPT and Claude only connect through DCR, so a site
- * with OAuth on but DCR off advertised an authorization server no supported client
- * could reach. This release makes DCR on by default, and the same stored '0' would
- * otherwise keep those installs broken.
+ * default was the #90 footgun: ChatGPT and Claude could only connect through DCR then, so
+ * a site with OAuth on but DCR off advertised an authorization server no supported client
+ * could reach. That release made DCR on by default, and the same stored '0' would
+ * otherwise have kept those installs broken.
  *
  * So, once per install: when the DCR row is absent or reads falsy, write '1'. A stored
  * '0' is treated as the old default rather than a deliberate opt-out - the old UI made
@@ -312,9 +315,7 @@ function aafm_oauth_dcr_adopt_on_by_default(): void {
 	if ( $dcr['db_error'] ) {
 		return;
 	}
-	$stored = $dcr['db_value'];
-	$off    = array( false, 0, '0', '', 'false', 'no', 'off' );
-	if ( in_array( $stored, $off, true ) ) {
+	if ( in_array( $dcr['db_value'], AAFM_OAUTH_OFF_VALUES, true ) ) {
 		if ( ! aafm_update_option_verified( 'aafm_oauth_dcr_enabled', '1' ) ) {
 			// Same reasoning as above: an uncertified write must not be followed by either
 			// signal below - retry the whole decision, including this flip, next request.
@@ -353,7 +354,7 @@ function aafm_oauth_dcr_adopt_on_by_default(): void {
 function aafm_oauth_protected_resource_metadata(): array {
 	return array(
 		'resource'                 => aafm_endpoint_url(),
-		'authorization_servers'    => array( home_url() ),
+		'authorization_servers'    => array( aafm_oauth_issuer() ),
 		'bearer_methods_supported' => array( 'header' ),
 	);
 }
@@ -361,7 +362,8 @@ function aafm_oauth_protected_resource_metadata(): array {
 /**
  * This site's OAuth issuer identifier.
  *
- * Single-sourced so the `issuer` the AS metadata publishes (RFC 8414) and the
+ * Single-sourced so the `issuer` the AS metadata publishes (RFC 8414), the
+ * `authorization_servers` entry of the protected resource (RFC 9728) and the
  * `iss` parameter RFC 9207 requires on every authorization response are always
  * the same value. Two independent home_url() calls would drift, and a drifted
  * `iss` is worse than an absent one: a client that validates it rejects an
@@ -390,6 +392,10 @@ function aafm_oauth_issuer(): string {
  * is enabled; the OAuth check here keeps the builder honest when it is called directly
  * (DCR is on by default, so it cannot be relied on alone to imply OAuth is on).
  *
+ * `client_id_metadata_document_supported` is there only while aafm_oauth_cimd_advertised()
+ * holds, and is left out otherwise, never false. Registration does not depend on it: an app
+ * that finds both chooses.
+ *
  * `authorization_response_iss_parameter_supported` is RFC 9207 section 3: an
  * authorization server that provides the iss parameter (we now do on every
  * authorization response, success and error alike) MUST advertise that support
@@ -413,6 +419,9 @@ function aafm_oauth_authorization_server_metadata(): array {
 
 	if ( ! aafm_oauth_enabled() || ! aafm_oauth_dcr_enabled() ) {
 		unset( $metadata['registration_endpoint'] );
+	}
+	if ( aafm_oauth_cimd_advertised() ) {
+		$metadata['client_id_metadata_document_supported'] = true;
 	}
 
 	return $metadata;
@@ -551,6 +560,19 @@ function aafm_oauth_filter_allowed_cors_headers( array $headers ): array {
 }
 
 /**
+ * A request path relative to the site's home, without the leading slash. The home path is cut as a
+ * whole segment, so /blog never matches /blogger.
+ *
+ * @param string $path Request path, with or without a query.
+ * @return string
+ */
+function aafm_oauth_strip_home_path( string $path ): string {
+	$path = ltrim( $path, '/' );
+	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	return '' === $home ? $path : (string) preg_replace( '~^' . preg_quote( $home, '~' ) . '(?:/|(?=\?)|$)~', '', $path );
+}
+
+/**
  * Match a request path against the two supported .well-known documents.
  *
  * The leading slash is optional and any query string is ignored by the caller
@@ -563,15 +585,10 @@ function aafm_oauth_filter_allowed_cors_headers( array $headers ): array {
  * @return string 'protected-resource', 'authorization-server', or '' for no match.
  */
 function aafm_oauth_match_well_known( string $path ): string {
-	$path = ltrim( $path, '/' );
-
 	// A subfolder install only sees requests under its own path, so a client following the
-	// challenge header asks for /blog/.well-known/... Strip the home path, as a whole segment so
-	// /blog never matches /blogger, then match as a root install would.
+	// challenge header asks for /blog/.well-known/... Match as a root install would.
 	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
-	if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
-		$path = substr( $path, strlen( $home ) + 1 );
-	}
+	$path = aafm_oauth_strip_home_path( $path );
 
 	if ( '.well-known/oauth-protected-resource' === $path ) {
 		return 'protected-resource';
@@ -637,6 +654,7 @@ function aafm_oauth_maybe_serve_well_known(): void {
 	if ( '' === $which ) {
 		return;
 	}
+	aafm_oauth_no_page_cache();
 
 	if ( aafm_oauth_https_required() && ! is_ssl() ) {
 		header( 'Cache-Control: no-store' );
@@ -709,6 +727,7 @@ function aafm_oauth_register_discovery_routes(): void {
 			array(
 				'methods'             => 'GET',
 				'callback'            => static function () use ( $which ): WP_REST_Response {
+					aafm_oauth_no_page_cache();
 					if ( aafm_oauth_https_required() && ! is_ssl() ) {
 						$refused = new WP_REST_Response( null, 403 );
 						$refused->header( 'Cache-Control', 'no-store' );

@@ -33,11 +33,11 @@ function aafm_format_duration( ?int $ms ): string {
  * carries them to admin.js, which sets them with textContent. One place decides every cell, so the
  * two renderers cannot drift.
  *
- * @param array<string,mixed>  $row   A log row.
- * @param array<string,string> $names aafm_activity_connection_names() for the page.
+ * @param array<string,mixed>       $row   A log row.
+ * @param array<string,string>|null $names aafm_activity_connection_names() for the page.
  * @return array{id:int,time:string,principal:string,connection:string,ability:string,detail:string,detail_link:?array<string,mixed>,status:string,variant:string,duration:string,ip:string,arg_keys:string}
  */
-function aafm_activity_row_view( array $row, array $names ): array {
+function aafm_activity_row_view( array $row, ?array $names ): array {
 	$variants   = array(
 		'success' => 'success',
 		'error'   => 'danger',

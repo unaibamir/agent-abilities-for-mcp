@@ -442,7 +442,7 @@ function aafm_bound_initialize_params_array( array $params ): ?array {
 			if ( ! isset( $params['clientInfo'][ $field ] ) || ! is_scalar( $params['clientInfo'][ $field ] ) ) {
 				continue;
 			}
-			$value = aafm_sanitize_plain_text( (string) $params['clientInfo'][ $field ] );
+			$value = aafm_sanitize_identifier( (string) $params['clientInfo'][ $field ] );
 			if ( strlen( $value ) > AAFM_MCP_CLIENT_FIELD_MAX ) {
 				$value = substr( $value, 0, AAFM_MCP_CLIENT_FIELD_MAX );
 			}

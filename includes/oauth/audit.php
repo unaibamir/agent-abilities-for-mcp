@@ -25,9 +25,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * Writes through aafm_log_activity() so the row lands in the same table, honours the
  * same retention/pruning, and fires the same SIEM seam as an ability call. The event
- * name is stored in the `ability` column as `oauth:<event>`; the non-secret context
- * (client_id, redirect host) rides in the argument-keys column, which the activity log
- * sanitises with sanitize_key(), so the host is normalised to a slug form there.
+ * name is stored in the `ability` column as `oauth:<event>` and the client in its own column.
+ * The client_id and the redirect host also ride in the argument-keys column, which the activity
+ * log sanitises with sanitize_key(), so the host is normalised to a slug form there.
  *
  * No-op (returns silently) when the event name is not one of the known lifecycle
  * events, so a logging failure can never break an OAuth response.
@@ -38,9 +38,12 @@ defined( 'ABSPATH' ) || exit;
  *     Optional non-secret context.
  *
  *     @type string $client_id     The public client identifier (join key to the client row).
+ *     @type string $token_client  The client a presented token belongs to, '' for none. Goes into the
+ *                                 client column in place of client_id, which anybody can send.
  *     @type string $redirect_host The redirect host the grant is sent to.
  *     @type int    $user_id       The acting WordPress user id (0 when none).
  *     @type string $user_login    The acting WordPress user login (may be '').
+ *     @type string $detail        Short fixed text for the detail column, never request data.
  * }
  * @return void
  */
@@ -71,11 +74,13 @@ function aafm_oauth_log_event( string $event, string $status, array $ctx = array
 
 	// Build the non-secret context list. NEVER a token, code, refresh value, secret, PKCE value,
 	// or state - only identifiers an operator needs to trace the event.
-	$keys = array();
-	if ( isset( $ctx['client_id'] ) && '' !== (string) $ctx['client_id'] ) {
-		// client_id is a 32-char hex string, so sanitize_key() (applied by aafm_log_activity)
-		// preserves it intact; it is the join key back to the client row.
-		$keys[] = 'client_' . (string) $ctx['client_id'];
+	$keys      = array();
+	$client_id = isset( $ctx['client_id'] ) ? (string) $ctx['client_id'] : '';
+	if ( '' !== $client_id && ! aafm_oauth_is_cimd_id( $client_id ) ) {
+		// The ID this site gives out is a 32-character hex string, so sanitize_key() (applied by
+		// aafm_log_activity) leaves it as it is. It would mangle a web address, which the client
+		// column holds in full.
+		$keys[] = 'client_' . $client_id;
 	}
 	if ( isset( $ctx['redirect_host'] ) && '' !== (string) $ctx['redirect_host'] ) {
 		// Normalise the host to a sanitize_key()-safe slug so it survives the activity log's
@@ -89,15 +94,21 @@ function aafm_oauth_log_event( string $event, string $status, array $ctx = array
 		}
 	}
 
-	$row_id = aafm_log_activity(
-		array(
-			'ability'           => 'oauth:' . $event,
-			'principal_user_id' => isset( $ctx['user_id'] ) ? (int) $ctx['user_id'] : 0,
-			'principal_login'   => isset( $ctx['user_login'] ) ? (string) $ctx['user_login'] : '',
-			'status'            => $status,
-			'arg_keys'          => $keys,
-		)
+	$column = isset( $ctx['token_client'] ) ? (string) $ctx['token_client'] : $client_id;
+	$record = array(
+		'ability'           => 'oauth:' . $event,
+		'principal_user_id' => isset( $ctx['user_id'] ) ? (int) $ctx['user_id'] : 0,
+		'principal_login'   => isset( $ctx['user_login'] ) ? (string) $ctx['user_login'] : '',
+		'status'            => $status,
+		'arg_keys'          => $keys,
+		// The column holds 191 characters, and a caller can present anything as its ID. A value the
+		// column refuses would lose the whole row.
+		'client_id'         => 1 === preg_match( '/\A[\x20-\x7E]{1,191}\z/', $column ) ? $column : '',
 	);
+	if ( isset( $ctx['detail'] ) ) {
+		$record['detail'] = (string) $ctx['detail'];
+	}
+	$row_id = aafm_log_activity( $record );
 	if ( 'authorize' === $event && 'success' === $status ) {
 		aafm_notify_oauth_grant( $ctx, $row_id );
 	}

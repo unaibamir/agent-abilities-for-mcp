@@ -133,6 +133,22 @@ final class PolicyReadStaleCacheTest extends TestCase {
 					'k' => false,
 				),
 			),
+			'P4web' => array(
+				'option' => 'aafm_oauth_cimd_enabled',
+				'get'    => static fn() => aafm_oauth_cimd_enabled(),
+				'R'      => '0',
+				'P'      => '1',
+				'expect' => array(
+					'a' => false,
+					'b' => false,
+					'd' => false,
+					'e' => false,
+					'f' => false,
+					'g' => false,
+					'j' => false,
+					'k' => false,
+				),
+			),
 			'P5'    => array(
 				'option' => 'aafm_allowed_post_types',
 				'get'    => static fn() => aafm_allowed_post_types(),
@@ -422,6 +438,7 @@ final class PolicyReadStaleCacheTest extends TestCase {
 			'P3'    => 'abdefgjk',
 			'P4'    => 'abdefgjk',
 			'P4dcr' => 'abdefgjk',
+			'P4web' => 'abdefgjk',
 			'P5'    => 'abdefg',
 			'P6'    => 'abdefg',
 			'P7'    => 'abdefg',
@@ -529,7 +546,7 @@ final class PolicyReadStaleCacheTest extends TestCase {
 		$this->on_a_front_end_page();
 		$this->read_every_policy_option();
 		aafm_policy_reset_request_state();
-		$this->assertSame( array( 0, 13 ), $this->count_policy_queries( fn() => $this->read_every_policy_option() ) );
+		$this->assertSame( array( 0, 14 ), $this->count_policy_queries( fn() => $this->read_every_policy_option() ) );
 	}
 
 	/**
@@ -1028,6 +1045,7 @@ final class PolicyReadStaleCacheTest extends TestCase {
 		aafm_high_risk_unlocked();
 		aafm_oauth_enabled();
 		aafm_oauth_dcr_enabled();
+		aafm_oauth_cimd_enabled();
 		aafm_allowed_post_types();
 		aafm_allowed_meta_keys();
 		aafm_allowed_term_meta_keys();

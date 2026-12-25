@@ -115,7 +115,7 @@ function aafm_sanitize_backup_gate_input( array $posted ): ?array {
 		if ( ! is_string( $slug ) ) {
 			continue;
 		}
-		$slug = aafm_sanitize_plain_text( $slug );
+		$slug = aafm_sanitize_identifier( $slug );
 		// A native name (aafm/...) or another plugin's own slug. Stored whether or not it is offered now.
 		if ( aafm_backup_gate_slug_valid( $slug ) ) {
 			$tools[] = $slug;

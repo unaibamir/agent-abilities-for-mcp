@@ -1,11 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 512 512" role="img" aria-label="Agent Abilities for MCP">
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 256 256" role="img" aria-label="Agent Abilities for MCP">
   <title>Agent Abilities for MCP</title>
-  <!-- Admin-menu mark: monochrome white shield + check (no colored square, which would
-       blend into WordPress's blue selected-item background). Reads on both the dark menu
-       and the blue current-item states. The full colored logo lives on the wp.org listing
-       (animated GIF) and the website. Geometry is the favicon shield scaled x16. -->
-  <g transform="scale(16)">
-    <path d="M16 5 7 8.4v6.9c0 5.4 3.7 9.6 9 11.2 5.3-1.6 9-5.8 9-11.2V8.4L16 5Z" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
-    <path d="m11.6 15.6 3 3 6-6.4" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+  <!-- Admin-menu mark: the logo in plain white with no tile, so it reads on both the dark
+       menu and the blue current-item background. This is the small cut, with a wider gap
+       between the two shapes so they stay apart at 20px. -->
+  <path fill="#fff" d="M20.1 224C16.4 224 14 220.1 15.6 216.8L106.6 34.8C107.5 33.1 109.2 32 111.1 32L144.9 32C146.8 32 148.5 33.1 149.4 34.8L240.4 216.8C242 220.1 239.6 224 235.9 224L205.1 224C203.2 224 201.5 222.9 200.6 221.2L129.8 79.6C129.1 78.1 126.9 78.1 126.2 79.6L55.4 221.2C54.5 222.9 52.8 224 50.9 224Z"/>
+  <path fill="#fff" d="M84.5 224C81.5 224 79.6 220.9 80.9 218.2L120.9 138.2C121.6 136.9 123 136 124.5 136L131.5 136C133 136 134.4 136.9 135.1 138.2L175.1 218.2C176.4 220.9 174.5 224 171.5 224L147.5 224C146 224 144.6 223.1 143.9 221.8L129.8 193.6C129.1 192.1 126.9 192.1 126.2 193.6L112.1 221.8C111.4 223.1 110 224 108.5 224Z"/>
 </svg>

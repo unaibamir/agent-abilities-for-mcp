@@ -4,7 +4,7 @@ Tags: mcp-server, ai-agent, claude, mcp, abilities-api
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.2
+Stable tag: 1.14.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,7 +109,7 @@ A plugin that doesn't declare its reads as read-only has them treated as writes,
 
 = Built on the Abilities API and the MCP Adapter =
 
-WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled, so there is nothing else to install.
+WordPress 6.9 added the Abilities API, and the official MCP Adapter turns those abilities into MCP tools. The Adapter comes bundled.
 
 = Page builders: Avada and WPBakery editable, the rest refused =
 
@@ -117,13 +117,13 @@ A page builder owns its page's layout, so an edit to the post text can report su
 
 = Is this the right WordPress MCP plugin for you? =
 
-It fits if you want to decide tool by tool what an AI agent can do. Your AI client talks straight to your site: the plugin calls no AI provider, sends no telemetry and has no relay, account or API key of ours in the path.
+It fits if you want to decide tool by tool what an AI agent can do. Your AI client talks straight to your site: the plugin sends no content to an AI provider on its own, sends no telemetry and has no relay, account or API key of ours in the path.
 
 It's a poor fit if you want every tool on from day one, or an undo for every kind of change. The Changes tab can revert changes from 25 of this plugin's tools for 30 days. Changes from its other tools can't be undone, including permanent deletes, orders, refunds, user accounts and file uploads.
 
 = Compatible clients =
 
-Any MCP client that can reach your endpoint can connect. Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. The Gemini app has no known way to add a custom MCP server. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
+Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. Google offers custom apps in the Gemini app to US adults with a personal account; we have not tested one with this plugin. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
 
 = Disclaimer =
 
@@ -131,14 +131,13 @@ The Model Context Protocol is an open specification that Anthropic originally de
 
 == External Services ==
 
-This plugin calls no AI provider and sends no telemetry.
+This plugin sends no telemetry and, on its own, sends none of your content to an AI provider.
 
-It makes two kinds of outbound request on its own. The first is the Connection tab's checks: requests from your site to its own address that test the MCP endpoint, header and body delivery and, with OAuth on, the discovery documents. The second only happens if you enable the upload-media-from-url ability, which is off by default: it fetches the exact HTTPS URL your AI client supplies so the file can be added to your media library, refuses private and reserved addresses and follows no redirects. The server at that URL sees the URL, your site's IP address and the time of the request, and the request carries none of your content, credentials or site data. When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
+It makes four kinds of outbound request. The first is the Connection tab's checks: requests from your site to its own address. The second needs the upload-media-from-url ability, which is off by default: it fetches the HTTPS URL your AI client supplies into your media library, refuses private and reserved addresses and follows no redirects. That server sees the URL, your site's IP address, the time and this plugin's name. The plugin adds no content, credentials or site data.
 
-Connecting a client happens in the client. Some clients reach your endpoint directly, and others use a bridge that runs on your own machine and is not bundled with the plugin:
+The other two happen only with OAuth and "Let apps identify themselves with a web address" on. When someone opens the approval page for an app that uses a web address, such as Claude or ChatGPT, your site reads the app's public details there (claude.ai or chatgpt.com) and sometimes again on approval. To find out whether it can reach outside addresses, your site also requests a small public version list from api.wordpress.org: when either setting is turned on, when you choose Check my connection, and in the background weekly, or daily until a check passes. Neither request carries your content, credentials or site data. The other server sees your site's IP address, the time and this plugin's name. Turning that setting off stops both.
 
-* mcp-remote: https://www.npmjs.com/package/mcp-remote
-* @automattic/mcp-wordpress-remote: https://www.npmjs.com/package/@automattic/mcp-wordpress-remote
+Policies: [WordPress.org privacy](https://wordpress.org/about/privacy/), Anthropic [terms](https://www.anthropic.com/legal/consumer-terms) and [privacy](https://www.anthropic.com/legal/privacy), OpenAI [terms](https://openai.com/policies/terms-of-use/) and [privacy](https://openai.com/policies/privacy-policy/).
 
 == Installation ==
 
@@ -147,6 +146,11 @@ Connecting a client happens in the client. Some clients reach your endpoint dire
 3. On the Connection tab, copy your MCP endpoint and paste it into your AI client. Most clients ask you to approve the connection once in the browser, as your own account.
 4. If a client can't use OAuth, create the low-privilege agent user the Connection tab offers, add an Application Password for it and connect with that, using the config the tab builds for you.
 5. Click Check my connection to confirm your server answers.
+
+Connecting a client happens in the client. Some clients reach your endpoint directly, and others use a bridge that runs on your own machine and is not bundled with the plugin:
+
+* mcp-remote: https://www.npmjs.com/package/mcp-remote
+* @automattic/mcp-wordpress-remote: https://www.npmjs.com/package/@automattic/mcp-wordpress-remote
 
 Each client has its own steps in the [getting started guide](https://agentabilitieswp.com/docs/getting-started/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) and in [connecting a client](https://agentabilitieswp.com/docs/connecting-a-client/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
@@ -174,7 +178,7 @@ What ChatGPT or Claude does with the content it reads is up to that vendor, and 
 
 = Is Agent Abilities for MCP safe? =
 
-The code is GPL-licensed and [public on GitHub](https://github.com/unaibamir/agent-abilities-for-mcp), the plugin makes no calls to AI providers and sends no telemetry, and it stores OAuth credentials as SHA-256 hashes in its own tables. The [security page](https://agentabilitieswp.com/security/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) lists the controls and says how to report a problem.
+The code is GPL-licensed and [public on GitHub](https://github.com/unaibamir/agent-abilities-for-mcp), the plugin sends none of your content to an AI provider on its own and sends no telemetry, and it stores OAuth credentials as SHA-256 hashes in its own tables. The [security page](https://agentabilitieswp.com/security/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing) lists the controls and says how to report a problem.
 
 = Does the AI agent get admin access? =
 
@@ -297,7 +301,7 @@ Under Settings, Allow the MCP Adapter's default server starts on Automatic, whic
 
 = Why do I see "Another version of MCP Adapter is already loaded"? =
 
-That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
+That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.4 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
 
 If the notice still shows, another plugin ships its own copy of the adapter. The Connection Doctor report on the Connection tab shows which copy is running. If it says bundled, this plugin's copy is in use and the notice comes from the other plugin's copy, so update or remove the plugin that bundles its own MCP Adapter.
 
@@ -307,7 +311,7 @@ Because this plugin's tools start off, apart from the read tools first-run setup
 
 = Does it send my content to OpenAI, Anthropic or Google? =
 
-The plugin never contacts an AI provider and has no telemetry, but your AI client does receive whatever a tool returns, because that is how it reads your site, and what it does with that is covered by the vendor's terms and your plan. The only request the plugin makes to an outside address is the upload-media-from-url tool, which stays off until you enable it, and External Services above has the details. Cache plugins you purge through can send requests of their own, as the page cache answer above explains. If you switch on the Avada Studio tools, Avada itself fetches the Studio catalogue and items from Avada's servers under your Avada registration, and this plugin adds nothing to those requests.
+The plugin never sends your content to an AI provider on its own and has no telemetry, but your AI client does receive whatever a tool returns, because that is how it reads your site, and what it does with that is covered by the vendor's terms and your plan. The plugin contacts outside addresses in three cases: the upload-media-from-url tool, which stays off until you enable it, reading the public details of an app that someone is approving, and a check of api.wordpress.org. External Services above has the details. Cache plugins you purge through can send requests of their own, as the page cache answer above explains. If you switch on the Avada Studio tools, Avada itself fetches the Studio catalogue and items from Avada's servers under your Avada registration, and this plugin adds nothing to those requests. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply.
 
 = Is it free? Which WordPress and PHP versions? Do I need to know how to code? =
 
@@ -316,6 +320,10 @@ It's free on WordPress.org. There's no paid tier, the plugin adds no usage limit
 = Why can't ChatGPT or Claude connect? =
 
 Click Check my connection on the Connection tab and the Connection Doctor runs its checks from your own server, then names the fix, whether that's a host stripping the Authorization header, a firewall emptying the JSON body, a redirect or a blocked discovery document. The nginx rule and the Cloudflare and WP Engine steps are in the [troubleshooting guide](https://agentabilitieswp.com/docs/troubleshooting/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing), and server rules that block /.well-known/ or CDN rules such as Cloudflare's AI bot blocking are common causes.
+
+= An app shows a 403 error before the approval page appears. What can I do? =
+
+A firewall on your host or CDN may be refusing the request, because it contains a web address. Ask your host to allow a web address inside requests to your site's sign-in address (`/?aafm_oauth=authorize`), to `/wp-json/agent-abilities-for-mcp/` and to `/wp-login.php`, and to keep the firewall's other rules on for them, above all on the login page. If the firewall also stops Revoke on the Connection screen, Pause all access still works, but it stops every connection until you resume.
 
 = Why does ChatGPT say my server must advertise PKCE? =
 
@@ -369,6 +377,14 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 16. Application Passwords: the agent users' passwords with when each was created and last used, the address it was last used from, and a Revoke button.
 
 == Changelog ==
+
+= 1.14.0 =
+
+* **Feature:** Apps such as Claude and ChatGPT can identify themselves with a web address instead of registering on your site first. It is on by default unless you had turned Dynamic client registration off, it has its own switch on the Connection screen, and a person still approves every new connection.
+* **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
+* **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
+* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+* **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` lost characters in titles, SEO fields and schemas; they are now kept. Changing only the start or end of an event in The Events Calendar could block later updates to it, and addresses with a quote or backslash failed on GeoDirectory 2.8.202 and newer; both now work. New links made from a title no longer contain codes such as `%ca`, which gave a 404. MCP Adapter is now 0.7.4.
 
 = 1.13.2 =
 
@@ -512,6 +528,10 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 [Full release history](https://agentabilitieswp.com/changelog/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
 == Upgrade Notice ==
+
+= 1.14.0 =
+
+Apps such as Claude and ChatGPT can identify themselves with a web address instead of registering first. With OAuth on, your site now reads the app's public details at sign-in and checks that it can reach api.wordpress.org. You can turn this off on the Connection screen. New logo and colours.
 
 = 1.13.2 =
 

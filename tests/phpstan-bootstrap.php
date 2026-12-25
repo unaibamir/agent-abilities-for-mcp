@@ -22,3 +22,6 @@ if ( ! defined( 'AAFM_PLUGIN_DIR' ) ) {
 if ( ! defined( 'AAFM_PLUGIN_BASENAME' ) ) {
 	define( 'AAFM_PLUGIN_BASENAME', 'agent-abilities-for-mcp/agent-abilities-for-mcp.php' );
 }
+if ( ! defined( 'WPINC' ) ) {
+	define( 'WPINC', 'wp-includes' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+}

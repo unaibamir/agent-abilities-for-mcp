@@ -9,7 +9,7 @@ WordPress MCP server for Claude and ChatGPT with limited access, a pause switch,
 | **Requires at least** | 6.9 |
 | **Tested up to** | 7.2 |
 | **Requires PHP** | 7.4 |
-| **Stable tag** | 1.13.2 |
+| **Stable tag** | 1.14.0 |
 | **License** | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
 Agent Abilities for MCP is a free WordPress MCP server plugin. It adds an MCP endpoint to a site and exposes WordPress abilities to AI agents, so Claude, ChatGPT, Cursor and other MCP clients can work on it as a WordPress user you choose, with that user's role and no more. It ships 229 abilities (97 core, 132 for plugins such as WooCommerce, ACF and Yoast SEO) and all start switched off, except the read tools first-run setup turns on.
@@ -147,15 +147,27 @@ Patches are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first and keep each
 
 ## Outbound requests
 
-The plugin calls no AI provider and sends no telemetry. It makes two kinds of request itself: the Connection tab's checks against your own site's address and, only if you enable the off-by-default upload-media-from-url ability, a fetch of the HTTPS URL an agent supplies, which refuses private and reserved addresses, follows no redirects and carries none of your content or credentials. When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply. The bridges above run on your own machine and are not bundled.
+This plugin sends no telemetry and, on its own, sends none of your content to an AI provider.
+
+It makes four kinds of outbound request. The first is the Connection tab's checks: requests from your site to its own address. The second needs the upload-media-from-url ability, which is off by default: it fetches the HTTPS URL your AI client supplies into your media library, refuses private and reserved addresses and follows no redirects. That server sees the URL, your site's IP address, the time and this plugin's name. The plugin adds no content, credentials or site data.
+
+The other two happen only with OAuth and "Let apps identify themselves with a web address" on. When someone opens the approval page for an app that uses a web address, such as Claude or ChatGPT, your site reads the app's public details there (claude.ai or chatgpt.com) and sometimes again on approval. To find out whether it can reach outside addresses, your site also requests a small public version list from api.wordpress.org: when either setting is turned on, when you choose Check my connection, and in the background weekly, or daily until a check passes. Neither request carries your content, credentials or site data. The other server sees your site's IP address, the time and this plugin's name. Turning that setting off stops both.
+
+When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply. The bridges above run on your own machine and are not bundled.
+
+Policies: [WordPress.org privacy](https://wordpress.org/about/privacy/), Anthropic [terms](https://www.anthropic.com/legal/consumer-terms) and [privacy](https://www.anthropic.com/legal/privacy), OpenAI [terms](https://openai.com/policies/terms-of-use/) and [privacy](https://openai.com/policies/privacy-policy/).
 
 ## FAQ
 
 ### Why do I see "Another version of MCP Adapter is already loaded"?
 
-That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.2 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
+That notice comes from a copy of the MCP Adapter that runs its own loader and finds the adapter already loaded by a different copy. This plugin bundles adapter 0.7.4 and loads it without that loader, so its own copy never prints the notice. When the standalone Adapter plugin loads first, its copy runs; when it loads second, this plugin asks it to step aside unless WP_MCP_AUTOLOAD is set.
 
 If the notice still shows, another plugin ships its own copy of the adapter. The Connection Doctor report on the Connection tab shows which copy is running. If it says bundled, this plugin's copy is in use and the notice comes from the other plugin's copy, so update or remove the plugin that bundles its own MCP Adapter.
+
+### An app shows a 403 error before the approval page appears. What can I do?
+
+A firewall on your host or CDN may be refusing the request, because it contains a web address. Ask your host to allow a web address inside requests to your site's sign-in address (`/?aafm_oauth=authorize`), to `/wp-json/agent-abilities-for-mcp/` and to `/wp-login.php`, and to keep the firewall's other rules on for them, above all on the login page. If the firewall also stops Revoke on the Connection screen, Pause all access still works, but it stops every connection until you resume.
 
 ### Can an AI agent clear my page cache, check redirects or see my backups?
 
@@ -183,6 +195,14 @@ A setting on the Settings tab that starts off. You tick the risky tools it cover
 The Model Context Protocol is an open specification that Anthropic originally developed. Claude, ChatGPT, Cursor, VS Code, Gemini and other product names belong to their owners, and Agent Abilities for MCP is a third-party plugin that isn't affiliated with, endorsed by or sponsored by any of them.
 
 ## Changelog
+### 1.14.0
+
+* **Feature:** Apps such as Claude and ChatGPT can identify themselves with a web address instead of registering on your site first. It is on by default unless you had turned Dynamic client registration off, it has its own switch on the Connection screen, and a person still approves every new connection.
+* **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
+* **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
+* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+* **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` lost characters in titles, SEO fields and schemas; they are now kept. Changing only the start or end of an event in The Events Calendar could block later updates to it, and addresses with a quote or backslash failed on GeoDirectory 2.8.202 and newer; both now work. New links made from a title no longer contain codes such as `%ca`, which gave a 404. MCP Adapter is now 0.7.4.
+
 ### 1.13.2
 
 * **Fix:** Agent writes to pages built with Enfold, Thrive Architect, SiteOrigin, BeTheme and nine other page builders (the FAQ lists them) reported success but could change nothing or damage the layout; they are now refused, as for Elementor and the rest. Only an excerpt-only edit goes through, so title, status and term changes sent with the update tools are refused too, and a title, content or status change made on such a page before the update can't be undone from change history.

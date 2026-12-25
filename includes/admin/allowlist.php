@@ -271,7 +271,7 @@ function aafm_render_allowlist_section(): void {
 	$roles         = wp_roles()->get_names();
 	$registry_full = aafm_get_abilities_registry_full();
 	$clients       = aafm_oauth_list_clients();
-	$client_ids    = array_column( $clients, 'client_id' );
+	$apps          = aafm_activity_connection_names( array_column( $rows, 'scope_id' ) );
 
 	echo '<details class="aafm-card aafm-section aafm-section--collapsible aafm-allowlist-card" id="aafm-card-allowlist" open>';
 	echo '<summary class="aafm-card-head">' . wp_kses( aafm_card_head_html( 'lock', __( 'Ability allowlist', 'agent-abilities-for-mcp' ) ), aafm_admin_allowed_html() ) . '</summary>';
@@ -322,7 +322,7 @@ function aafm_render_allowlist_section(): void {
 				? sprintf( /* translators: %s: role display name. */ __( 'Role: %s', 'agent-abilities-for-mcp' ), $roles[ $scope_id ] ?? $scope_id )
 				: sprintf( /* translators: %s: OAuth client id. */ __( 'Connection: %s', 'agent-abilities-for-mcp' ), $scope_id );
 			$label       = esc_html( $label );
-			if ( 'oauth_client' === $scope_type && ! in_array( $scope_id, $client_ids, true ) ) {
+			if ( 'oauth_client' === $scope_type && null !== $apps && ! isset( $apps[ $scope_id ] ) ) {
 				/* translators: %s: the first eight characters of an OAuth client id whose app was removed, or its host name when the id is a web address. */
 				$label = esc_html( sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $scope_id ) ) );
 				// Two apps can share a host name, so the whole ID follows.

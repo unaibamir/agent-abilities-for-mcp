@@ -224,6 +224,7 @@ final class LogFilterParityTest extends TestCase {
 	}
 
 	public function test_the_export_carries_the_two_new_columns_and_keeps_the_ip(): void {
+		aafm_install_oauth_tables();
 		aafm_log_activity(
 			array(
 				'ability'   => 'aafm/get-posts',

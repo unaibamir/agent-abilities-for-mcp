@@ -453,6 +453,37 @@ final class AllowlistAdminTest extends TestCase {
 	}
 
 	/**
+	 * An owner tidies up rows of removed apps. A list of apps that could not be read must not make every
+	 * connection look like one.
+	 */
+	public function test_a_scope_says_removed_app_only_when_the_apps_were_read(): void {
+		aafm_install_oauth_tables();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$live = aafm_oauth_register_client( array( 'redirect_uris' => array( 'https://app.example/cb' ) ) )['client_id'];
+		$gone = 'https://gone.example/client.json';
+		update_option(
+			'aafm_ability_allowlist_overrides',
+			array_map(
+				static fn( string $id ): array => array(
+					'scope_type'        => 'oauth_client',
+					'scope_id'          => $id,
+					'allowed_abilities' => array( 'aafm/get-posts' ),
+				),
+				array( $live, $gone )
+			)
+		);
+
+		$html = $this->render_card();
+		$this->assertStringContainsString( '<td>Connection: ' . $live . '</td>', $html );
+		$this->assertStringContainsString( '<td>Removed app (gone.example)<br', $html );
+
+		$html = QueryFaultInjector::fail_query( 'aafm_oauth_clients', fn(): string => $this->render_card() );
+		$this->assertStringNotContainsString( 'Removed app', $html );
+		$this->assertStringContainsString( '<td>Connection: ' . $live . '</td>', $html );
+		$this->assertStringContainsString( '<td>Connection: ' . $gone . '</td>', $html );
+	}
+
+	/**
 	 * Submit $rows to the save handler as an administrator and return its JSON.
 	 *
 	 * @param array<int,array<string,mixed>> $rows The rows to save.

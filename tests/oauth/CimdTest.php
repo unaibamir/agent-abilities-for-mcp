@@ -1089,7 +1089,7 @@ final class CimdTest extends TestCase {
 		$this->assertSame( array(), aafm_query_activity( array( 'conn' => self::CLAUDE ) ) );
 		$this->assertArrayNotHasKey( 'conn', aafm_activity_filters_normalize( array( 'conn' => 'https://app.example/x?y' ) ) );
 		$this->assertSame( 'Some App (app.example)', aafm_activity_connection_label( $rows[0], array( self::APP => 'Some App' ) ) );
-		$this->assertSame( 'Removed app (app.example)', aafm_activity_connection_label( $rows[0], array() ) );
+		$this->assertSame( 'app.example', aafm_activity_connection_label( $rows[0], array() ), 'The log cannot tell a removed app from one that was refused before anybody approved it.' );
 	}
 
 	public function test_the_short_form_of_an_id(): void {

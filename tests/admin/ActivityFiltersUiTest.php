@@ -81,6 +81,7 @@ final class ActivityFiltersUiTest extends TestCase {
 	}
 
 	public function test_a_row_renders_connection_duration_and_ip_escaped(): void {
+		aafm_install_oauth_tables();
 		$this->acting_as( 'administrator' );
 		$id = aafm_log_activity(
 			array(

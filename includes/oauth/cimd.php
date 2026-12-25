@@ -78,7 +78,7 @@ function aafm_oauth_cimd_run_check(): bool {
 	}
 	// WordPress.org is often the one host a site with WP_HTTP_BLOCK_EXTERNAL lets through, and the apps'
 	// own servers stay blocked. So ask WordPress about an ordinary host first; that sends nothing.
-	$cause = ( new WP_Http() )->block_request( 'https://example.com/' ) ? 'blocked_by_site' : '';
+	$cause = aafm_oauth_cimd_site_blocks( 'https://example.com/' ) ? 'blocked_by_site' : '';
 	if ( '' === $cause ) {
 		$body  = aafm_oauth_cimd_fetch( AAFM_OAUTH_CIMD_CHECK_URL, 64 * KB_IN_BYTES );
 		$cause = is_wp_error( $body ) ? (string) ( $body->get_error_data()['cause'] ?? 'connect' ) : '';
@@ -310,6 +310,16 @@ function aafm_oauth_cimd_parse( string $body, string $client_id ) {
 }
 
 /**
+ * Whether WordPress blocks this site's requests to an address (WP_HTTP_BLOCK_EXTERNAL). Sends nothing.
+ *
+ * @param string $url Address.
+ * @return bool
+ */
+function aafm_oauth_cimd_site_blocks( string $url ): bool {
+	return ( new WP_Http() )->block_request( $url );
+}
+
+/**
  * Ask an app's server for its document. The site's own block on outside requests counts here too,
  * and the certificate is checked with the file WordPress uses for its own requests.
  *
@@ -318,7 +328,7 @@ function aafm_oauth_cimd_parse( string $body, string $client_id ) {
  * @return string|\WP_Error The body, or an error with array( 'cause' => string ) as its data.
  */
 function aafm_oauth_cimd_fetch( string $url, int $max_bytes ) {
-	if ( ( new WP_Http() )->block_request( $url ) ) {
+	if ( aafm_oauth_cimd_site_blocks( $url ) ) {
 		return new WP_Error( 'aafm_fetch_failed', __( 'The URL could not be fetched.', 'agent-abilities-for-mcp' ), array( 'cause' => 'blocked_by_site' ) );
 	}
 	return aafm_ssrf_safe_fetch_url(

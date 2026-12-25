@@ -905,4 +905,14 @@ final class WooTaxTest extends TestCase {
 		$this->assertLessThan( (int) strpos( $body, 'aafm_wc_build_tax_class_list()' ), $check );
 		$this->assertStringContainsString( 'return aafm_generic_error();', substr( $body, (int) $check, 120 ) );
 	}
+
+	/** WooCommerce drops percent codes from a tax class name, so the check after the write must expect that. */
+	public function test_create_tax_class_with_a_percent_code_is_confirmed(): void {
+		$this->acting_as( 'administrator' );
+		$res = aafm_exec_wc_create_tax_class( array( 'name' => 'Rate 50%faster' ) );
+
+		$this->assertNotInstanceOf( \WP_Error::class, $res );
+		$this->assertSame( 'Rate 50ster', $res['name'] );
+		$this->assertSame( 'rate-50ster', $res['slug'] );
+	}
 }

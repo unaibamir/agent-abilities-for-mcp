@@ -273,7 +273,8 @@ function aafm_wc_shipping_zone_write_properties(): array {
  */
 function aafm_wc_apply_shipping_zone_input( \WC_Shipping_Zone $zone, array $input ): ?\WP_Error {
 	if ( array_key_exists( 'zone_name', $input ) ) {
-		$name = aafm_sanitize_plain_text( (string) $input['zone_name'] );
+		// WooCommerce drops percent codes from the name, so the check below has to see what is left.
+		$name = aafm_sanitize_identifier( (string) $input['zone_name'] );
 		if ( '' === trim( $name ) ) {
 			return new \WP_Error(
 				'aafm_wc_invalid_zone_name',

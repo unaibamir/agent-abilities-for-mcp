@@ -529,4 +529,22 @@ final class WooAttributesTest extends TestCase {
 		$this->assertSame( 'aafm_error', $res->get_error_code() );
 		$this->assertSame( array( $this->wc_row( 'attribute', 1, 'refused' ) ), $this->outcome_details() );
 	}
+
+	/** WooCommerce drops percent codes from the label, so the slug built from it has none either. */
+	public function test_an_attribute_name_with_a_percent_code_gives_a_slug_without_it(): void {
+		$this->acting_as( 'administrator' );
+		$made = aafm_exec_wc_create_product_attribute( array( 'name' => 'Alcohol 25%ce' ) );
+
+		$this->assertNotInstanceOf( \WP_Error::class, $made );
+		$this->assertSame( 'Alcohol 25', $made['name'] );
+		$this->assertStringEndsWith( 'alcohol-25', $made['slug'] );
+
+		$renamed = aafm_exec_wc_update_product_attribute(
+			array(
+				'attribute_id' => $made['id'],
+				'name'         => 'Strength 25%ce',
+			)
+		);
+		$this->assertSame( 'Strength 25', $renamed['name'] );
+	}
 }

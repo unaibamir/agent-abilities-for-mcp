@@ -905,7 +905,8 @@ function aafm_exec_wc_create_tax_class( array $input ) {
 		return aafm_generic_error();
 	}
 
-	$name = aafm_sanitize_plain_text( (string) ( $input['name'] ?? '' ) );
+	// WooCommerce drops percent codes from the name, and the check after the write compares the two.
+	$name = aafm_sanitize_identifier( (string) ( $input['name'] ?? '' ) );
 	$slug = isset( $input['slug'] ) ? sanitize_title( (string) $input['slug'] ) : '';
 
 	// WC_Tax::create_tax_class() does NOT de-duplicate a colliding slug (the old description

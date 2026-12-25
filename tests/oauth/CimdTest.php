@@ -1312,6 +1312,48 @@ final class CimdTest extends TestCase {
 	}
 
 	/**
+	 * The IDs of these apps are public, so a stranger with an invented token must not leave a row that
+	 * reads like a failing connection. The ID that was sent stays in the arguments, as for any request.
+	 */
+	public function test_a_refused_refresh_names_only_the_app_the_token_belongs_to(): void {
+		$this->acting_as( 'administrator' );
+		$tokens = $this->sign_in( 'https://app.example/cb' );
+		$other  = str_repeat( 'ab', 16 );
+		$cases  = array(
+			'an invented token'           => array( array( 'refresh_token' => 'invented' ), '' ),
+			'an invented token, a secret' => array(
+				array(
+					'refresh_token' => 'invented',
+					'client_secret' => 'x',
+				),
+				'',
+			),
+			'an invented ID as well'      => array(
+				array(
+					'refresh_token' => 'invented',
+					'client_id'     => $other,
+				),
+				'',
+			),
+			'a real token, a secret'      => array( array( 'client_secret' => 'x' ), self::APP ),
+			'a real token of another app' => array( array( 'client_id' => $other ), self::APP ),
+		);
+		foreach ( $cases as $label => list( $fields, $column ) ) {
+			aafm_clear_activity_log();
+			$this->assertArrayHasKey( 'error', $this->token( $fields + $this->refresh_fields( $tokens['refresh_token'] ) ), $label );
+			$row = aafm_query_activity( array( 'per_page' => 1 ) )[0];
+			$this->assertSame( array( 'oauth:refresh', 'denied', $column ), array( $row['ability'], $row['status'], $row['client_id'] ), $label );
+			$this->assertSame( isset( $fields['client_id'] ), false !== strpos( $row['arg_keys'], 'client_' . $other ), $label );
+		}
+
+		$fresh = $this->token( $this->refresh_fields( $tokens['refresh_token'] ) );
+		$this->assertArrayHasKey( 'access_token', $fresh, 'No refusal used the token up.' );
+		aafm_clear_activity_log();
+		$this->assertArrayHasKey( 'error', $this->token( $this->refresh_fields( $tokens['refresh_token'] ) ) );
+		$this->assertSame( self::APP, aafm_query_activity( array( 'per_page' => 1 ) )[0]['client_id'], 'A used token that comes back still names its app.' );
+	}
+
+	/**
 	 * Send one admin request.
 	 *
 	 * @param callable             $handler The AJAX callback.

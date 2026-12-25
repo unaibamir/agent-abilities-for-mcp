@@ -460,6 +460,17 @@ function aafm_oauth_rotate_refresh( string $raw, string $client_id ) {
 }
 
 /**
+ * The app a refresh token was issued to, used up or not. For the log only.
+ *
+ * @param string $raw The raw refresh token.
+ * @return string Client ID, or '' when no stored token matches or the read failed.
+ */
+function aafm_oauth_refresh_token_client( string $raw ): string {
+	global $wpdb;
+	return (string) aafm_wpdb_scalar( $wpdb->prepare( 'SELECT client_id FROM %i WHERE refresh_hash = %s', $wpdb->prefix . 'aafm_oauth_access_tokens', hash( 'sha256', $raw ) ) )['value'];
+}
+
+/**
  * Revoke an access or refresh token (RFC 7009 style).
  *
  * Accepts either an access token (prefixed `aafm_oat_`) or a refresh token (no

@@ -38,6 +38,8 @@ defined( 'ABSPATH' ) || exit;
  *     Optional non-secret context.
  *
  *     @type string $client_id     The public client identifier (join key to the client row).
+ *     @type string $token_client  The client a presented token belongs to, '' for none. Goes into the
+ *                                 client column in place of client_id, which anybody can send.
  *     @type string $redirect_host The redirect host the grant is sent to.
  *     @type int    $user_id       The acting WordPress user id (0 when none).
  *     @type string $user_login    The acting WordPress user login (may be '').
@@ -92,6 +94,7 @@ function aafm_oauth_log_event( string $event, string $status, array $ctx = array
 		}
 	}
 
+	$column = isset( $ctx['token_client'] ) ? (string) $ctx['token_client'] : $client_id;
 	$record = array(
 		'ability'           => 'oauth:' . $event,
 		'principal_user_id' => isset( $ctx['user_id'] ) ? (int) $ctx['user_id'] : 0,
@@ -100,7 +103,7 @@ function aafm_oauth_log_event( string $event, string $status, array $ctx = array
 		'arg_keys'          => $keys,
 		// The column holds 191 characters, and a caller can present anything as its ID. A value the
 		// column refuses would lose the whole row.
-		'client_id'         => 1 === preg_match( '/\A[\x20-\x7E]{1,191}\z/', $client_id ) ? $client_id : '',
+		'client_id'         => 1 === preg_match( '/\A[\x20-\x7E]{1,191}\z/', $column ) ? $column : '',
 	);
 	if ( isset( $ctx['detail'] ) ) {
 		$record['detail'] = (string) $ctx['detail'];

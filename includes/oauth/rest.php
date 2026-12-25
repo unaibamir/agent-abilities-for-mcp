@@ -816,9 +816,20 @@ function aafm_oauth_rest_token_refresh( WP_REST_Request $request ): WP_REST_Resp
 		);
 	}
 
+	$log_refusal = static function () use ( $client_id, $refresh_token ): void {
+		aafm_oauth_log_event(
+			'refresh',
+			'denied',
+			array(
+				'client_id'    => $client_id,
+				'token_client' => aafm_oauth_refresh_token_client( $refresh_token ),
+			)
+		);
+	};
+
 	$refused = aafm_oauth_rest_refuse_client_auth( $request, $client_id );
 	if ( null !== $refused ) {
-		aafm_oauth_log_event( 'refresh', 'denied', array( 'client_id' => $client_id ) );
+		$log_refusal();
 		return $refused;
 	}
 
@@ -827,7 +838,7 @@ function aafm_oauth_rest_token_refresh( WP_REST_Request $request ): WP_REST_Resp
 	if ( is_wp_error( $tokens ) ) {
 		// Audit the failed rotation. A rejected refresh includes the reuse-detection path (a
 		// replayed, already-consumed token), which is a compromise signal worth a trace row.
-		aafm_oauth_log_event( 'refresh', 'denied', array( 'client_id' => $client_id ) );
+		$log_refusal();
 
 		// aafm_oauth_rotate_refresh() returns 'invalid_grant' for every
 		// genuine grant-validity reason (unknown/expired/wrong-client/replayed token), but also

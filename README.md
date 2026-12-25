@@ -147,15 +147,15 @@ Patches are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first and keep each
 
 ## Outbound requests
 
-This plugin sends no telemetry and sends none of your content to an AI provider.
+This plugin sends no telemetry and, on its own, sends none of your content to an AI provider.
 
-It makes four kinds of outbound request. The first is the Connection tab's checks: requests from your site to its own address. The second needs the upload-media-from-url ability, which is off by default: it fetches the HTTPS URL your AI client supplies into your media library, refuses private and reserved addresses and follows no redirects. That server sees the URL, your site's IP address and the time, and none of your content, credentials or site data.
+It makes four kinds of outbound request. The first is the Connection tab's checks: requests from your site to its own address. The second needs the upload-media-from-url ability, which is off by default: it fetches the HTTPS URL your AI client supplies into your media library, refuses private and reserved addresses and follows no redirects. That server sees the URL, your site's IP address, the time and this plugin's name. The plugin adds no content, credentials or site data.
 
-The other two happen only with OAuth on. When someone signs in to approve an app that identifies itself with a web address, such as Claude or ChatGPT, your site reads that app's public details from the address, for example at claude.ai or chatgpt.com. It does this when the approval page opens and sometimes again when the person approves. To find out whether it can reach outside addresses at all, your site also requests a small public version list from api.wordpress.org: when you turn on OAuth or this option, when you choose Check my connection, and in the background once a week, or daily after a failed check. Both requests carry none of your content, credentials or site data. The other server sees your site's IP address and the time.
+The other two happen only with OAuth and "Let apps identify themselves with a web address" on. When someone opens the approval page for an app that uses a web address, such as Claude or ChatGPT, your site reads the app's public details there (claude.ai or chatgpt.com) and sometimes again on approval. To find out whether it can reach outside addresses, your site also requests a small public version list from api.wordpress.org: when either setting is turned on, when you choose Check my connection, and in the background weekly, or daily until a check passes. Neither request carries your content, credentials or site data. The other server sees your site's IP address, the time and this plugin's name. Turning that setting off stops both.
 
 When an agent calls Avada Studio tools, Avada downloads content from avada.studio under your Avada registration; this plugin sends nothing. Avada's [terms](https://avada.com/terms-and-conditions/) and [privacy policy](https://avada.com/privacy-policy/) apply. The bridges above run on your own machine and are not bundled.
 
-Privacy policies: [WordPress.org](https://wordpress.org/about/privacy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/).
+Policies: [WordPress.org privacy](https://wordpress.org/about/privacy/), Anthropic [terms](https://www.anthropic.com/legal/consumer-terms) and [privacy](https://www.anthropic.com/legal/privacy), OpenAI [terms](https://openai.com/policies/terms-of-use/) and [privacy](https://openai.com/policies/privacy-policy/).
 
 ## FAQ
 

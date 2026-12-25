@@ -176,6 +176,9 @@ final class HelpTabTest extends TestCase {
 
 		// The plain-language security model accordion (the differentiator).
 		$this->assertStringContainsString( 'No phoning home', $html );
+		// Tool results do reach the AI client, and both requests of the web address setting stop with it.
+		$this->assertStringContainsString( 'Your AI client receives what its tool calls return.', $html );
+		$this->assertStringContainsString( 'Turning that setting off stops both.', $html );
 		$this->assertStringContainsString( 'dedicated low-privilege user', $html );
 		$this->assertStringContainsString( 'Two locks on every ability', $html );
 		// The trash-vs-delete distinction: trash is recoverable, delete (and every media/user

@@ -21,7 +21,7 @@ The plugin has four outbound network paths and no telemetry:
 
 - The Connection tab's checks against your own site.
 - The upload-media-from-url ability, which fetches a URL an agent supplies. It stays off until you enable it.
-- With OAuth on, reading the public details of an app that uses a web address as its ID. This happens only when a signed-in user opens or approves that app's approval page.
-- With OAuth on, a request to api.wordpress.org that finds out whether the site can reach outside addresses.
+- With OAuth and "Let apps identify themselves with a web address" on, reading the public details of an app that uses a web address as its ID. This happens only when a signed-in user opens or approves that app's approval page.
+- With OAuth and "Let apps identify themselves with a web address" on, a request to api.wordpress.org that finds out whether the site can reach outside addresses.
 
 It stores OAuth 2.1 credentials as SHA-256 hashes in its own tables. Reports most often land on capability checks, input handling, the OAuth flow, or the SSRF hardening around the two fetches of an address someone else supplies: the agent's URL and the app's web address. Both refuse private and reserved addresses and follow no redirects.

@@ -1,6 +1,7 @@
 // Capture the wordpress.org screenshots from a disposable site.
 //   PW_DIR=/path/to/dir/with/node_modules/playwright node capture.mjs <baseUrl> <outDir> [--only=1,2,9]
 // AAFM_SHOTS_HOST names another host for the site, when its container IP is not reachable from here.
+// AAFM_SHOTS_SCALE=2 doubles the pixels: the layout stays 1440 x 900, the PNG is 2880 x 1800.
 // AAFM_SHOTS_OVERFLOW=1 also checks every tab for sideways scrolling at 390 and 360 px.
 // Logs in as the disposable site's own admin (AAFM_SHOTS_USER / AAFM_SHOTS_PASS, default admin/admin).
 import { createRequire } from 'node:module';
@@ -47,6 +48,21 @@ const top = ( page, selector, offset = 60 ) =>
 			window.scrollBy( 0, -by );
 		}, offset )
 		.catch( () => {} );
+// The text inside the frame. The plugin's own help further down the page may name other products.
+const frameText = ( page ) =>
+	page.evaluate( () => {
+		const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_TEXT );
+		const range = document.createRange();
+		const found = [];
+		while ( walker.nextNode() ) {
+			range.selectNodeContents( walker.currentNode );
+			const seen = [ ...range.getClientRects() ].some( ( r ) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth );
+			if ( seen ) {
+				found.push( walker.currentNode.data );
+			}
+		}
+		return found.join( ' ' );
+	} );
 // Open the WooCommerce card and centre its first padlocked ability, so ordinary writes sit around it.
 const padlock = async ( page ) => {
 	await click( page.locator( '.aafm-integration-woocommerce > summary' ) );
@@ -105,7 +121,7 @@ const SHOTS = [
 mkdirSync( outDir, { recursive: true } );
 const host = process.env.AAFM_SHOTS_HOST;
 const browser = await chromium.launch( { args: host ? [ `--host-resolver-rules=MAP ${ new URL( root ).hostname } ${ host }` ] : [] } );
-const context = await browser.newContext( { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } );
+const context = await browser.newContext( { viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number( process.env.AAFM_SHOTS_SCALE ?? 1 ) } );
 const page = await context.newPage();
 
 await page.goto( `${ root }/wp-login.php` );
@@ -120,10 +136,10 @@ for ( const shot of SHOTS.filter( ( s ) => ! only || only.includes( s.n ) ) ) {
 		await shot.prep( page );
 	}
 	await page.waitForTimeout( 400 );
-	const text = await page.locator( 'body' ).innerText();
+	const text = await frameText( page );
 	const hit = DENY.find( ( re ) => re.test( text ) );
 	if ( hit ) {
-		console.error( `screenshot-${ shot.n }: refused, the page text matches ${ hit }` );
+		console.error( `screenshot-${ shot.n }: refused, the text in the frame matches ${ hit }` );
 		failed += 1;
 		continue;
 	}

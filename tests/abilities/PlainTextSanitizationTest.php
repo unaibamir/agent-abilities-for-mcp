@@ -383,4 +383,95 @@ final class PlainTextSanitizationTest extends TestCase {
 		$this->assertSame( 'Sale 30%da', get_post( $id )->post_title );
 		$this->assertTrue( aafm_undo_value_passes_forward_rules( 'post:post_title', 'Sale 25%ca', array( 'ability' => 'aafm/update-post' ), array() ) );
 	}
+
+	/**
+	 * WordPress keeps a percent code in the slug it makes from a title, and then does not find the post
+	 * under that address.
+	 */
+	public function test_a_title_with_a_percent_code_gets_a_link_that_finds_the_post(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->acting_as( 'administrator' );
+		$input = array(
+			'title'   => "Hosting 50%faster \\ it's",
+			'content' => 'Body.',
+			'status'  => 'publish',
+		);
+		$first = (int) aafm_exec_create_post( $input )['post']['id'];
+		$twin  = (int) aafm_exec_create_post( $input )['post']['id'];
+
+		$this->assertSame( $input['title'], get_post( $first )->post_title );
+		$this->assertSame( 'hosting-50ster-its', get_post( $first )->post_name );
+		$this->assertSame( 'hosting-50ster-its-2', get_post( $twin )->post_name );
+		$this->go_to( get_permalink( $first ) );
+		$this->assertSame( $first, get_queried_object_id() );
+	}
+
+	public function test_a_draft_with_a_percent_code_gets_its_clean_slug_when_it_is_published(): void {
+		$this->acting_as( 'administrator' );
+		$id = (int) aafm_exec_create_post(
+			array(
+				'title'   => 'Sale 25%ca now',
+				'content' => 'Body.',
+				'status'  => 'draft',
+			)
+		)['post']['id'];
+		$this->assertSame( '', get_post( $id )->post_name, 'A draft has no slug yet, as in WordPress.' );
+		aafm_exec_update_post(
+			array(
+				'post_id' => $id,
+				'status'  => 'publish',
+			)
+		);
+		$this->assertSame( 'sale-25-now', get_post( $id )->post_name );
+
+		$other = self::factory()->post->create(
+			array(
+				'post_status' => 'draft',
+				'post_title'  => 'Sale 30%da now',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $other,
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertSame( 'sale-30-now', get_post( $other )->post_name );
+	}
+
+	public function test_a_sent_a_stored_and_a_non_latin_slug_stay_as_they_are(): void {
+		$this->acting_as( 'administrator' );
+		$sent = (int) aafm_exec_create_post(
+			array(
+				'title'   => 'Sale 25%ca',
+				'content' => 'Body.',
+				'status'  => 'publish',
+				'slug'    => 'my-sale',
+			)
+		)['post']['id'];
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+		aafm_exec_update_post(
+			array(
+				'post_id' => $sent,
+				'title'   => 'Sale 60%ff',
+			)
+		);
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+
+		// wp_insert_post() with an ID and no post_name keeps the stored slug.
+		wp_insert_post(
+			array(
+				'ID'          => $sent,
+				'post_title'  => 'Sale 70%ff',
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertSame( 'my-sale', get_post( $sent )->post_name );
+
+		$arabic = self::factory()->post->create( array( 'post_title' => 'عنوان 100%' ) );
+		$this->assertSame( sanitize_title( 'عنوان 100%' ), get_post( $arabic )->post_name );
+		$only = self::factory()->post->create( array( 'post_title' => '%ca' ) );
+		$this->assertStringNotContainsString( '%', get_post( $only )->post_name );
+		$this->assertNotSame( '', get_post( $only )->post_name );
+	}
 }

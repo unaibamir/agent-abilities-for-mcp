@@ -115,6 +115,33 @@ function aafm_text_decodes_to_tag( string $text ): bool {
 }
 
 /**
+ * Build the slug of a post from its title without percent codes.
+ *
+ * WordPress keeps a code such as %fa in the slug it makes from a title, but the web server decodes it
+ * in the request, so the post is not found under its own link. This covers every tool that writes a
+ * title, and a draft that anyone publishes later. A slug that was sent or is already stored stays, and
+ * so does the slug of a title without a code, for example one in another script.
+ *
+ * @param array<string,mixed> $data    Slashed post data about to be stored.
+ * @param array<string,mixed> $postarr The data the save was called with.
+ * @return array<string,mixed>
+ */
+function aafm_slug_without_percent_codes( $data, $postarr ) {
+	$id = (int) ( $postarr['ID'] ?? 0 );
+	// wp_update_post() passes the stored slug along, empty for a draft without one. An update that names
+	// no slug at all may be keeping a stored one, so it is left alone.
+	$has_slug = ! empty( $postarr['post_name'] ) || ( $id > 0 && ! isset( $postarr['post_name'] ) );
+	if ( $has_slug || '' === (string) $data['post_name'] || 'trash' === $data['post_status']
+		|| 1 !== preg_match( '/%[0-9a-f]{2}/i', (string) $data['post_title'] ) ) {
+		return $data;
+	}
+	$slug              = sanitize_title( aafm_sanitize_identifier( wp_unslash( (string) $data['post_title'] ) ), (string) $data['post_type'] );
+	$data['post_name'] = wp_unique_post_slug( $slug, $id, (string) $data['post_status'], (string) $data['post_type'], (int) $data['post_parent'] );
+	return $data;
+}
+add_filter( 'wp_insert_post_data', 'aafm_slug_without_percent_codes', 10, 2 );
+
+/**
  * Accept a URL as written, or refuse it. Never quietly rewrite it.
  *
  * Core's esc_url_raw() alone turns a javascript: link into "" and "not a url at all" into

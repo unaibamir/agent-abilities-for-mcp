@@ -2032,21 +2032,6 @@ body {
 			color: var(--aafm-text-subtle);
 			font-size: 13px;
 		}
-
-		/* Phones: the filter stays inside its card, and longer translations wrap to a second line. */
-		@media (max-width: 640px) {
-			.aafm-seg {
-				flex-wrap: wrap;
-				block-size: auto;
-				max-inline-size: 100%;
-				min-block-size: var(--aafm-control-h);
-
-				.aafm-seg-btn {
-					min-block-size: 26px;
-					padding-inline: 8px;
-				}
-			}
-		}
 	}
 
 	/* ---------- Activity log: 7-day summary, filter row, Live view ---------- */
@@ -2715,6 +2700,19 @@ body {
 		.aafm-set-row {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 10px;
+		}
+
+		/* The status filter of the log stays inside its card, and longer translations wrap. */
+		.aafm-activity-toolbar .aafm-seg {
+			flex-wrap: wrap;
+			block-size: auto;
+			max-inline-size: 100%;
+			min-block-size: var(--aafm-control-h);
+
+			.aafm-seg-btn {
+				min-block-size: 26px;
+				padding-inline: 8px;
+			}
 		}
 
 		/* Phones: the head becomes a column (title, pills, links), so the pills and links go

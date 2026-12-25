@@ -827,14 +827,21 @@ final class ConnectionDoctorTest extends TestCase {
 		$register = 'registration_endpoint';
 
 		$cases = array(
-			'both the same'                    => array( $now, false ),
-			'a language folder in the address' => array( array( $register => home_url( '/de/wp-json/agent-abilities-for-mcp/oauth/register' ) ) + $now, false ),
-			'plain permalinks, encoded'        => array( array( $register => home_url( '/index.php?rest_route=%2Fagent-abilities-for-mcp%2Foauth%2Fregister' ) ) + $now, false ),
-			'from before the check passed'     => array( array_diff_key( $now, array( $key => 1 ) ), true ),
-			'false in place of true'           => array( array( $key => false ) + $now, true ),
-			'without registration'             => array( array_diff_key( $now, array( $register => 1 ) ), true ),
-			'registration of another plugin'   => array( array( $register => home_url( '/wp-json/other/register' ) ) + $now, true ),
-			'registration is not an address'   => array( array( $register => array() ) + $now, true ),
+			'both the same'                      => array( $now, false ),
+			'a language folder in the address'   => array( array( $register => home_url( '/de/wp-json/agent-abilities-for-mcp/oauth/register' ) ) + $now, false ),
+			'plain permalinks, encoded'          => array( array( $register => home_url( '/index.php?rest_route=%2Fagent-abilities-for-mcp%2Foauth%2Fregister' ) ) + $now, false ),
+			'from before the check passed'       => array( array_diff_key( $now, array( $key => 1 ) ), true ),
+			'false in place of true'             => array( array( $key => false ) + $now, true ),
+			'without registration'               => array( array_diff_key( $now, array( $register => 1 ) ), true ),
+			'registration of another plugin'     => array( array( $register => home_url( '/wp-json/other/register' ) ) + $now, true ),
+			'registration is not an address'     => array( array( $register => array() ) + $now, true ),
+			'registration on another host'       => array( array( $register => 'https://other.example/wp-json/agent-abilities-for-mcp/oauth/register' ) + $now, true ),
+			'another host, plain permalinks'     => array( array( $register => 'http://other.example/?rest_route=/agent-abilities-for-mcp/oauth/register' ) + $now, true ),
+			'registration on another scheme'     => array( array( $register => set_url_scheme( $now[ $register ], 'https' ) ) + $now, true ),
+			'the route in some other argument'   => array( array( $register => home_url( '/?next=/agent-abilities-for-mcp/oauth/register' ) ) + $now, true ),
+			'the route in front of a longer one' => array( array( $register => home_url( '/wp-json/agent-abilities-for-mcp/oauth/register/other' ) ) + $now, true ),
+			'capitals in the host'               => array( array( $register => str_replace( 'example.org', 'Example.ORG', $now[ $register ] ) ) + $now, false ),
+			'a language as an argument'          => array( array( $register => home_url( '/?rest_route=/agent-abilities-for-mcp/oauth/register&lang=de' ) ) + $now, false ),
 		);
 		foreach ( $cases as $label => list( $served, $reported ) ) {
 			$rows = $this->rows_for_served( $served );

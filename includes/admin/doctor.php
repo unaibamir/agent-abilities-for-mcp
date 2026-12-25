@@ -845,8 +845,9 @@ function aafm_doctor_check_oauth_discovery(): array {
 
 /**
  * Whether the served authorization server document tells apps something else about signing in than
- * this site would. The registration address is matched by its route only, because a translation
- * plugin can put a language folder in it.
+ * this site would. The registration address must be on this site's own scheme and host and lead to our
+ * route; the path in front of the route may differ, because a translation plugin can put a language
+ * folder there.
  *
  * @param array<mixed> $served The document as it arrived.
  * @return bool
@@ -855,9 +856,26 @@ function aafm_doctor_sign_in_details_differ( array $served ): bool {
 	$ours     = aafm_oauth_authorization_server_metadata();
 	$register = $served['registration_endpoint'] ?? null;
 	$same     = isset( $ours['registration_endpoint'] )
-		? is_string( $register ) && false !== strpos( rawurldecode( $register ), 'agent-abilities-for-mcp/oauth/register' )
+		? is_string( $register ) && aafm_doctor_same_route( $register, $ours['registration_endpoint'], '/' . aafm_oauth_rest_namespace() . '/register' )
 		: null === $register;
 	return ! $same || ( $served['client_id_metadata_document_supported'] ?? null ) !== ( $ours['client_id_metadata_document_supported'] ?? null );
+}
+
+/**
+ * Whether an address is on the scheme and host of one of ours and leads to a REST route, by path or by
+ * the rest_route argument.
+ *
+ * @param string $served The address to check.
+ * @param string $ours   Our own address.
+ * @param string $route  REST route with a leading slash.
+ * @return bool
+ */
+function aafm_doctor_same_route( string $served, string $ours, string $route ): bool {
+	$origin = static fn( string $url ): string => strtolower( wp_parse_url( $url, PHP_URL_SCHEME ) . '://' . wp_parse_url( $url, PHP_URL_HOST ) );
+	$query  = array();
+	wp_parse_str( (string) wp_parse_url( $served, PHP_URL_QUERY ), $query );
+	$path = rawurldecode( (string) wp_parse_url( $served, PHP_URL_PATH ) );
+	return $origin( $served ) === $origin( $ours ) && ( substr( $path, -strlen( $route ) ) === $route || ( $query['rest_route'] ?? '' ) === $route );
 }
 
 /**

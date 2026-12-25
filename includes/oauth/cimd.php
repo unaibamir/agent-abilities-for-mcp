@@ -76,18 +76,23 @@ function aafm_oauth_cimd_run_check(): bool {
 	if ( ! aafm_oauth_enabled() || ! aafm_oauth_cimd_enabled() ) {
 		return false;
 	}
-	$body   = aafm_oauth_cimd_fetch( AAFM_OAUTH_CIMD_CHECK_URL, 64 * KB_IN_BYTES );
-	$passed = ! is_wp_error( $body );
+	// WordPress.org is often the one host a site with WP_HTTP_BLOCK_EXTERNAL lets through, and the apps'
+	// own servers stay blocked. So ask WordPress about an ordinary host first; that sends nothing.
+	$cause = ( new WP_Http() )->block_request( 'https://example.com/' ) ? 'blocked_by_site' : '';
+	if ( '' === $cause ) {
+		$body  = aafm_oauth_cimd_fetch( AAFM_OAUTH_CIMD_CHECK_URL, 64 * KB_IN_BYTES );
+		$cause = is_wp_error( $body ) ? (string) ( $body->get_error_data()['cause'] ?? 'connect' ) : '';
+	}
 	$health = array(
-		'ok'      => $passed,
+		'ok'      => '' === $cause,
 		'checked' => time(),
-		'cause'   => $passed ? '' : (string) ( $body->get_error_data()['cause'] ?? 'connect' ),
+		'cause'   => $cause,
 	);
 	if ( ! aafm_update_option_verified( 'aafm_oauth_cimd_health', $health ) ) {
 		aafm_log_ability_persist_failure( 'aafm_oauth_cimd_health', __( 'The result of the check for outside addresses', 'agent-abilities-for-mcp' ) );
 		return false;
 	}
-	return $passed;
+	return $health['ok'];
 }
 
 /**

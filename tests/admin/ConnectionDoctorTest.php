@@ -13,6 +13,7 @@ namespace AAFM\Tests\Admin;
 
 use AAFM\Tests\Support\AjaxHarness;
 use AAFM\Tests\Support\OutsideCheck;
+use AAFM\Tests\Support\QueryFaultInjector;
 use AAFM\Tests\TestCase;
 
 final class ConnectionDoctorTest extends TestCase {
@@ -918,7 +919,44 @@ final class ConnectionDoctorTest extends TestCase {
 		update_option( 'aafm_oauth_enabled', '1' );
 		$row = $this->row( $this->rows_for_served( aafm_oauth_authorization_server_metadata() ), 'cimd' );
 		$this->assertSame( array( 'warn', 'you' ), array( $row['status'], $row['who'] ) );
-		$this->assertSame( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address. They register themselves instead. WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks outgoing requests. Add api.wordpress.org to WP_ACCESSIBLE_HOSTS to allow this check.', $row['detail'] );
+		$this->assertSame( 'blocked_by_site', $row['code'] );
+		$this->assertSame( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address. They register themselves instead. Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL.', $row['detail'] );
+	}
+
+	/**
+	 * Some causes have nothing to do with outgoing HTTPS, and that advice would never clear the warning.
+	 */
+	public function test_the_row_about_web_addresses_gives_advice_that_fits_the_cause(): void {
+		update_option( 'aafm_oauth_enabled', '1' );
+		update_option( 'aafm_oauth_cimd_enabled', '1' );
+		$row = static function ( string $cause ): array {
+			update_option(
+				'aafm_oauth_cimd_health',
+				array(
+					'ok'      => false,
+					'checked' => time(),
+					'cause'   => $cause,
+				)
+			);
+			return aafm_doctor_check_cimd();
+		};
+		$out = $row( 'proxy' );
+		$this->assertSame( array( 'warn', '', 'proxy' ), array( $out['status'], $out['who'], $out['code'] ) );
+		$this->assertSame( 'This site sends its requests through a proxy, and this plugin does not read app details through one, so apps are not told that they can use a web address. They register themselves instead.', $out['detail'] );
+		$out = $row( 'no_curl' );
+		$this->assertSame( array( 'warn', 'host', 'no_curl' ), array( $out['status'], $out['who'], $out['code'] ) );
+		$this->assertSame( 'PHP on this site has no cURL extension, so apps are not told that they can use a web address. They register themselves instead. Ask your host to turn the extension on.', $out['detail'] );
+		foreach ( array( 'dns', 'timeout', 'connect', 'tls', 'http_503' ) as $cause ) {
+			$this->assertStringStartsWith( 'This site could not reach api.wordpress.org, ', $row( $cause )['detail'], $cause );
+			$this->assertStringEndsWith( ' Ask your host to allow outgoing HTTPS requests.', $row( $cause )['detail'], $cause );
+		}
+
+		delete_option( 'aafm_oauth_cimd_health' );
+		$this->outside();
+		$served = aafm_oauth_authorization_server_metadata();
+		$out    = QueryFaultInjector::fail_query( array( 'INSERT INTO', 'aafm_oauth_cimd_health' ), fn(): array => $this->row( $this->rows_for_served( $served ), 'cimd' ) );
+		$this->assertSame( array( 'warn', 'you', '' ), array( $out['status'], $out['who'], $out['code'] ) );
+		$this->assertSame( 'The result of the check for outside addresses could not be saved, so apps are not told that they can use a web address. They register themselves instead. Choose Check my connection to run it again.', $out['detail'] );
 	}
 
 	public function test_a_run_returns_the_new_line_under_the_switch(): void {

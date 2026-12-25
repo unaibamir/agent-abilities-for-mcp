@@ -223,16 +223,18 @@ final class CimdHealthTest extends TestCase {
 	}
 
 	/**
-	 * A site that lets only WordPress.org through is announced, and the shipped copies serve the known apps.
+	 * A site that lets only WordPress.org through cannot read what an app's own server says, so it is not
+	 * announced and apps register themselves. An app that sends its address anyway gets the shipped copy.
 	 *
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_a_site_that_reaches_only_wordpress_org_uses_the_copies(): void {
+	public function test_a_site_that_reaches_only_wordpress_org_is_not_announced(): void {
 		define( 'WP_HTTP_BLOCK_EXTERNAL', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
 		define( 'WP_ACCESSIBLE_HOSTS', '*.wordpress.org' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
-		$this->assertTrue( aafm_oauth_cimd_run_check() );
-		$this->assertTrue( aafm_oauth_cimd_advertised() );
+		$this->assertFalse( aafm_oauth_cimd_run_check() );
+		$this->assertSame( 'blocked_by_site', $this->stored()['cause'] );
+		$this->assertFalse( aafm_oauth_cimd_advertised() );
 		foreach ( array_keys( AAFM_OAUTH_CIMD_KNOWN_IDS ) as $id ) {
 			$document = aafm_oauth_cimd_document( $id );
 			$this->assertSame( 'copy', $document['source'], $id );
@@ -240,7 +242,19 @@ final class CimdHealthTest extends TestCase {
 			delete_transient( 'aafm_oauth_rl_ip_' . md5( 'cimd|' . aafm_source_ip() ) );
 		}
 		$this->assertWPError( aafm_oauth_cimd_document( 'https://app.example/oauth/client.json' ) );
-		$this->assertTrue( aafm_oauth_cimd_advertised(), 'A copy or a failed sign-in changes nothing.' );
+		$this->assertSame( 0, $this->checks, 'No request was sent.' );
+	}
+
+	/**
+	 * A block that lets every host through is no block.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_block_with_every_host_allowed_passes_the_check(): void {
+		define( 'WP_HTTP_BLOCK_EXTERNAL', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+		define( 'WP_ACCESSIBLE_HOSTS', '*' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+		$this->assertTrue( aafm_oauth_cimd_run_check() );
 		$this->assertSame( 1, $this->checks );
 	}
 

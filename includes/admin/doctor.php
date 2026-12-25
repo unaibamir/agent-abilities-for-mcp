@@ -878,16 +878,39 @@ function aafm_doctor_check_cimd(): array {
 		return aafm_doctor_row( 'cimd', $label, 'pass', '', $off . ' ' . ( '' !== $dcr_off ? $dcr_off : __( 'Apps register themselves instead.', 'agent-abilities-for-mcp' ) ) );
 	}
 
-	$cause   = (string) ( aafm_oauth_cimd_health()['cause'] ?? '' );
-	$blocked = 'blocked_by_site' === $cause;
-	$detail  = array(
-		__( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
-		'' !== $dcr_off ? $dcr_off : __( 'They register themselves instead.', 'agent-abilities-for-mcp' ),
-		$blocked
-			? __( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks outgoing requests. Add api.wordpress.org to WP_ACCESSIBLE_HOSTS to allow this check.', 'agent-abilities-for-mcp' )
-			: __( 'Ask your host to allow outgoing HTTPS requests.', 'agent-abilities-for-mcp' ),
+	// Who can act, why it failed and what to do. Everything else is an ordinary failed request.
+	$known = array(
+		'blocked_by_site' => array(
+			'you',
+			__( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL.', 'agent-abilities-for-mcp' ),
+		),
+		'proxy'           => array(
+			'',
+			__( 'This site sends its requests through a proxy, and this plugin does not read app details through one, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			'',
+		),
+		'no_curl'         => array(
+			'host',
+			__( 'PHP on this site has no cURL extension, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Ask your host to turn the extension on.', 'agent-abilities-for-mcp' ),
+		),
+		// The run just before this row leaves no result only when it could not save one.
+		''                => array(
+			'you',
+			__( 'The result of the check for outside addresses could not be saved, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Choose Check my connection to run it again.', 'agent-abilities-for-mcp' ),
+		),
 	);
-	return aafm_doctor_row( 'cimd', $label, 'warn', $blocked ? 'you' : 'host', implode( ' ', $detail ), '', 0, $cause );
+	$cause = (string) ( aafm_oauth_cimd_health()['cause'] ?? '' );
+
+	list( $who, $reason, $advice ) = $known[ $cause ] ?? array(
+		'host',
+		__( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+		__( 'Ask your host to allow outgoing HTTPS requests.', 'agent-abilities-for-mcp' ),
+	);
+	$instead                       = '' !== $dcr_off ? $dcr_off : __( 'They register themselves instead.', 'agent-abilities-for-mcp' );
+	return aafm_doctor_row( 'cimd', $label, 'warn', $who, trim( implode( ' ', array( $reason, $instead, $advice ) ) ), '', 0, $cause );
 }
 
 /**

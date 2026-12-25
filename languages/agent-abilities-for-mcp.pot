@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T05:28:28+05:00\n"
-"Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.13.2\n"
+"POT-Creation-Date: 2026-12-25T09:03:13+05:00\n"
+"Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -7201,12 +7201,12 @@ msgstr ""
 
 #: includes/admin/connection-cards.php:607
 #, php-format
-msgid "Apps are told about this. Last checked %s."
+msgid "This site tells apps that they can use a web address. Last checked %s."
 msgstr ""
 
 #: includes/admin/connection-cards.php:609
 #, php-format
-msgid "Apps are not told about this, because this site could not reach an outside address when it last checked, %s. Choose Check my connection to test again."
+msgid "This site does not tell apps that they can use a web address, because it could not reach an outside address when it last checked, %s. Choose Check my connection to test again."
 msgstr ""
 
 #: includes/admin/connection-cards.php:625
@@ -7264,7 +7264,7 @@ msgid "Let apps identify themselves with a web address"
 msgstr ""
 
 #: includes/admin/connection-cards.php:679
-msgid "Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when you approve the app. If this site cannot reach outside addresses, apps register themselves instead. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app."
+msgid "Apps such as Claude and ChatGPT can publish their details at a web address, and this site reads them when the approval page opens. If this site cannot reach outside addresses, apps register themselves instead, as long as Dynamic client registration is on. Turning this off stops new approvals this way. Apps you already approved stay connected until you revoke them. An app that signed in this way may need to be removed and added again in the app."
 msgstr ""
 
 #: includes/admin/connection-cards.php:693
@@ -9084,7 +9084,7 @@ msgid "App details by web address"
 msgstr ""
 
 #: includes/admin/doctor.php:871
-msgid "This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow it for this site, or turn this off so that apps register themselves instead. If a sign-in fails, search the Activity Log for cimd to see why."
+msgid "This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow requests to /?aafm_oauth=authorize, /wp-json/agent-abilities-for-mcp/ and /wp-login.php on this site. If the firewall also stops Revoke, use Pause all access, which still works. If a sign-in fails, search the Activity Log for cimd to see why."
 msgstr ""
 
 #: includes/admin/doctor.php:874
@@ -9142,7 +9142,7 @@ msgid "Check my connection"
 msgstr ""
 
 #: includes/admin/doctor.php:1103
-msgid "These checks run from this site's own server. With OAuth on, one of them requests a small public version list from api.wordpress.org. Nothing else is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one."
+msgid "These checks run from this site's own server. With OAuth and \"Let apps identify themselves with a web address\" on, one of them requests a small public version list from api.wordpress.org. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one."
 msgstr ""
 
 #: includes/admin/doctor.php:1106
@@ -10966,7 +10966,7 @@ msgid "The Gemini app:"
 msgstr ""
 
 #: includes/admin/page.php:3630
-msgid "We have not found a way to add a custom MCP server in the Gemini app, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it."
+msgid "Google describes custom apps for the Gemini app, for adults in the US with a personal Google account. We have not tested one with this plugin, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it."
 msgstr ""
 
 #: includes/admin/page.php:3637
@@ -10982,7 +10982,7 @@ msgid "No phoning home."
 msgstr ""
 
 #: includes/admin/page.php:3641
-msgid "It never sends your content to an AI provider or contacts a telemetry service, and your credentials never leave the site. The AI client connects in to you, not the other way round. Your site itself contacts outside addresses in three cases. With OAuth on, it reads the public details of an app that someone is approving, and it checks api.wordpress.org to see whether it can reach outside addresses. And if you turn on the \"Upload media from URL\" ability, which is off by default, it fetches the exact URL your AI client gives it so that file can be added to your media library."
+msgid "It never sends your content to an AI provider on its own or contacts a telemetry service, and your credentials never leave the site. The AI client connects in to you, not the other way round. Your site itself contacts outside addresses in three cases. With OAuth and \"Let apps identify themselves with a web address\" on, it reads the public details of an app that someone is approving, and it checks api.wordpress.org to see whether it can reach outside addresses. Turning that setting off stops both. And if you turn on the \"Upload media from URL\" ability, which is off by default, it fetches the exact URL your AI client gives it so that file can be added to your media library."
 msgstr ""
 
 #: includes/admin/page.php:3642
@@ -11030,7 +11030,7 @@ msgid "What does the plugin log, and does it call out to anything?"
 msgstr ""
 
 #: includes/admin/page.php:3656
-msgid "The plugin never sends your content, credentials, or other site data anywhere. It can make four kinds of outbound request of its own. The Connection tab's checks request this site's own address. With OAuth on, your site reads the public details of an app that someone is approving, from the web address the app gives, and it requests a small public version list from api.wordpress.org to see whether it can reach outside addresses. And only if you turn on the \"Upload media from URL\" ability, it fetches the URL your AI client supplies so that file can be added to your media library. Like any HTTP request, these show your site's IP address and the time to the server that answers."
+msgid "The plugin never sends your content or credentials anywhere on its own. Your AI client receives what its tool calls return. The plugin can make four kinds of outbound request, and it emails alerts if you turn them on. The Connection tab's checks request this site's own address. With OAuth and \"Let apps identify themselves with a web address\" on, your site reads the public details of an app that someone is approving, from the web address the app gives, and it requests a small public version list from api.wordpress.org to see whether it can reach outside addresses. And only if you turn on the \"Upload media from URL\" ability, it fetches the URL your AI client supplies so that file can be added to your media library. These show your site's IP address, the time and this plugin's name to the server that answers."
 msgstr ""
 
 #: includes/admin/page.php:3657
@@ -13843,7 +13843,7 @@ msgid "This app registered itself and has not been reviewed by anyone. Approve i
 msgstr ""
 
 #: includes/oauth/consent-template.php:248
-msgid "It sends access to a program on this computer."
+msgid "If you approve, access goes to a program on this computer."
 msgstr ""
 
 #: includes/oauth/consent-template.php:251

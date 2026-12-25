@@ -1042,7 +1042,7 @@ body {
 				border-color: var(--aafm-selected);
 				color: #fff;
 
-				.count { color: rgba(255, 255, 255, 0.85); }
+				.count { color: inherit; }
 			}
 		}
 	}

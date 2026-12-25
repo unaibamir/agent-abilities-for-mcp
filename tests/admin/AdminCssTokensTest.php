@@ -133,4 +133,11 @@ final class AdminCssTokensTest extends TestCase {
 	public function test_a_scrolling_table_holds_its_screen_reader_text(): void {
 		$this->assertStringContainsString( '.aafm-table-wrap{position:relative;overflow-x:auto;}', self::squash( self::css() ) );
 	}
+
+	/**
+	 * The count beside a chosen subject or filter stands on the accent, where only plain white has enough contrast.
+	 */
+	public function test_the_count_on_the_chosen_tab_has_the_colour_of_its_label(): void {
+		$this->assertStringContainsString( 'color:#fff;.count{color:inherit;}', self::squash( self::css() ) );
+	}
 }

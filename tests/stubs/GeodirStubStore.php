@@ -120,6 +120,13 @@ namespace {
 				$table   = $wpdb->prefix . 'geodir_gd_place_detail';
 				$post_id = (int) $post_id;
 				$column  = (string) $postmeta;
+				// GeoDirectory 2.8.202 and later: geodir_save_post_meta_scalar() exists, the value goes
+				// through $wpdb->prepare() and the function answers true.
+				if ( function_exists( 'geodir_save_post_meta_scalar' ) ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table and column as the real function writes them.
+					$wpdb->query( $wpdb->prepare( "INSERT INTO `{$table}` (`post_id`, `{$column}`) VALUES (%d, %s) ON DUPLICATE KEY UPDATE `{$column}` = %s", $post_id, $meta_value, $meta_value ) );
+					return true;
+				}
 				$exists  = $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$table} WHERE post_id = %d", $post_id ) );
 				// Mirrors the real function's own raw-SQL-concatenation write EXACTLY
 				// (post-functions.php): only post_id is prepared, $meta_value is concatenated

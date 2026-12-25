@@ -1961,11 +1961,12 @@ function aafm_aioseo_write( int $post_id, array $data ): array {
  * outcome per field.
  *
  * A field outside the address fields, latitude and longitude refuses the whole call before any
- * save. geodir_save_post_meta() concatenates its value into raw SQL, so every address value is
- * sanitized and escaped here, and latitude and longitude are cast to floats. The function returns
- * nothing on the write path whether its query succeeded or not, and false only for a missing
- * column or table, so a field is accepted unless the call returned false. The ability's own
- * read-back still decides its response.
+ * save. Before 2.8.202 geodir_save_post_meta() joined its value into raw SQL, so there the address
+ * values are escaped here. That release prepares the value itself and brought
+ * geodir_save_post_meta_scalar(), which tells the two apart; a second escape would store O\'Brien.
+ * Latitude and longitude are cast to floats. The older function returns nothing on the write path
+ * whether its query succeeded or not, so a field is accepted unless the call returned false. The
+ * ability's own read-back still decides its response.
  *
  * @param int                 $post_id Listing post id.
  * @param array<string,mixed> $fields  Field => raw value, in write order.
@@ -1997,8 +1998,13 @@ function aafm_geodir_write( int $post_id, array $fields ): array {
 	$any_accepted = false;
 	$first_bad    = null;
 	foreach ( $fields as $field => $value ) {
-		$field    = (string) $field;
-		$prepared = in_array( $field, $address, true ) ? esc_sql( aafm_sanitize_plain_text( (string) $value ) ) : (float) $value;
+		$field = (string) $field;
+		if ( in_array( $field, $address, true ) ) {
+			$prepared = aafm_sanitize_plain_text( (string) $value );
+			$prepared = function_exists( 'geodir_save_post_meta_scalar' ) ? $prepared : esc_sql( $prepared );
+		} else {
+			$prepared = (float) $value;
+		}
 		$returned = geodir_save_post_meta( $post_id, $field, $prepared );
 		$entry    = array(
 			'status'   => false === $returned ? AAFM_WRITE_REFUSED : AAFM_WRITE_ACCEPTED,

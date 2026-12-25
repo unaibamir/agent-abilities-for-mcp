@@ -866,6 +866,7 @@ final class GeodirectoryTest extends TestCase {
 		// (wp-includes/meta.php), which strips a caller's esc_sql() backslash before it would ever
 		// reach a real database row - the real geodir_save_post_meta() has no such unslashing, so
 		// only the raw argument this plugin's own code actually passed proves the escaping ran.
+		$this->assertFalse( function_exists( 'geodir_save_post_meta_scalar' ), 'This test stands for GeoDirectory before 2.8.202, so it runs before the tests at the end of this file.' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 
 		$raw_value = "1 Main St', latitude='0.0";
@@ -1609,5 +1610,80 @@ final class GeodirectoryTest extends TestCase {
 
 		$this->assertSame( 4, $out['total'] );
 		$this->assertFalse( $out['truncated'] );
+	}
+
+	/**
+	 * GeoDirectory before 2.8.202 joins the value into raw SQL, so the escape is what keeps it exact.
+	 *
+	 * @dataProvider address_values
+	 *
+	 * @param string $street A street.
+	 */
+	public function test_an_address_is_stored_exactly_before_geodirectory_2_8_202( string $street ): void {
+		$this->assertFalse( function_exists( 'geodir_save_post_meta_scalar' ) );
+		$this->assert_street_stored_exactly( $street );
+	}
+
+	/**
+	 * GeoDirectory 2.8.202 prepares the value itself. Keep this the last test of the file: it defines
+	 * the function that marks the newer version, and a function cannot be taken away again.
+	 *
+	 * @dataProvider address_values
+	 *
+	 * @param string $street A street.
+	 */
+	public function test_an_address_is_stored_exactly_from_geodirectory_2_8_202( string $street ): void {
+		if ( ! function_exists( 'geodir_save_post_meta_scalar' ) ) {
+			require_once dirname( __DIR__ ) . '/stubs/GeodirPreparedSave.php';
+		}
+		$this->assert_street_stored_exactly( $street );
+	}
+
+	/**
+	 * Streets that a missing or a second escape would change.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function address_values(): array {
+		return array(
+			'apostrophe'   => array( "O'Brien Street" ),
+			'double quote' => array( 'The "Old" Mill' ),
+			'backslash'    => array( 'C:\\Lane' ),
+			'percent'      => array( '100% & 25%ca %s %d' ),
+			'injection'    => array( "1 Main St', latitude='9.0" ),
+		);
+	}
+
+	/**
+	 * Create a listing with the street, then update another one to it, and compare the table rows.
+	 *
+	 * @param string $street A street.
+	 */
+	private function assert_street_stored_exactly( string $street ): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$row = static fn( int $id ) => $wpdb->get_row( $wpdb->prepare( 'SELECT street, latitude FROM %i WHERE post_id = %d', $wpdb->prefix . 'geodir_gd_place_detail', $id ), ARRAY_A );
+
+		$created = aafm_exec_geodirectory_create_listing(
+			array(
+				'title'    => 'Exact',
+				'street'   => $street,
+				'latitude' => 64.5,
+			)
+		);
+		$this->assertIsArray( $created );
+		$this->assertSame( $street, $created['street'] );
+		$this->assertSame( $street, $row( $created['listing_id'] )['street'] );
+		$this->assertSame( 64.5, (float) $row( $created['listing_id'] )['latitude'] );
+
+		$other   = aafm_exec_geodirectory_create_listing( array( 'title' => 'Other' ) );
+		$updated = aafm_exec_geodirectory_update_listing(
+			array(
+				'listing_id' => $other['listing_id'],
+				'street'     => $street,
+			)
+		);
+		$this->assertIsArray( $updated );
+		$this->assertSame( $street, $row( $other['listing_id'] )['street'] );
 	}
 }

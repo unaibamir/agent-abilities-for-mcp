@@ -4,7 +4,7 @@ Tags: mcp-server, ai-agent, claude, mcp, abilities-api
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.2
+Stable tag: 1.14.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -378,6 +378,14 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 
 == Changelog ==
 
+= 1.14.0 =
+
+* **Feature:** Apps such as Claude, ChatGPT and VS Code can identify themselves with a web address instead of registering on your site first. It is on by default unless you had turned Dynamic client registration off, it has its own switch on the Connection screen, and a person still approves every new connection.
+* **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
+* **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
+* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work.
+* **Fix:** Notices from other plugins showed above the plugin header; they now show between the header and the tabs. The approval page now follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+
 = 1.13.2 =
 
 * **Fix:** Agent writes to pages built with Enfold, Thrive Architect, SiteOrigin, BeTheme and nine other page builders (the FAQ lists them) reported success but could change nothing or damage the layout; they are now refused, as for Elementor and the rest. Only an excerpt-only edit goes through, so title, status and term changes sent with the update tools are refused too, and a title, content or status change made on such a page before the update can't be undone from change history.
@@ -520,6 +528,10 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 [Full release history](https://agentabilitieswp.com/changelog/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=plugin-listing).
 
 == Upgrade Notice ==
+
+= 1.14.0 =
+
+Apps such as Claude and ChatGPT can identify themselves with a web address instead of registering first. With OAuth on, your site now reads the app's public details at sign-in and checks that it can reach api.wordpress.org. You can turn this off on the Connection screen. New logo and colours.
 
 = 1.13.2 =
 

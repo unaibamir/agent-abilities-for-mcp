@@ -15,12 +15,14 @@ trait AuthorizeRequests {
 	/**
 	 * Send one request to the authorize handler. Every branch of it ends in exit, so the request is
 	 * unwound with an exception: at the redirect, at the status line of an error page (the page is then
-	 * built from the arguments the handler passed), or behind the form of the approval page.
+	 * built from the arguments the handler passed), at the status line of the page that moves on to
+	 * Google's relay (built the same way), or behind the form of the approval page. `headers` holds what
+	 * the handler tried to send.
 	 *
 	 * @param string                    $query Raw query string without the route marker.
 	 * @param array<string,string>|null $post  Form fields for a POST, null for a GET.
 	 * @param string                    $path  Path of the request address.
-	 * @return array{redirect:?string,status:?int,html:string}
+	 * @return array{redirect:?string,status:?int,html:string,headers:array<string,string>}
 	 * @throws \RuntimeException When the handler itself throws one.
 	 */
 	protected function authorize( string $query, ?array $post = null, string $path = '/' ): array {
@@ -28,6 +30,7 @@ trait AuthorizeRequests {
 			'redirect' => null,
 			'status'   => null,
 			'html'     => '',
+			'headers'  => array(),
 		);
 		$stop     = new \RuntimeException( 'aafm_test_stop' );
 		$redirect = static function ( $location ) use ( &$out, $stop ) {
@@ -36,13 +39,17 @@ trait AuthorizeRequests {
 		};
 		$status   = static function ( $header, $code ) use ( &$out, $stop ) {
 			$out['status'] = (int) $code;
-			if ( 200 === (int) $code ) {
-				return $header;
-			}
 			foreach ( debug_backtrace() as $frame ) { // phpcs:ignore PHPCompatibility.FunctionUse.ArgumentFunctionsReportCurrentValue, WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- reads the arguments of the error page call.
 				if ( 'aafm_oauth_render_local_error' === $frame['function'] ) {
 					$out['html'] = aafm_oauth_local_error_html( $frame['args'][1], $frame['args'][2] ?? '' );
 				}
+				if ( 'aafm_oauth_send_to_app' === $frame['function'] ) {
+					$out['html'] = aafm_oauth_continue_html( wp_sanitize_redirect( $frame['args'][0] ) );
+					throw $stop;
+				}
+			}
+			if ( 200 === (int) $code ) {
+				return $header;
 			}
 			throw $stop;
 		};
@@ -70,8 +77,17 @@ trait AuthorizeRequests {
 
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- the test process has already sent its headers.
 		set_error_handler(
-			static function ( $errno, $errstr ) {
-				return false !== strpos( $errstr, 'Cannot modify header information' );
+			static function ( $errno, $errstr ) use ( &$out ) {
+				if ( false === strpos( $errstr, 'Cannot modify header information' ) ) {
+					return false;
+				}
+				foreach ( debug_backtrace() as $frame ) { // phpcs:ignore PHPCompatibility.FunctionUse.ArgumentFunctionsReportCurrentValue, WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- reads the header that could not be sent.
+					if ( 'header' === $frame['function'] && false !== strpos( $frame['args'][0], ': ' ) ) {
+						list( $name, $value )    = explode( ': ', $frame['args'][0], 2 );
+						$out['headers'][ $name ] = $value;
+					}
+				}
+				return true;
 			},
 			E_WARNING
 		);
@@ -90,7 +106,7 @@ trait AuthorizeRequests {
 			remove_filter( 'gettext_agent-abilities-for-mcp', $footer, 1 );
 			list( $_GET, $_POST, $_SERVER ) = $before;
 		}
-		if ( 200 === $out['status'] ) {
+		if ( 200 === $out['status'] && '' === $out['html'] ) {
 			$out['html'] = $page;
 		}
 		return $out;
@@ -150,7 +166,7 @@ trait AuthorizeRequests {
 	 * @param string               $html     Page HTML.
 	 * @param string               $decision 'approve' or 'deny'.
 	 * @param array<string,string> $extra    Fields to add or replace.
-	 * @return array{redirect:?string,status:?int,html:string}
+	 * @return array{redirect:?string,status:?int,html:string,headers:array<string,string>}
 	 */
 	protected function submit_form( string $html, string $decision = 'approve', array $extra = array() ): array {
 		return $this->authorize( '', array_merge( $this->form_fields( $html ), array( 'aafm_oauth_decision' => $decision ), $extra ) );

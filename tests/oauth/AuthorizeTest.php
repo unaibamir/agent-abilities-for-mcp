@@ -1826,4 +1826,129 @@ class AuthorizeTest extends TestCase {
 		$this->authorize( $this->authorize_query( $client, 'https://app.example/cb', array( 'state' => "a\nb" ) ) );
 		$this->assertSame( array(), aafm_query_activity( array( 'per_page' => 5 ) ), 'A visitor who is not signed in cannot fill the log.' );
 	}
+
+	/**
+	 * The two addresses in the page that moves on to Google's relay, read the way a browser reads them.
+	 *
+	 * @param string $html Page HTML.
+	 * @return array{refresh:string,link:string}
+	 */
+	private function onward_addresses( string $html ): array {
+		$document = new \DOMDocument();
+		$document->loadHTML( $html );
+		$refresh = '';
+		foreach ( $document->getElementsByTagName( 'meta' ) as $meta ) {
+			if ( 'refresh' === $meta->getAttribute( 'http-equiv' ) ) {
+				$refresh = $meta->getAttribute( 'content' );
+			}
+		}
+		$this->assertStringStartsWith( '0;url=', $refresh );
+		$links = $document->getElementsByTagName( 'a' );
+		$this->assertCount( 1, $links );
+		return array(
+			'refresh' => substr( $refresh, 6 ),
+			'link'    => $links->item( 0 )->getAttribute( 'href' ),
+		);
+	}
+
+	/**
+	 * Google's callback redirects once more, to another Google address, and Chrome holds that hop
+	 * against the form-action of the page the form was on. So the form's answer is a page that moves on.
+	 *
+	 * @testWith [""]
+	 *           ["-sandbox"]
+	 *           ["-test"]
+	 * @param string $variant Which of Google's three hosts.
+	 */
+	public function test_googles_relay_gets_a_page_that_moves_on_for_both_answers( string $variant ): void {
+		$this->acting_as( 'administrator' );
+		$address = "https://oauth-redirect{$variant}.googleusercontent.com/r/user_bound_custom-mcp-1?a=b&copy;=1&amp;d=\u{e9}'";
+		$client  = $this->register_client( $address );
+		foreach ( array( '', $this->awkward_states()[1] ) as $state ) {
+			foreach ( array( 'approve', 'deny' ) as $decision ) {
+				$form = $this->authorize( $this->authorize_query( $client, $address, array( 'state' => $state ) ) );
+				$this->assertSame( 200, $form['status'], $address );
+				$sent = $this->submit_form( $form['html'], $decision );
+				$this->assertNull( $sent['redirect'], $address );
+				$this->assertSame( 200, $sent['status'] );
+
+				$to = $this->onward_addresses( $sent['html'] );
+				$this->assertSame( $to['refresh'], $to['link'] );
+				$query    = $this->query_of( $to['refresh'] );
+				$answer   = 'approve' === $decision ? array( 'code' => $query['code'] ?? '' ) : array( 'error' => 'access_denied' );
+				$expected = add_query_arg( array_map( 'rawurlencode', $answer + array( 'iss' => set_url_scheme( aafm_oauth_issuer(), 'https' ) ) + ( '' === $state ? array() : array( 'state' => $state ) ) ), $address );
+				$this->assertNotSame( '', reset( $answer ) );
+				$this->assertSame( wp_sanitize_redirect( $expected ), $to['refresh'], 'Byte for byte what the redirect would carry.' );
+				$this->assertSame( $state, $query['state'] ?? '' );
+
+				$this->assertSame( 'no-store', $sent['headers']['Cache-Control'] ?? null );
+				$this->assertSame( 'no-referrer', $sent['headers']['Referrer-Policy'] ?? null );
+				$this->assertSame( aafm_oauth_consent_csp(), $sent['headers']['Content-Security-Policy'] ?? null );
+				$this->assertStringStartsWith( "default-src 'none';", $sent['headers']['Content-Security-Policy'] );
+				$this->assertStringNotContainsString( 'script', $sent['headers']['Content-Security-Policy'] . $sent['html'] );
+				aafm_oauth_delete_consent( get_current_user_id(), $client );
+			}
+		}
+	}
+
+	public function test_an_error_after_the_form_reaches_googles_relay_through_the_page(): void {
+		$this->acting_as( 'administrator' );
+		$address = 'https://oauth-redirect.googleusercontent.com/r/x';
+		$client  = $this->register_client( $address );
+		$form    = $this->authorize( $this->authorize_query( $client, $address ) );
+		$sent    = $this->submit_form( $form['html'], 'approve', array( 'response_type' => 'token' ) );
+		$this->assertNull( $sent['redirect'] );
+		$this->assertSame( 'unsupported_response_type', $this->query_of( $this->onward_addresses( $sent['html'] )['refresh'] )['error'] ?? null );
+	}
+
+	/**
+	 * No form was sent, so no form-action applies.
+	 */
+	public function test_an_earlier_approval_still_redirects_to_googles_relay(): void {
+		$this->acting_as( 'administrator' );
+		$address = 'https://oauth-redirect.googleusercontent.com/r/x';
+		$client  = $this->register_client( $address );
+		$query   = $this->authorize_query( $client, $address );
+		$this->submit_form( $this->authorize( $query )['html'] );
+		$this->assertStringStartsWith( $address . '?code=', (string) $this->authorize( $query )['redirect'] );
+	}
+
+	/**
+	 * Addresses that are not Google's relay keep the redirect and the policy they had.
+	 *
+	 * @dataProvider provider_other_addresses
+	 * @param string $address Redirect address.
+	 * @param string $origin  Its origin.
+	 */
+	public function test_every_other_address_keeps_the_redirect( string $address, string $origin ): void {
+		$this->acting_as( 'administrator' );
+		$client = $this->register_client( $address );
+		foreach ( array( 'approve', 'deny' ) as $decision ) {
+			$form = $this->authorize( $this->authorize_query( $client, $address ) );
+			$this->assertSame(
+				"default-src 'none'; style-src 'self'; img-src 'self' data:; form-action 'self' {$origin}; base-uri 'none'; frame-ancestors 'none'",
+				$form['headers']['Content-Security-Policy'] ?? null
+			);
+			$sent = $this->submit_form( $form['html'], $decision );
+			$this->assertStringStartsWith( $address . ( 'approve' === $decision ? '?code=' : '?error=access_denied' ), (string) $sent['redirect'] );
+			$this->assertSame( '', $sent['html'] );
+			aafm_oauth_delete_consent( get_current_user_id(), $client );
+		}
+	}
+
+	/**
+	 * An ordinary app and addresses that only look like Google's relay.
+	 *
+	 * @return array<string,array{string,string}>
+	 */
+	public function provider_other_addresses(): array {
+		return array(
+			'ordinary app' => array( 'https://app.example/cb', 'https://app.example' ),
+			'suffix'       => array( 'https://oauth-redirect.googleusercontent.com.evil.test/r/x', 'https://oauth-redirect.googleusercontent.com.evil.test' ),
+			'prefix'       => array( 'https://evil-oauth-redirect.googleusercontent.com/r/x', 'https://evil-oauth-redirect.googleusercontent.com' ),
+			'sibling'      => array( 'https://x.googleusercontent.com/r/x', 'https://x.googleusercontent.com' ),
+			'in the path'  => array( 'https://evil.test/oauth-redirect.googleusercontent.com', 'https://evil.test' ),
+			'other port'   => array( 'https://oauth-redirect.googleusercontent.com:8443/r/x', 'https://oauth-redirect.googleusercontent.com:8443' ),
+		);
+	}
 }

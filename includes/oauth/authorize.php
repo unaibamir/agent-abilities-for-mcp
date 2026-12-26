@@ -663,11 +663,58 @@ function aafm_oauth_render_local_error( int $status, string $message, string $he
 }
 
 /**
+ * The HTML of the page that takes the browser on to the app by itself, with a link for a browser that
+ * stays.
+ *
+ * @param string $url Address of the app, already cleaned by wp_sanitize_redirect().
+ * @return string
+ */
+function aafm_oauth_continue_html( string $url ): string {
+	// Not esc_url() or esc_attr(): the browser must read back exactly this address, and those change
+	// or keep an "&amp;" that is part of it.
+	$href = _wp_specialchars( $url, ENT_QUOTES, 'UTF-8', true );
+	$text = esc_html__( 'Taking you back to the app.', 'agent-abilities-for-mcp' );
+	return '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '" dir="' . ( is_rtl() ? 'rtl' : 'ltr' ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=' . $href . '"><title>'
+		. $text . '</title></head><body><p>' . $text . '</p><p><a href="' . $href . '">'
+		. esc_html__( 'Continue to the app', 'agent-abilities-for-mcp' ) . '</a></p></body></html>';
+}
+
+/**
+ * Send the browser back to the app with the answer, then exit.
+ *
+ * Chrome holds every redirect that follows a form against the form-action of the form's page. Google's
+ * callback redirects once more, to a Google address we cannot know, so a 302 leaves the user on the
+ * approval page. For that callback the form is answered with a page that moves on, which is a new
+ * navigation. Every other app gets the 302.
+ *
+ * The caller guarantees the address was built on a redirect_uri that was matched against the client's
+ * registered allowlist, so wp_redirect() (raw) is used deliberately: wp_safe_redirect() would reject
+ * the external client host.
+ *
+ * @param string $url The allowlist-validated redirect URI with the answer added.
+ * @return never
+ */
+function aafm_oauth_send_to_app( string $url ): void {
+	$relays   = array( 'https://oauth-redirect.googleusercontent.com', 'https://oauth-redirect-sandbox.googleusercontent.com', 'https://oauth-redirect-test.googleusercontent.com' );
+	$location = wp_sanitize_redirect( $url );
+	$is_post  = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+	if ( $is_post && in_array( aafm_oauth_redirect_uri_origin( $location ), $relays, true ) ) {
+		aafm_oauth_send_consent_headers();
+		status_header( 200 );
+		header( 'Content-Type: text/html; charset=utf-8' );
+		echo aafm_oauth_continue_html( $location ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in aafm_oauth_continue_html().
+		exit;
+	}
+	// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- allowlist-validated, see above.
+	wp_redirect( $url );
+	exit;
+}
+
+/**
  * Redirect back to a client redirect_uri with an OAuth error, then exit.
  *
  * The caller guarantees $redirect_uri was matched against the client's registered
- * allowlist before this runs, so wp_redirect() (raw) is used deliberately:
- * wp_safe_redirect() would reject the external client host.
+ * allowlist before this runs.
  *
  * @param string $redirect_uri The allowlist-validated client redirect URI.
  * @param string $error        The OAuth error code.
@@ -683,10 +730,7 @@ function aafm_oauth_redirect_error( string $redirect_uri, string $error, string 
 	if ( '' !== $state ) {
 		$args['state'] = $state;
 	}
-	$url = add_query_arg( array_map( 'rawurlencode', $args ), $redirect_uri );
-	// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- redirect_uri is allowlist-validated against the client registration above.
-	wp_redirect( $url );
-	exit;
+	aafm_oauth_send_to_app( add_query_arg( array_map( 'rawurlencode', $args ), $redirect_uri ) );
 }
 
 /**
@@ -747,9 +791,7 @@ function aafm_oauth_issue_code_and_redirect( array $valid, int $user_id ): void 
 	// 6749 §5.1 requires both Cache-Control: no-store and Pragma: no-cache here.
 	header( 'Cache-Control: ' . aafm_oauth_consent_security_headers()['Cache-Control'] );
 	header( 'Pragma: ' . aafm_oauth_consent_security_headers()['Pragma'] );
-	// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- redirect_uri is allowlist-validated against the client registration above.
-	wp_redirect( $url );
-	exit;
+	aafm_oauth_send_to_app( $url );
 }
 
 /**

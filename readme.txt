@@ -123,7 +123,7 @@ It's a poor fit if you want every tool on from day one, or an undo for every kin
 
 = Compatible clients =
 
-Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. Google offers custom apps in the Gemini app to US adults with a personal account; we have not tested one with this plugin. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
+Claude (web and Desktop), ChatGPT and Manus are hosted apps and use OAuth, while Claude Code, Cursor, VS Code, Windsurf and Gemini CLI can use OAuth or an Application Password. The Gemini app connects over OAuth as a custom app added on the web; Google limits those to US adults with personal accounts. A client that can't connect directly can go through a bridge such as `mcp-remote`, which runs on your own machine.
 
 = Disclaimer =
 
@@ -383,7 +383,7 @@ Use the Report a vulnerability option on the Security tab of the [GitHub reposit
 * **Feature:** Apps such as Claude and ChatGPT can identify themselves with a web address instead of registering on your site first. It is on by default unless you had turned Dynamic client registration off, it has its own switch on the Connection screen, and a person still approves every new connection.
 * **Feature:** With OAuth and that option on, your site reads an app's public details from the app's web address when the approval page opens, and requests a small public file from api.wordpress.org to check that it can reach outside addresses. Neither request carries your content. Turning the option off stops both.
 * **Feature:** The plugin screens, setup wizard and approval page have the new logo and colours. The layout and every setting are where they were.
-* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
+* **Fix:** Sign-ins could fail when WordPress is in a subfolder, when an app's `state` value held special characters, or when an app used a `[::1]` address; all three now work. Approving the Gemini app in Chrome left you on the approval page; it now connects. Notices from other plugins now show between the header and the tabs instead of above the header, the approval page follows right-to-left languages, and switches, filters and keyboard focus stay visible in high-contrast mode and near the save bar.
 * **Fix:** SEO variables such as `%%category%%` and text such as `25%ca` lost characters in titles, SEO fields and schemas; they are now kept. Changing only the start or end of an event in The Events Calendar could block later updates to it, and addresses with a quote or backslash failed on GeoDirectory 2.8.202 and newer; both now work. New links made from a title no longer contain codes such as `%ca`, which gave a 404. MCP Adapter is now 0.7.4.
 
 = 1.13.2 =

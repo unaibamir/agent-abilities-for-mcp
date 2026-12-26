@@ -160,9 +160,10 @@ final class HelpTabTest extends TestCase {
 		$this->assertStringContainsString( 'Add custom MCP server', $html );
 		$this->assertStringNotContainsString( 'turn on Developer mode', $html );
 		$this->assertStringContainsString( 'Customize, then Connectors', $html );
-		// The Gemini app line says what Google documents and that nobody here has tried it.
+		// The Gemini app line gives the steps and Google's own limit on who can use them.
 		// It never blames the transport, which is the same one ChatGPT and Claude use.
-		$this->assertStringContainsString( 'Google describes custom apps for the Gemini app, for adults in the US with a personal Google account. We have not tested one with this plugin, so there are no steps for it here.', $html );
+		$this->assertStringContainsString( 'In Gemini on the web, open Settings, then Connected Apps. Under Custom apps, paste the endpoint URL, choose Next, and approve the sign-in. Google limits custom apps to adults in the US with a personal Google account.', $html );
+		$this->assertStringContainsString( '(ChatGPT, Claude, the Gemini app, and Manus)', $html );
 		$this->assertStringNotContainsString( 'streamable HTTP', $html );
 		$this->assertStringContainsString( 'Gemini CLI', $html );
 	}

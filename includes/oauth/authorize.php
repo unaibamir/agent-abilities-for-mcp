@@ -695,14 +695,18 @@ function aafm_oauth_continue_html( string $url ): string {
  * @return never
  */
 function aafm_oauth_send_to_app( string $url ): void {
-	$relays   = array( 'https://oauth-redirect.googleusercontent.com', 'https://oauth-redirect-sandbox.googleusercontent.com', 'https://oauth-redirect-test.googleusercontent.com' );
-	$location = wp_sanitize_redirect( $url );
-	$is_post  = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
-	if ( $is_post && in_array( aafm_oauth_redirect_uri_origin( $location ), $relays, true ) ) {
+	$relays  = array( 'https://oauth-redirect.googleusercontent.com', 'https://oauth-redirect-sandbox.googleusercontent.com', 'https://oauth-redirect-test.googleusercontent.com' );
+	$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+	if ( $is_post && in_array( aafm_oauth_redirect_uri_origin( wp_sanitize_redirect( $url ) ), $relays, true ) ) {
+		// As in wp_redirect(): a site may rewrite the address, or refuse it with an empty one.
+		$location = apply_filters( 'wp_redirect', $url, 302 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own filter.
+		if ( ! $location ) {
+			exit;
+		}
 		aafm_oauth_send_consent_headers();
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=utf-8' );
-		echo aafm_oauth_continue_html( $location ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in aafm_oauth_continue_html().
+		echo aafm_oauth_continue_html( wp_sanitize_redirect( $location ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in aafm_oauth_continue_html().
 		exit;
 	}
 	// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- allowlist-validated, see above.

@@ -15,9 +15,9 @@ trait AuthorizeRequests {
 	/**
 	 * Send one request to the authorize handler. Every branch of it ends in exit, so the request is
 	 * unwound with an exception: at the redirect, at the status line of an error page (the page is then
-	 * built from the arguments the handler passed), at the status line of the page that moves on to
-	 * Google's relay (built the same way), or behind the form of the approval page. `headers` holds what
-	 * the handler tried to send.
+	 * built from the arguments the handler passed), behind the form of the approval page, or where
+	 * the address goes to Google's relay (the page is then sent by a process of its own, see
+	 * send_to_app()). `headers` holds what the handler tried to send.
 	 *
 	 * @param string                    $query Raw query string without the route marker.
 	 * @param array<string,string>|null $post  Form fields for a POST, null for a GET.
@@ -33,23 +33,26 @@ trait AuthorizeRequests {
 			'headers'  => array(),
 		);
 		$stop     = new \RuntimeException( 'aafm_test_stop' );
-		$redirect = static function ( $location ) use ( &$out, $stop ) {
+		$redirect = function ( $location ) use ( &$out, $stop ) {
+			if ( ! in_array( 'wp_redirect', array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ), 'function' ), true ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- the filter without the redirect: the page for Google's relay.
+				$sent           = $this->send_to_app( (string) $location );
+				$out['status']  = $sent['status'];
+				$out['html']    = $sent['body'];
+				$out['headers'] = $sent['headers'];
+				throw $stop;
+			}
 			$out['redirect'] = wp_sanitize_redirect( (string) $location );
 			throw $stop;
 		};
 		$status   = static function ( $header, $code ) use ( &$out, $stop ) {
 			$out['status'] = (int) $code;
+			if ( 200 === (int) $code ) {
+				return $header;
+			}
 			foreach ( debug_backtrace() as $frame ) { // phpcs:ignore PHPCompatibility.FunctionUse.ArgumentFunctionsReportCurrentValue, WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- reads the arguments of the error page call.
 				if ( 'aafm_oauth_render_local_error' === $frame['function'] ) {
 					$out['html'] = aafm_oauth_local_error_html( $frame['args'][1], $frame['args'][2] ?? '' );
 				}
-				if ( 'aafm_oauth_send_to_app' === $frame['function'] ) {
-					$out['html'] = aafm_oauth_continue_html( wp_sanitize_redirect( $frame['args'][0] ) );
-					throw $stop;
-				}
-			}
-			if ( 200 === (int) $code ) {
-				return $header;
 			}
 			throw $stop;
 		};
@@ -106,10 +109,30 @@ trait AuthorizeRequests {
 			remove_filter( 'gettext_agent-abilities-for-mcp', $footer, 1 );
 			list( $_GET, $_POST, $_SERVER ) = $before;
 		}
-		if ( 200 === $out['status'] && '' === $out['html'] ) {
+		if ( 200 === $out['status'] && '' !== $page ) {
 			$out['html'] = $page;
 		}
 		return $out;
+	}
+
+	/**
+	 * What aafm_oauth_send_to_app() really sends for a POST. It ends in exit, so it runs in a process of
+	 * its own.
+	 *
+	 * @param string      $url      Address of the app with the answer.
+	 * @param string|null $filtered What a wp_redirect filter returns, null to leave the address alone.
+	 * @return array{status:?int,headers:array<string,string>,filter:list<array{string,int}>,body:string}
+	 */
+	protected function send_to_app( string $url, ?string $filtered = null ): array {
+		$arguments = array( PHP_BINARY, dirname( __DIR__ ) . '/Fixtures/send-to-app.php', ABSPATH, $url );
+		if ( null !== $filtered ) {
+			$arguments[] = $filtered;
+		}
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec -- fixed script, escaped arguments.
+		$output = (string) shell_exec( implode( ' ', array_map( 'escapeshellarg', $arguments ) ) . ' 2>&1' );
+		$sent   = json_decode( trim( $output ), true );
+		$this->assertIsArray( $sent, $output );
+		return $sent;
 	}
 
 	/**

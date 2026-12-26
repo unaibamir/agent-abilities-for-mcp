@@ -1881,6 +1881,7 @@ class AuthorizeTest extends TestCase {
 				$this->assertSame( wp_sanitize_redirect( $expected ), $to['refresh'], 'Byte for byte what the redirect would carry.' );
 				$this->assertSame( $state, $query['state'] ?? '' );
 
+				$this->assertSame( 'text/html; charset=utf-8', $sent['headers']['Content-Type'] ?? null );
 				$this->assertSame( 'no-store', $sent['headers']['Cache-Control'] ?? null );
 				$this->assertSame( 'no-referrer', $sent['headers']['Referrer-Policy'] ?? null );
 				$this->assertSame( aafm_oauth_consent_csp(), $sent['headers']['Content-Security-Policy'] ?? null );
@@ -1899,6 +1900,32 @@ class AuthorizeTest extends TestCase {
 		$sent    = $this->submit_form( $form['html'], 'approve', array( 'response_type' => 'token' ) );
 		$this->assertNull( $sent['redirect'] );
 		$this->assertSame( 'unsupported_response_type', $this->query_of( $this->onward_addresses( $sent['html'] )['refresh'] )['error'] ?? null );
+	}
+
+	/**
+	 * A site's own wp_redirect filter has the same say as over the redirect, and is asked once.
+	 */
+	public function test_a_redirect_filter_can_rewrite_or_refuse_the_address_of_googles_relay(): void {
+		$url = 'https://oauth-redirect.googleusercontent.com/r/x?code=secret-code&state=a';
+
+		$sent = $this->send_to_app( $url );
+		$this->assertSame( array( array( $url, 302 ) ), $sent['filter'] );
+		$this->assertSame( $url, $this->onward_addresses( $sent['body'] )['refresh'] );
+
+		$sent = $this->send_to_app( $url, "https://proxy.example/?to=a&b=\u{e9}<" );
+		$to   = $this->onward_addresses( $sent['body'] );
+		$this->assertSame( 'https://proxy.example/?to=a&b=%C3%A9', $to['refresh'], 'Cleaned after the filter.' );
+		$this->assertSame( $to['refresh'], $to['link'] );
+		$this->assertStringNotContainsString( 'secret-code', (string) wp_json_encode( array( $sent['body'], $sent['headers'] ) ) );
+
+		$sent = $this->send_to_app( $url, '' );
+		$this->assertCount( 1, $sent['filter'] );
+		$this->assertSame( array( null, array(), '' ), array( $sent['status'], $sent['headers'], $sent['body'] ), 'A refused address sends nothing.' );
+
+		$sent = $this->send_to_app( 'https://app.example/cb?code=1' );
+		$this->assertSame( array( array( 'https://app.example/cb?code=1', 302 ) ), $sent['filter'], 'The ordinary redirect asks once too.' );
+		$this->assertSame( 302, $sent['status'] );
+		$this->assertSame( 'https://app.example/cb?code=1', $sent['headers']['Location'] ?? null );
 	}
 
 	/**

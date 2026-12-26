@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T03:10:05+05:00\n"
+"POT-Creation-Date: 2026-12-27T03:26:42+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -13689,7 +13689,7 @@ msgid "This app was registered with an address that this site no longer accepts.
 msgstr ""
 
 #: includes/oauth/authorize.php:352
-#: includes/oauth/authorize.php:888
+#: includes/oauth/authorize.php:893
 msgid "This connection could not be checked. Please try again."
 msgstr ""
 
@@ -13701,76 +13701,76 @@ msgstr ""
 msgid "This connection has ended. Ask the site owner to renew it."
 msgstr ""
 
-#: includes/oauth/authorize.php:585
+#: includes/oauth/authorize.php:586
 msgid "This site no longer recognizes the app that is trying to connect. Its registration may have been deleted."
 msgstr ""
 
-#: includes/oauth/authorize.php:586
+#: includes/oauth/authorize.php:587
 msgid "To fix this, remove the app in your AI client, then add it again with this site's MCP URL:"
 msgstr ""
 
-#: includes/oauth/authorize.php:588
+#: includes/oauth/authorize.php:589
 msgid "ChatGPT: open Settings > Integrations > Plugins, remove the app, then add it again."
 msgstr ""
 
-#: includes/oauth/authorize.php:589
+#: includes/oauth/authorize.php:590
 msgid "Claude: remove the connector, then add it again."
 msgstr ""
 
-#: includes/oauth/authorize.php:609
+#: includes/oauth/authorize.php:610
 msgid "Remove this connection in the app and add it again. If the app lets you choose, pick automatic registration."
 msgstr ""
 
-#: includes/oauth/authorize.php:612
+#: includes/oauth/authorize.php:613
 msgid "If that does not help, a site administrator can turn off \"Let apps identify themselves with a web address\" on the Connection screen, under Token lifetimes and client registration, and leave Dynamic client registration on. Apps that can register themselves will then do that. Wait ten minutes before you add the connection again, because the app may still remember the old setting."
 msgstr ""
 
-#: includes/oauth/authorize.php:626
+#: includes/oauth/authorize.php:627
 msgid "Authorization error"
 msgstr ""
 
-#: includes/oauth/authorize.php:676
+#: includes/oauth/authorize.php:677
 msgid "Taking you back to the app."
 msgstr ""
 
-#: includes/oauth/authorize.php:679
+#: includes/oauth/authorize.php:680
 msgid "Continue to the app"
 msgstr ""
 
-#: includes/oauth/authorize.php:760
+#: includes/oauth/authorize.php:765
 msgid "Could not issue an authorization code. Please try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:855
+#: includes/oauth/authorize.php:860
 msgid "none of the abilities you have switched on"
 msgstr ""
 
-#: includes/oauth/authorize.php:857
+#: includes/oauth/authorize.php:862
 #, php-format
 msgid "up to %1$d of the %2$d abilities you have switched on"
 msgstr ""
 
-#: includes/oauth/authorize.php:991
+#: includes/oauth/authorize.php:996
 msgid "HTTPS is required for authorization."
 msgstr ""
 
-#: includes/oauth/authorize.php:1067
+#: includes/oauth/authorize.php:1072
 msgid "Your account does not have permission to authorize access."
 msgstr ""
 
-#: includes/oauth/authorize.php:1073
+#: includes/oauth/authorize.php:1078
 msgid "Access to this site is paused by its owner. Try again after they resume it."
 msgstr ""
 
-#: includes/oauth/authorize.php:1090
+#: includes/oauth/authorize.php:1095
 msgid "Your authorization session expired. Please start again."
 msgstr ""
 
-#: includes/oauth/authorize.php:1169
+#: includes/oauth/authorize.php:1174
 msgid "Could not renew this connection. Please try again."
 msgstr ""
 
-#: includes/oauth/authorize.php:1178
+#: includes/oauth/authorize.php:1183
 msgid "Could not record your approval. Please try again."
 msgstr ""
 

@@ -696,7 +696,7 @@ function aafm_oauth_continue_html( string $url ): string {
  * @return never
  */
 function aafm_oauth_send_to_app( string $url ): void {
-	$relays  = array( 'https://oauth-redirect.googleusercontent.com', 'https://oauth-redirect-sandbox.googleusercontent.com', 'https://oauth-redirect-test.googleusercontent.com' );
+	$relays  = array( 'https://oauth-redirect.googleusercontent.com', 'https://oauth-redirect-sandbox.googleusercontent.com', 'https://oauth-redirect-test.googleusercontent.com' ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- addresses to compare a redirect with; nothing is loaded from them.
 	$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
 	if ( $is_post && in_array( aafm_oauth_redirect_uri_origin( wp_sanitize_redirect( $url ) ), $relays, true ) ) {
 		// As in wp_redirect(): a site may rewrite the address, or refuse it with an empty one.

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T03:26:42+05:00\n"
+"POT-Creation-Date: 2026-12-27T03:41:52+05:00\n"
 "Project-Id-Version: Agent Abilities for MCP - Connect Claude and ChatGPT with Permission Controls and Audit Log 1.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/agent-abilities-for-mcp\n"
 "X-Domain: agent-abilities-for-mcp\n"
@@ -10928,7 +10928,7 @@ msgid "Which AI clients work, and how do I set each one up?"
 msgstr ""
 
 #: includes/admin/page.php:3619
-msgid "Clients connect in one of two ways. Browser and hosted apps (ChatGPT, Claude, and Manus) connect over OAuth: you paste the site's MCP endpoint URL into the app (a custom MCP server in ChatGPT, a custom connector in Claude) and approve the sign-in, with no config file to edit. Editors and command-line clients (Claude Code, Cursor, VS Code, Windsurf, and Gemini CLI) either take the endpoint URL directly and sign in over OAuth, or connect through the @automattic/mcp-wordpress-remote proxy with an Application Password. The Connection tab generates both configs. The proxy reads your endpoint URL and the agent user's Application Password and builds the auth itself."
+msgid "Clients connect in one of two ways. Browser and hosted apps (ChatGPT, Claude, the Gemini app, and Manus) connect over OAuth: you paste the site's MCP endpoint URL into the app (a custom MCP server in ChatGPT, a custom connector in Claude, a custom app in Gemini) and approve the sign-in, with no config file to edit. Editors and command-line clients (Claude Code, Cursor, VS Code, Windsurf, and Gemini CLI) either take the endpoint URL directly and sign in over OAuth, or connect through the @automattic/mcp-wordpress-remote proxy with an Application Password. The Connection tab generates both configs. The proxy reads your endpoint URL and the agent user's Application Password and builds the auth itself."
 msgstr ""
 
 #: includes/admin/page.php:3621
@@ -10996,7 +10996,7 @@ msgid "The Gemini app:"
 msgstr ""
 
 #: includes/admin/page.php:3630
-msgid "Google describes custom apps for the Gemini app, for adults in the US with a personal Google account. We have not tested one with this plugin, so there are no steps for it here. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it."
+msgid "it connects over OAuth as a custom app. In Gemini on the web, open Settings, then Connected Apps. Under Custom apps, paste the endpoint URL, choose Next, and approve the sign-in. Google limits custom apps to adults in the US with a personal Google account. Gemini CLI can connect: it runs as a proxy client, like Claude Code, and the Connection tab has a ready-made quickstart for it."
 msgstr ""
 
 #: includes/admin/page.php:3637

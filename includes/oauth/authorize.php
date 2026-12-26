@@ -491,7 +491,8 @@ function aafm_oauth_redirect_uri_origin( string $redirect_uri ): string {
  * The form-action directive governs not only where the form may POST but also where the
  * resulting response may REDIRECT. The consent form POSTs same-origin, but on Approve the server
  * answers with a 302 to the client's external redirect_uri - a cross-origin hop the
- * browser blocks against a bare 'self'. So when a validated client origin is supplied
+ * browser blocks against a bare 'self'. (Google's relay gets a page instead of the 302, see
+ * aafm_oauth_send_to_app().) So when a validated client origin is supplied
  * it is added to form-action ('self' <origin>), permitting the redirect to exactly that
  * one approved origin and nothing else. Local error pages pass no origin and stay at
  * 'self' alone, since they never redirect off-site.
@@ -789,10 +790,10 @@ function aafm_oauth_issue_code_and_redirect( array $valid, int $user_id ): void 
 		$args['state'] = $valid['state'];
 	}
 	$url = add_query_arg( array_map( 'rawurlencode', $args ), $valid['redirect_uri'] );
-	// The 302 carries a freshly-minted, single-use authorization code in its Location
-	// URL; a cached copy of this response would hand that code to whoever reads the
-	// cache, so it must never be stored (same guarantee as the consent render). RFC
-	// 6749 §5.1 requires both Cache-Control: no-store and Pragma: no-cache here.
+	// The answer carries a freshly-minted, single-use authorization code in its address (the
+	// Location of the 302, or the page for Google's relay); a cached copy of this response
+	// would hand that code to whoever reads the cache, so it must never be stored (same guarantee as
+	// the consent render). RFC 6749 §5.1 requires both Cache-Control: no-store and Pragma: no-cache here.
 	header( 'Cache-Control: ' . aafm_oauth_consent_security_headers()['Cache-Control'] );
 	header( 'Pragma: ' . aafm_oauth_consent_security_headers()['Pragma'] );
 	aafm_oauth_send_to_app( $url );
@@ -952,9 +953,9 @@ function aafm_oauth_show_consent( array $valid, ?array $grant = null ): void {
 		}
 	}
 
-	// The consent form's POST is answered with a 302 to this validated client origin,
-	// so it must be permitted in form-action or the browser blocks the cross-origin
-	// redirect and the client never receives the code. The redirect_uri here came
+	// The consent form's POST is answered with a 302 to this validated client origin
+	// (Google's relay gets a page instead, see aafm_oauth_send_to_app()), so it must be
+	// permitted in form-action or the browser blocks the cross-origin redirect and the client never receives the code. The redirect_uri here came
 	// straight from the allowlist-validated $valid set, never raw request input.
 	$redirect_origin = aafm_oauth_redirect_uri_origin( $valid['redirect_uri'] );
 

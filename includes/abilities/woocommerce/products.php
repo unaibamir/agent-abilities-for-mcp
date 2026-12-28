@@ -251,7 +251,7 @@ function aafm_wc_attribute_shape( $attribute ): array {
 	return array(
 		'name'     => $name,
 		'taxonomy' => $is_taxonomy,
-		'options'  => array_values( array_map( 'sanitize_text_field', array_map( 'strval', $options ) ) ),
+		'options'  => array_values( array_map( 'aafm_sanitize_plain_text', array_map( 'strval', $options ) ) ),
 	);
 }
 
@@ -688,7 +688,7 @@ function aafm_wc_apply_product_input( \WC_Product $product, array $input ): ?\WP
 		$product->set_status( $status );
 	}
 	if ( array_key_exists( 'sku', $input ) ) {
-		$sku = aafm_sanitize_plain_text( (string) $input['sku'] );
+		$sku = aafm_sanitize_identifier( (string) $input['sku'] );
 		try {
 			$product->set_sku( $sku );
 		} catch ( \WC_Data_Exception $e ) {

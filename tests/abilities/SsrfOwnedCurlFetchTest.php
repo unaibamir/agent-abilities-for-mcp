@@ -25,68 +25,13 @@ declare( strict_types=1 );
 
 namespace AAFM\Tests\Abilities;
 
+use AAFM\Tests\Support\LocalServer;
 use AAFM\Tests\TestCase;
 use WP_Error;
 
 final class SsrfOwnedCurlFetchTest extends TestCase {
 
-	/**
-	 * The running local `php -S` fixture server, or null before start_local_server() is called.
-	 *
-	 * @var resource|null
-	 */
-	private $server_process;
-
-	/**
-	 * Base URL of the running local fixture server (e.g. "http://127.0.0.1:54321").
-	 *
-	 * @var string
-	 */
-	private string $base_url = '';
-
-	public function tear_down(): void {
-		if ( is_resource( $this->server_process ) ) {
-			proc_terminate( $this->server_process );
-			proc_close( $this->server_process );
-			$this->server_process = null;
-		}
-		parent::tear_down();
-	}
-
-	/**
-	 * Starts a real `php -S` server on a free local port serving router.php, and waits (bounded)
-	 * until it actually accepts a connection before returning - a fixed short sleep would be
-	 * flaky under load.
-	 */
-	private function start_local_server(): void {
-		$socket = stream_socket_server( 'tcp://127.0.0.1:0', $errno, $errstr );
-		if ( false === $socket ) {
-			$this->markTestSkipped( "Could not reserve a local port: $errstr" );
-		}
-		$name = stream_socket_get_name( $socket, false );
-		$port = (int) substr( (string) $name, strrpos( (string) $name, ':' ) + 1 );
-		fclose( $socket ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- test-only: a plain TCP probe socket to find a free local port, not a WP file operation.
-
-		$router = __DIR__ . '/../Fixtures/SsrfLocalServer/router.php';
-		$cmd    = array( PHP_BINARY, '-S', "127.0.0.1:{$port}", $router );
-		$proc   = proc_open( $cmd, array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'pipe', 'w' ) ), $pipes ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- test-only: spawns the local `php -S` fixture server these tests fetch against; never runs on a live site.
-		if ( ! is_resource( $proc ) ) {
-			$this->markTestSkipped( 'Could not start the local test server.' );
-		}
-		$this->server_process = $proc;
-		$this->base_url       = "http://127.0.0.1:{$port}";
-
-		$deadline = microtime( true ) + 3.0;
-		while ( microtime( true ) < $deadline ) {
-			$conn = @fsockopen( '127.0.0.1', $port, $errno, $errstr, 0.1 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_system_operations_fsockopen -- test-only: polling for the server socket to accept; a connection refusal here is expected and retried.
-			if ( false !== $conn ) {
-				fclose( $conn ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- test-only: closes the probe connection, not a WP file operation.
-				return;
-			}
-			usleep( 50000 );
-		}
-		$this->markTestSkipped( 'The local test server never started accepting connections.' );
-	}
+	use LocalServer;
 
 	public function test_aborts_before_any_body_byte_on_an_honest_oversized_content_length(): void {
 		$this->start_local_server();
@@ -241,5 +186,45 @@ final class SsrfOwnedCurlFetchTest extends TestCase {
 		remove_all_filters( 'aafm_resolve_hostname_to_ip' );
 
 		$this->assertSame( 'ok', $out );
+	}
+
+	/**
+	 * With arguments, a failure says what went wrong, so a caller can choose what to do next.
+	 */
+	public function test_a_fetch_with_arguments_names_the_cause_of_a_failure(): void {
+		$this->start_local_server();
+		$args  = array(
+			'timeout'   => 1,
+			'exact_200' => true,
+		);
+		$fetch = static function ( string $url ) use ( $args ) {
+			return aafm_ssrf_process_fetch_response( aafm_ssrf_owned_curl_fetch( $url, '127.0.0.1', 0, '127.0.0.1', 16384, $args ), 16384, $args );
+		};
+		$https = str_replace( 'http://', 'https://', $this->base_url );
+
+		foreach (
+			array(
+				'http://127.0.0.1:1/'               => 'connect',
+				$https . '/'                        => 'tls',
+				$this->base_url . '/?mode=moved'    => 'redirect',
+				$this->base_url . '/?mode=none'     => 'http_404',
+				$this->base_url . '/?mode=big-html&status=404' => 'too_large',
+				$this->base_url . '/?mode=big-html' => 'too_large',
+				$this->base_url . '/?mode=slow'     => 'timeout', // Last: the fixture server takes one request at a time.
+			) as $url => $cause
+		) {
+			$out = $fetch( $url );
+			$this->assertWPError( $out, $url );
+			$this->assertSame( array( 'cause' => $cause ), $out->get_error_data(), $url );
+		}
+	}
+
+	public function test_a_fetch_without_arguments_carries_no_error_data(): void {
+		$this->start_local_server();
+		foreach ( array( 'http://127.0.0.1:1/', $this->base_url . '/?mode=none', $this->base_url . '/?mode=moved', $this->base_url . '/?mode=big-html' ) as $url ) {
+			$out = aafm_ssrf_process_fetch_response( aafm_ssrf_owned_curl_fetch( $url, '127.0.0.1', 0, '127.0.0.1', 1000 ), 1000 );
+			$this->assertWPError( $out, $url );
+			$this->assertNull( $out->get_error_data(), $url );
+		}
 	}
 }

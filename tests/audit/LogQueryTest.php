@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace AAFM\Tests\Audit;
 
 use AAFM\Tests\Support\ForeignAbilities;
+use AAFM\Tests\Support\QueryFaultInjector;
 use AAFM\Tests\TestCase;
 
 final class LogQueryTest extends TestCase {
@@ -410,6 +411,21 @@ final class LogQueryTest extends TestCase {
 		foreach ( array( 'ok', 'since', 'success', 'error', 'denied', 'success_rate' ) as $key ) {
 			$this->assertArrayHasKey( $key, $s );
 		}
+	}
+
+	public function test_a_row_says_removed_app_only_for_a_registered_app_and_only_when_the_apps_were_read(): void {
+		aafm_install_oauth_tables();
+		$gone  = array( 'client_id' => 'gone-client-id-1234' );
+		$web   = array( 'client_id' => 'https://claude.ai/oauth/unknown' );
+		$ids   = array( $gone['client_id'], $web['client_id'] );
+		$names = aafm_activity_connection_names( $ids );
+		$this->assertSame( 'Removed app (gone-cli)', aafm_activity_connection_label( $gone, $names ) );
+		$this->assertSame( 'claude.ai', aafm_activity_connection_label( $web, $names ), 'It may never have been connected.' );
+
+		$names = QueryFaultInjector::fail_query( 'aafm_oauth_clients', static fn(): ?array => aafm_activity_connection_names( $ids ) );
+		$this->assertNull( $names );
+		$this->assertSame( 'gone-cli', aafm_activity_connection_label( $gone, $names ) );
+		$this->assertSame( 'claude.ai', aafm_activity_connection_label( $web, $names ) );
 	}
 
 	public function test_connection_names_and_labels(): void {

@@ -29,7 +29,7 @@ function aafm_allowlist_sanitize_row( $row ) {
 	if ( ! in_array( $scope_type, array( 'role', 'oauth_client' ), true ) ) {
 		return null;
 	}
-	$scope_id = isset( $row['scope_id'] ) ? aafm_sanitize_plain_text( (string) $row['scope_id'] ) : '';
+	$scope_id = isset( $row['scope_id'] ) ? aafm_sanitize_identifier( (string) $row['scope_id'] ) : '';
 	if ( '' === $scope_id ) {
 		return null;
 	}
@@ -40,9 +40,14 @@ function aafm_allowlist_sanitize_row( $row ) {
 	// mistyped id saved successfully but matched no real client - the allowlist has no override
 	// for that client at all, and per the design's own intersection precedence (global list only,
 	// no narrowing), an unmatched client is UNRESTRICTED. Reject an id that names no real client,
-	// the same way a nonexistent role slug is already refused above.
-	if ( 'oauth_client' === $scope_type && null === aafm_oauth_get_client( $scope_id ) ) {
-		return null;
+	// the same way a nonexistent role slug is already refused above. The spelling must be the stored
+	// one, because the match at call time is exact and the lookup is not. A scope that is already
+	// stored stays valid when its app was removed: the app may come back under the same ID.
+	if ( 'oauth_client' === $scope_type ) {
+		$client = aafm_oauth_get_client( $scope_id );
+		if ( ( null === $client || $client['client_id'] !== $scope_id ) && ! in_array( $scope_id, array_column( aafm_allowlist_overrides(), 'scope_id' ), true ) ) {
+			return null;
+		}
 	}
 
 	$raw_allowed = $row['allowed_abilities'] ?? null;
@@ -51,7 +56,7 @@ function aafm_allowlist_sanitize_row( $row ) {
 	} elseif ( is_array( $raw_allowed ) ) {
 		$names   = array_filter(
 			array_map(
-				static fn( $name ): string => aafm_sanitize_plain_text( (string) $name ),
+				static fn( $name ): string => aafm_sanitize_identifier( (string) $name ),
 				$raw_allowed
 			)
 		);
@@ -265,6 +270,8 @@ function aafm_render_allowlist_section(): void {
 	$rows          = $read['rows'];
 	$roles         = wp_roles()->get_names();
 	$registry_full = aafm_get_abilities_registry_full();
+	$clients       = aafm_oauth_list_clients();
+	$apps          = aafm_activity_connection_names( array_column( $rows, 'scope_id' ) );
 
 	echo '<details class="aafm-card aafm-section aafm-section--collapsible aafm-allowlist-card" id="aafm-card-allowlist" open>';
 	echo '<summary class="aafm-card-head">' . wp_kses( aafm_card_head_html( 'lock', __( 'Ability allowlist', 'agent-abilities-for-mcp' ) ), aafm_admin_allowed_html() ) . '</summary>';
@@ -302,7 +309,7 @@ function aafm_render_allowlist_section(): void {
 		echo '<thead><tr>';
 		echo '<th>' . esc_html__( 'Scope', 'agent-abilities-for-mcp' ) . '</th>';
 		echo '<th>' . esc_html__( 'Allowed abilities', 'agent-abilities-for-mcp' ) . '</th>';
-		echo '<th></th>';
+		echo '<th><span class="screen-reader-text">' . esc_html__( 'Action', 'agent-abilities-for-mcp' ) . '</span></th>';
 		echo '</tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$scope_type  = (string) ( $row['scope_type'] ?? '' );
@@ -314,8 +321,15 @@ function aafm_render_allowlist_section(): void {
 			$label       = 'role' === $scope_type
 				? sprintf( /* translators: %s: role display name. */ __( 'Role: %s', 'agent-abilities-for-mcp' ), $roles[ $scope_id ] ?? $scope_id )
 				: sprintf( /* translators: %s: OAuth client id. */ __( 'Connection: %s', 'agent-abilities-for-mcp' ), $scope_id );
+			$label       = esc_html( $label );
+			if ( 'oauth_client' === $scope_type && null !== $apps && ! isset( $apps[ $scope_id ] ) ) {
+				/* translators: %s: the first eight characters of an OAuth client id whose app was removed, or its host name when the id is a web address. */
+				$label = esc_html( sprintf( __( 'Removed app (%s)', 'agent-abilities-for-mcp' ), aafm_oauth_client_short_id( $scope_id ) ) );
+				// Two apps can share a host name, so the whole ID follows.
+				$label .= '<br><code class="aafm-muted">' . esc_html( $scope_id ) . '</code>';
+			}
 			echo '<tr data-allowlist-row data-scope-type="' . esc_attr( $scope_type ) . '" data-scope-id="' . esc_attr( $scope_id ) . '">';
-			echo '<td>' . esc_html( $label ) . '</td>';
+			echo '<td>' . wp_kses( $label, aafm_admin_allowed_html() ) . '</td>';
 			echo '<td class="aafm-allowlist-allowed-cell" data-allowed="' . esc_attr( (string) wp_json_encode( $is_all ? 'all' : $names ) ) . '">';
 			echo '<p class="aafm-allowlist-allowed-summary">' . esc_html( $summary ) . '</p>';
 			echo '</td>';
@@ -333,7 +347,6 @@ function aafm_render_allowlist_section(): void {
 	// second <select>, not new data. The value submitted is always the slug or client id, never
 	// the display text; server-side validation (aafm_allowlist_sanitize_row()) is unchanged and is
 	// still the real boundary, this only makes the common mistake unreachable through the UI.
-	$clients = aafm_oauth_list_clients();
 
 	// Three adjacent selects with no visible label at all - the worst case
 	// the finding named - each got a visually-hidden <label for>, the same pattern the Abilities
@@ -361,14 +374,14 @@ function aafm_render_allowlist_section(): void {
 		echo '<option value="">' . esc_html__( 'Choose a connection…', 'agent-abilities-for-mcp' ) . '</option>';
 		foreach ( $clients as $client ) {
 			$client_id       = (string) ( $client['client_id'] ?? '' );
-			$client_short_id = strlen( $client_id ) > 14 ? substr( $client_id, 0, 14 ) . '…' : $client_id;
+			$client_short_id = aafm_oauth_is_cimd_id( $client_id ) ? aafm_oauth_client_short_id( $client_id ) : ( strlen( $client_id ) > 14 ? substr( $client_id, 0, 14 ) . '…' : $client_id );
 			// Same "(unnamed client)" fallback the registered-clients table already uses, so an
 			// unnamed connection is still identifiable rather than showing an empty option label.
 			$client_name = '' !== ( $client['client_name'] ?? '' ) ? (string) $client['client_name'] : __( '(unnamed client)', 'agent-abilities-for-mcp' );
 			printf(
 				'<option value="%1$s">%2$s</option>',
 				esc_attr( $client_id ),
-				/* translators: 1: client display name, 2: truncated client id. */
+				/* translators: 1: client display name, 2: truncated client id, or the host name of an app that uses a web address as its id. */
 				esc_html( sprintf( __( '%1$s (%2$s)', 'agent-abilities-for-mcp' ), $client_name, $client_short_id ) )
 			);
 		}

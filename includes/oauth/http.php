@@ -100,3 +100,16 @@ function aafm_oauth_bump_counter( string $key, int $window ): int {
 
 	return $count;
 }
+
+/**
+ * Ask page cache plugins not to store this answer. Some of them keep a page although it says
+ * no-store, and all the common ones respect this constant. It cannot help against a cache or CDN
+ * that already holds a copy and answers without WordPress; the connection check looks for that.
+ *
+ * @return void
+ */
+function aafm_oauth_no_page_cache(): void {
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name cache plugins read.
+	}
+}

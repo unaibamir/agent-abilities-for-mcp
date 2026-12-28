@@ -507,7 +507,7 @@ function aafm_sanitize_schema_array( array $schema, int $depth = 0 ): array {
 	$url_keys = array( 'url', 'image', 'logo', 'sameas', '@id', 'contenturl', 'thumbnailurl' );
 	$clean    = array();
 	foreach ( $schema as $key => $value ) {
-		$safe_key = is_string( $key ) ? aafm_sanitize_plain_text( $key ) : $key;
+		$safe_key = is_string( $key ) ? aafm_sanitize_identifier( $key ) : $key;
 		if ( is_array( $value ) ) {
 			// Past the depth bound, drop the sub-tree rather than recursing further.
 			if ( $depth >= AAFM_SCHEMA_MAX_DEPTH ) {

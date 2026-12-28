@@ -597,6 +597,7 @@ function aafm_policy_options(): array {
 		'aafm_high_risk_abilities_unlocked',
 		'aafm_oauth_enabled',
 		'aafm_oauth_dcr_enabled',
+		'aafm_oauth_cimd_enabled',
 		'aafm_allowed_post_types',
 		'aafm_allowed_meta_keys',
 		'aafm_exposed_term_meta_keys',

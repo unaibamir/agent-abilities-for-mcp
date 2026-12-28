@@ -4,7 +4,8 @@
  *
  * Why a self-check: an outside probe would mean phoning home, and the readme promises no
  * telemetry. Everything here is a request this site makes to itself, so a site that cannot call
- * itself reports "Could not test" instead of a false failure.
+ * itself reports "Could not test" instead of a false failure. The one exception is
+ * aafm_oauth_cimd_run_check(), which asks api.wordpress.org whether this site reaches the outside.
  *
  * One probe request does two jobs. It is a POST to the plugin's own MCP endpoint carrying a
  * single-use random token in X-AAFM-Doctor and an Authorization header with a scheme nothing else
@@ -761,6 +762,7 @@ function aafm_doctor_check_oauth_discovery(): array {
 	$bad     = array();
 	$skipped = false;
 	$stale   = false;
+	$differs = false;
 	$expect  = array(
 		'oauth-protected-resource'   => array( 'resource', aafm_endpoint_url() ),
 		'oauth-authorization-server' => array( 'issuer', aafm_oauth_issuer() ),
@@ -780,6 +782,9 @@ function aafm_doctor_check_oauth_discovery(): array {
 		}
 		$named = isset( $json[ $field[0] ] ) && is_string( $json[ $field[0] ] ) ? wp_parse_url( $json[ $field[0] ], PHP_URL_HOST ) : null;
 		$stale = $stale || strtolower( (string) $named ) !== strtolower( (string) wp_parse_url( $field[1], PHP_URL_HOST ) );
+		if ( 'oauth-authorization-server' === $name ) {
+			$differs = aafm_doctor_sign_in_details_differ( $json );
+		}
 	}
 
 	$rows = array();
@@ -814,11 +819,117 @@ function aafm_doctor_check_oauth_discovery(): array {
 	} else {
 		$rows[] = aafm_doctor_row( 'oauth_discovery', $label, 'pass', '', __( 'Both OAuth discovery documents are reachable.', 'agent-abilities-for-mcp' ) );
 	}
-	if ( $stale ) {
-		$rows[] = aafm_doctor_row( 'oauth_discovery_stale', __( 'OAuth discovery is current', 'agent-abilities-for-mcp' ), 'warn', 'you', __( 'A discovery document names a different site address than this endpoint, or a static file under /.well-known/ answers instead of WordPress. Clients that read it connect to the wrong place. Remove the static file, or clear the cache that serves the old copy.', 'agent-abilities-for-mcp' ) );
+	if ( $stale || $differs ) {
+		$details = array();
+		$fix     = '';
+		if ( $stale ) {
+			$details[] = __( 'A discovery document names a different site address than this endpoint, or a static file under /.well-known/ answers instead of WordPress. Clients that read it connect to the wrong place. Remove the static file, or clear the cache that serves the old copy.', 'agent-abilities-for-mcp' );
+		}
+		if ( $differs ) {
+			$details[] = __( 'Apps receive an old copy of this site\'s sign-in details, or another plugin answers in its place. Clear your page cache and any CDN cache, then check again. To keep it from coming back, exclude these addresses from caching:', 'agent-abilities-for-mcp' );
+			$fix       = implode(
+				"\n",
+				array(
+					home_url( '/.well-known/oauth-protected-resource' ),
+					home_url( '/.well-known/oauth-authorization-server' ),
+					rest_url( aafm_oauth_rest_namespace() . '/protected-resource' ),
+					rest_url( aafm_oauth_rest_namespace() . '/authorization-server' ),
+				)
+			);
+		}
+		$rows[] = aafm_doctor_row( 'oauth_discovery_stale', __( 'OAuth discovery is current', 'agent-abilities-for-mcp' ), 'warn', 'you', implode( ' ', $details ), $fix );
 	}
 
 	return $rows;
+}
+
+/**
+ * Whether the served authorization server document tells apps something else about signing in than
+ * this site would. The registration address must be on this site's own scheme, host and port and lead to
+ * our route; the path in front of the route may differ, because a translation plugin can put a language
+ * folder there.
+ *
+ * @param array<mixed> $served The document as it arrived.
+ * @return bool
+ */
+function aafm_doctor_sign_in_details_differ( array $served ): bool {
+	$ours     = aafm_oauth_authorization_server_metadata();
+	$register = $served['registration_endpoint'] ?? null;
+	$same     = isset( $ours['registration_endpoint'] )
+		? is_string( $register ) && aafm_doctor_same_route( $register, $ours['registration_endpoint'], '/' . aafm_oauth_rest_namespace() . '/register' )
+		: null === $register;
+	return ! $same || ( $served['client_id_metadata_document_supported'] ?? null ) !== ( $ours['client_id_metadata_document_supported'] ?? null );
+}
+
+/**
+ * Whether an address is on the scheme, host and port of one of ours and leads to a REST route, by path
+ * or by the rest_route argument.
+ *
+ * @param string $served The address to check.
+ * @param string $ours   Our own address.
+ * @param string $route  REST route with a leading slash.
+ * @return bool
+ */
+function aafm_doctor_same_route( string $served, string $ours, string $route ): bool {
+	$query = array();
+	wp_parse_str( (string) wp_parse_url( $served, PHP_URL_QUERY ), $query );
+	$path = rawurldecode( (string) wp_parse_url( $served, PHP_URL_PATH ) );
+	return aafm_site_origin( $served ) === aafm_site_origin( $ours ) && ( substr( $path, -strlen( $route ) ) === $route || ( $query['rest_route'] ?? '' ) === $route );
+}
+
+/**
+ * Row: can apps identify themselves with a web address. Only while OAuth is on.
+ *
+ * @return array<string,mixed>
+ */
+function aafm_doctor_check_cimd(): array {
+	$label = __( 'App details by web address', 'agent-abilities-for-mcp' );
+	if ( aafm_oauth_cimd_advertised() ) {
+		/* translators: 1: the site's sign-in address for apps, 2: the address of this plugin's REST routes, 3: the login page address. */
+		$detail = __( 'This site can reach outside addresses, so apps can identify themselves with a web address. If an app shows a 403 error before the approval page appears, a firewall may be refusing the web address in the request. Ask your host to allow a web address inside requests to %1$s, %2$s and %3$s on this site, and to keep the firewall\'s other rules on for them. If the firewall also stops Revoke, Pause all access still works, but it stops every connection until you resume. If a sign-in fails, search the Activity Log for cimd to see why.', 'agent-abilities-for-mcp' );
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', sprintf( $detail, home_url( '/?aafm_oauth=authorize' ), rest_url( 'agent-abilities-for-mcp/' ), wp_login_url() ) );
+	}
+
+	$dcr_off = aafm_oauth_dcr_enabled() ? '' : __( 'Dynamic client registration is off too, so new apps cannot connect.', 'agent-abilities-for-mcp' );
+	if ( ! aafm_oauth_cimd_enabled() ) {
+		/* translators: the switch for app details by web address is off. A sentence about how apps connect instead follows. */
+		$off = __( 'Off.', 'agent-abilities-for-mcp' );
+		return aafm_doctor_row( 'cimd', $label, 'pass', '', $off . ' ' . ( '' !== $dcr_off ? $dcr_off : __( 'Apps register themselves instead.', 'agent-abilities-for-mcp' ) ) );
+	}
+
+	// Who can act, why it failed and what to do. Everything else is an ordinary failed request.
+	$known = array(
+		'blocked_by_site' => array(
+			'you',
+			__( 'WP_HTTP_BLOCK_EXTERNAL in wp-config.php blocks requests to outside addresses, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Allowing only api.wordpress.org in WP_ACCESSIBLE_HOSTS is not enough, because this site also has to reach the apps\' own servers. If you want apps to use a web address, remove WP_HTTP_BLOCK_EXTERNAL. That also lets WordPress and your other plugins contact outside addresses, so leave it in place if apps can register themselves.', 'agent-abilities-for-mcp' ),
+		),
+		'proxy'           => array(
+			'',
+			__( 'This site sends its requests through a proxy, and this plugin does not read app details through one, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			'',
+		),
+		'no_curl'         => array(
+			'host',
+			__( 'PHP on this site has no cURL extension, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Ask your host to turn the extension on.', 'agent-abilities-for-mcp' ),
+		),
+		// The run just before this row leaves no result only when it could not save one.
+		''                => array(
+			'you',
+			__( 'The result of the check for outside addresses could not be saved, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+			__( 'Choose Check my connection to run it again.', 'agent-abilities-for-mcp' ),
+		),
+	);
+	$cause = (string) ( aafm_oauth_cimd_health()['cause'] ?? '' );
+
+	list( $who, $reason, $advice ) = $known[ $cause ] ?? array(
+		'host',
+		__( 'This site could not reach api.wordpress.org, so apps are not told that they can use a web address.', 'agent-abilities-for-mcp' ),
+		__( 'Ask your host to allow outgoing HTTPS requests.', 'agent-abilities-for-mcp' ),
+	);
+	$instead                       = '' !== $dcr_off ? $dcr_off : __( 'They register themselves instead.', 'agent-abilities-for-mcp' );
+	return aafm_doctor_row( 'cimd', $label, 'warn', $who, trim( implode( ' ', array( $reason, $instead, $advice ) ) ), '', 0, $cause );
 }
 
 /**
@@ -881,7 +992,8 @@ function aafm_doctor_check_vendor_mcp(): ?array {
  */
 function aafm_doctor_run_checks(): array {
 	$oauth_on = aafm_oauth_enabled();
-	$probe    = aafm_doctor_probe();
+	aafm_oauth_cimd_run_check(); // First, so that the rows below judge by the new result.
+	$probe = aafm_doctor_probe();
 	aafm_doctor_remember_header_result( $probe['seen'] );
 	$rows = array_merge(
 		aafm_pause_all()
@@ -905,7 +1017,7 @@ function aafm_doctor_run_checks(): array {
 	// on a site that has one.
 	$rows = array_values( array_filter( $rows ) );
 	if ( $oauth_on ) {
-		$rows = array_merge( $rows, aafm_doctor_check_oauth_discovery() );
+		$rows = array_merge( $rows, aafm_doctor_check_oauth_discovery(), array( aafm_doctor_check_cimd() ) );
 	}
 
 	return $rows;
@@ -1010,10 +1122,12 @@ function aafm_ajax_run_doctor(): void {
 	$rows = aafm_doctor_run_checks();
 	wp_send_json_success(
 		array(
-			'rows'   => $rows,
-			'report' => aafm_doctor_build_report( $rows ),
+			'rows'        => $rows,
+			'report'      => aafm_doctor_build_report( $rows ),
 			// The diagnostics rail's Authorization header row, as it now reads, so the page can update it.
-			'rail'   => aafm_diagnostic_auth_header_check(),
+			'rail'        => aafm_diagnostic_auth_header_check(),
+			// The line under the switch for web addresses, for the same reason.
+			'cimd_status' => aafm_connection_cimd_status(),
 		)
 	);
 }
@@ -1028,7 +1142,7 @@ function aafm_render_doctor_card(): void {
 	echo '<section class="aafm-card aafm-doctor" id="aafm-doctor">';
 	echo '<div class="aafm-card-head">' . wp_kses( aafm_card_head_html( 'check', __( 'Check my connection', 'agent-abilities-for-mcp' ) ), aafm_admin_allowed_html() ) . '</div>';
 	echo '<div class="aafm-card-pad">';
-	echo '<p class="aafm-card-desc">' . esc_html__( 'These checks run from this site\'s own server. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one.', 'agent-abilities-for-mcp' ) . '</p>';
+	echo '<p class="aafm-card-desc">' . esc_html__( 'These checks run from this site\'s own server. With OAuth and "Let apps identify themselves with a web address" on, one of them requests a small public version list from api.wordpress.org. Nothing is sent to anyone else. They look for the usual reasons an agent cannot connect and say who can fix each one.', 'agent-abilities-for-mcp' ) . '</p>';
 	echo '<div class="aafm-doctor-actions">';
 	echo '<button type="button" class="aafm-btn aafm-btn-primary" id="aafm-doctor-run">' . esc_html__( 'Check my connection', 'agent-abilities-for-mcp' ) . '</button>';
 	echo '<button type="button" class="aafm-btn aafm-btn-secondary aafm-copy" id="aafm-doctor-copy" data-copy="" hidden><span class="aafm-copy-label">' . esc_html__( 'Copy report for support', 'agent-abilities-for-mcp' ) . '</span></button>';

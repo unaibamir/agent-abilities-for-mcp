@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'wordpress/mcp-adapter' => array(
-            'pretty_version' => 'v0.7.2',
-            'version' => '0.7.2.0',
-            'reference' => '6f10591a6415cc2d29a13f488348ce12b635a685',
+            'pretty_version' => 'v0.7.4',
+            'version' => '0.7.4.0',
+            'reference' => 'c1eff3f6f039f8ec76b5a20961a1733e8f59a13f',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../wordpress/mcp-adapter',
             'aliases' => array(),

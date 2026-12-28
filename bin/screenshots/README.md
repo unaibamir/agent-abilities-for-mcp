@@ -30,7 +30,7 @@ mkdir -p <scratch>/pw && cd <scratch>/pw && npm init -y && npm i playwright@1.63
 PW_DIR=<scratch>/pw node bin/screenshots/capture.mjs "<SHOTS_URL>" "<scratch>/shots" [--only=1,2,9]
 ```
 
-Run it from the repo root. Each page's text is checked against a deny list before the shot is written. A `refused` line names the match: fix the seed or the page state, not the list.
+Run it from the repo root. If the site's IP is not reachable from the host, put a name that is in `AAFM_SHOTS_HOST`. `AAFM_SHOTS_SCALE=2` keeps the 1440 x 900 layout and writes 2880 x 1800 pictures. The text inside each frame is checked against a deny list before the shot is written; text further down the page is not, because the plugin's own help names other products. A `refused` line names the match: fix the seed or the page state, not the list.
 
 The deny list is the generic patterns in `capture.mjs` plus `.claude/screenshots-deny.txt`, one regular expression per line, `#` for comments. That file is untracked on purpose, because real client names would be public here. The script exits 2 if the file is missing.
 
@@ -44,11 +44,11 @@ The gate then removes the site and its database. `ddev exec ls /tmp | grep aafm-
 
 ## Image rules
 
-PNG, lowercase `screenshot-N.png`, 1440 x 900 at device scale factor 1, under 10 MB each, no personal data, no browser chrome. Look at every image before it goes into `.wordpress-org/`.
+PNG, lowercase `screenshot-N.png`, a 1440 x 900 frame, under 10 MB each, no personal data, no browser chrome. Look at every image before it goes into `.wordpress-org/`.
 
 ## Which route made which image
 
-Images 1 to 13 (the 1.8.0 set, taken 2026-10-15; 9 and 10 were retaken for 1.9.0, see below): the smoke gate's `--shots` site reached from the host over the container IP, Playwright 1.63.0, seeded run. Screenshot 1 used the `?aafm_shot=wizard` switch, 3 and 4 used `?aafm_shot=readonly`.
+Images 1 to 13 (the 1.8.0 set, taken 2026-10-15; 9 and 10 were retaken for 1.9.0, see below): the smoke gate's `--shots` site reached from the host over the container IP, Playwright 1.63.0, seeded run. Screenshot 1 used the `?aafm_shot=wizard` switch, and the website's `admin-welcome-wizard.png` is the same frame; 3 and 4 used `?aafm_shot=readonly`.
 
 For 1.9.0, images 9 and 10 were retaken and image 14 was added, all committed on 2026-10-16 and shot with `capture.mjs`. The routes are image 9 `tab=activity` (waits for the log table rows), image 10 `tab=dashboard`, and image 14 `tab=settings` scrolled to the Notifications card (`#aafm-notify-mode`). Image 14 was retaken on 2026-10-16 after a help line was added under the app trigger row; image 10 was re-shot the same day on the current code and matched what is committed, so it was left as it is. Image 9 was retaken on 2026-10-16 after the Search placeholder gained "app id" and the Connection column began showing the app id beside a name. The other images are still the 1.8.0 captures.
 

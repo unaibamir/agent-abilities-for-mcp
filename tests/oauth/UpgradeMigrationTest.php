@@ -43,6 +43,192 @@ class UpgradeMigrationTest extends TestCase {
 		parent::set_up();
 		delete_option( 'aafm_oauth_dcr_default_on_migrated' );
 		delete_option( 'aafm_oauth_dcr_default_on_touched' );
+		// The bootstrap ran the next migration for real as well.
+		$this->forget_cimd_default();
+	}
+
+	/**
+	 * Remove everything aafm_oauth_cimd_adopt_default() stores.
+	 */
+	private function forget_cimd_default(): void {
+		foreach ( array( 'aafm_oauth_cimd_enabled', 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched' ) as $option ) {
+			delete_option( $option );
+		}
+	}
+
+	/**
+	 * The stored switch for web addresses: '1', '0', or null without a row.
+	 */
+	private function cimd(): ?string {
+		$row = aafm_option_row( 'aafm_oauth_cimd_enabled' );
+		return $row['found'] ? $row['value'] : null;
+	}
+
+	/**
+	 * Both migrations in the order one request runs them.
+	 */
+	private function update_request(): void {
+		aafm_oauth_dcr_adopt_on_by_default();
+		aafm_oauth_cimd_adopt_default();
+	}
+
+	/**
+	 * Signing in with a web address starts switched on, except on a site whose owner closed
+	 * registration. Every state an earlier version can leave behind.
+	 */
+	public function test_the_web_address_switch_starts_from_the_owners_choice(): void {
+		$done    = 'aafm_oauth_dcr_default_on_migrated';
+		$touched = 'aafm_oauth_dcr_default_on_touched';
+		$states  = array(
+			'new install, registration seeded on'         => array( array( 'aafm_oauth_dcr_enabled' => '1' ), '1' ),
+			'updated from before the registration default, seeded off' => array( array( 'aafm_oauth_dcr_enabled' => '0' ), '1' ),
+			'updated from before the registration switch' => array( array(), '1' ),
+			'1.13.2, registration on'                     => array(
+				array(
+					'aafm_oauth_dcr_enabled' => '1',
+					$done                    => '1',
+					$touched                 => '1',
+				),
+				'1',
+			),
+			'1.13.2, owner closed registration'           => array(
+				array(
+					'aafm_oauth_dcr_enabled' => '0',
+					$done                    => '1',
+					$touched                 => '1',
+				),
+				'0',
+			),
+			'1.13.2 after a reset, no registration row'   => array(
+				array(
+					$done    => '1',
+					$touched => '1',
+				),
+				'1',
+			),
+			'1.7.2, only the first marker, closed'        => array(
+				array(
+					'aafm_oauth_dcr_enabled' => '0',
+					$done                    => '1',
+				),
+				'0',
+			),
+			'the first marker never saved, closed'        => array(
+				array(
+					'aafm_oauth_dcr_enabled' => '0',
+					$touched                 => '1',
+				),
+				'0',
+			),
+		);
+		foreach ( $states as $label => list( $options, $expected ) ) {
+			$this->forget_cimd_default();
+			foreach ( array( 'aafm_oauth_dcr_enabled', $done, $touched ) as $option ) {
+				delete_option( $option );
+			}
+			foreach ( $options as $option => $value ) {
+				update_option( $option, $value );
+			}
+			$this->update_request();
+			$this->assertSame( $expected, $this->cimd(), $label );
+			$this->assertSame( '1' === $expected, aafm_oauth_cimd_enabled(), $label );
+			$this->assertSame( '1', aafm_option_row( 'aafm_oauth_cimd_default_migrated' )['value'], $label );
+			$this->assertTrue( aafm_option_row( 'aafm_oauth_cimd_default_touched' )['found'], $label );
+
+			// Once: what the owner chooses later stays, whatever registration says by then.
+			$other = '1' === $expected ? '0' : '1';
+			update_option( 'aafm_oauth_cimd_enabled', $other );
+			update_option( 'aafm_oauth_dcr_enabled', $expected );
+			$this->update_request();
+			$this->assertSame( $other, $this->cimd(), $label );
+		}
+	}
+
+	public function test_the_web_address_default_is_decided_after_the_registration_default(): void {
+		$this->assertSame( 1, has_action( 'plugins_loaded', 'aafm_oauth_dcr_adopt_on_by_default' ) );
+		$this->assertSame( 2, has_action( 'plugins_loaded', 'aafm_oauth_cimd_adopt_default' ) );
+	}
+
+	/**
+	 * A stored off that the registration migration could not turn on yet is an old default, not the
+	 * owner's choice.
+	 */
+	public function test_a_failed_registration_migration_is_waited_for(): void {
+		global $wpdb;
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		QueryFaultInjector::fail_query( array( "UPDATE `{$wpdb->options}`", 'aafm_oauth_dcr_enabled' ), fn() => $this->update_request() );
+		$this->assertSame( '0', aafm_option_row( 'aafm_oauth_dcr_enabled' )['value'] );
+		$this->assertNull( $this->cimd() );
+		$this->assertFalse( aafm_option_row( 'aafm_oauth_cimd_default_migrated' )['found'] );
+		$this->assertTrue( aafm_oauth_cimd_enabled(), 'A missing row means on.' );
+
+		$this->update_request();
+		$this->assertSame( '1', $this->cimd() );
+	}
+
+	public function test_an_unreadable_row_changes_nothing_about_web_addresses(): void {
+		$markers = array( 'aafm_oauth_dcr_default_on_migrated', 'aafm_oauth_dcr_default_on_touched' );
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		foreach ( $markers as $marker ) {
+			update_option( $marker, '1' );
+		}
+		foreach ( array( 'aafm_oauth_dcr_enabled', 'aafm_oauth_cimd_enabled', 'aafm_oauth_cimd_default_migrated', 'aafm_oauth_cimd_default_touched' ) as $option ) {
+			QueryFaultInjector::fail_query( "option_name = '{$option}'", 'aafm_oauth_cimd_adopt_default' );
+			$this->assertNull( $this->cimd(), $option );
+			$this->assertFalse( aafm_option_row( 'aafm_oauth_cimd_default_migrated' )['found'], $option );
+		}
+		$this->assertFalse( QueryFaultInjector::fail_query( "option_name = 'aafm_oauth_cimd_enabled'", 'aafm_oauth_cimd_enabled' ), 'A failed read means off.' );
+
+		// Neither registration marker can be read, or neither is there.
+		foreach ( $markers as $marker ) {
+			delete_option( $marker );
+		}
+		aafm_oauth_cimd_adopt_default();
+		$this->assertNull( $this->cimd() );
+		update_option( $markers[0], '1' );
+		QueryFaultInjector::fail_query( "option_name = '{$markers[0]}'", 'aafm_oauth_cimd_adopt_default' );
+		$this->assertNull( $this->cimd() );
+		aafm_oauth_cimd_adopt_default();
+		$this->assertSame( '0', $this->cimd() );
+	}
+
+	/**
+	 * A host cache with an old copy of the registration switch must not decide.
+	 */
+	public function test_the_web_address_default_is_read_from_the_database(): void {
+		update_option( 'aafm_oauth_dcr_default_on_migrated', '1' );
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		$all                           = wp_load_alloptions( true );
+		$all['aafm_oauth_dcr_enabled'] = '1';
+		wp_cache_set( 'alloptions', $all, 'options' );
+		$this->assertSame( '1', get_option( 'aafm_oauth_dcr_enabled' ), 'Precondition: the old copy is what core sees.' );
+		aafm_oauth_cimd_adopt_default();
+		$this->assertSame( '0', $this->cimd() );
+	}
+
+	/**
+	 * A marker that can never be saved must not undo what the owner chooses later.
+	 */
+	public function test_the_web_address_choice_survives_a_marker_that_cannot_be_saved(): void {
+		update_option( 'aafm_oauth_dcr_enabled', '1' );
+		$this->make_option_write_unpersistable( 'aafm_oauth_cimd_default_migrated', '0' );
+		$this->update_request();
+		$this->assertSame( '1', $this->cimd() );
+		$this->assertCount( 1, aafm_query_activity( array( 'ability' => 'aafm_oauth_cimd_default_migrated' ) ) );
+		update_option( 'aafm_oauth_cimd_enabled', '0' );
+		$this->update_request();
+		$this->assertSame( '0', $this->cimd() );
+		$this->assertCount( 1, aafm_query_activity( array( 'ability' => 'aafm_oauth_cimd_default_migrated' ) ) );
+	}
+
+	public function test_a_web_address_switch_that_cannot_be_saved_leaves_no_marker(): void {
+		update_option( 'aafm_oauth_dcr_default_on_migrated', '1' );
+		update_option( 'aafm_oauth_dcr_enabled', '0' );
+		QueryFaultInjector::fail_query( array( 'INSERT INTO', 'aafm_oauth_cimd_enabled' ), 'aafm_oauth_cimd_adopt_default' );
+		$this->assertFalse( aafm_option_row( 'aafm_oauth_cimd_default_migrated' )['found'] );
+		$this->assertFalse( aafm_option_row( 'aafm_oauth_cimd_default_touched' )['found'] );
+		aafm_oauth_cimd_adopt_default();
+		$this->assertSame( '0', $this->cimd() );
 	}
 
 	/**

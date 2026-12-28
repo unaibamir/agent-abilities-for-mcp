@@ -290,7 +290,7 @@ function aafm_wc_coupon_write_properties(): array {
  */
 function aafm_wc_apply_coupon_input( \WC_Coupon $coupon, array $input ): ?\WP_Error {
 	if ( array_key_exists( 'code', $input ) ) {
-		$code = wc_format_coupon_code( aafm_sanitize_plain_text( (string) $input['code'] ) );
+		$code = wc_format_coupon_code( aafm_sanitize_identifier( (string) $input['code'] ) );
 		if ( '' === $code ) {
 			return new \WP_Error(
 				'aafm_wc_invalid_coupon_code',

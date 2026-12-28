@@ -416,24 +416,14 @@ function aafm_oauth_rest_register( WP_REST_Request $request ) {
 		);
 	}
 
-	/**
-	 * Soft cap on active clients. Filterable so a large fleet can lift it deliberately.
-	 *
-	 * @param int $max Maximum active clients. Default AAFM_OAUTH_MAX_ACTIVE_CLIENTS.
-	 */
-	$max_clients = (int) apply_filters( 'aafm_oauth_max_clients', AAFM_OAUTH_MAX_ACTIVE_CLIENTS );
-	if ( $max_clients > 0 ) {
-		$active_view = aafm_oauth_count_active_clients_view();
-		// An unreadable count must deny the same as a confirmed cap: casting a failed read to 0
-		// active clients read the cap as spare capacity and let the public registration route
-		// grow unbounded during an outage.
-		if ( ! $active_view['ok'] || $active_view['count'] >= $max_clients ) {
-			return aafm_oauth_rest_protocol_error(
-				'temporarily_unavailable',
-				__( 'Client registration is temporarily unavailable. Please try again later.', 'agent-abilities-for-mcp' ),
-				503
-			);
-		}
+	// An unreadable count (null) must deny the same as a confirmed cap: reading a failure as spare
+	// capacity would let the public registration route grow unbounded during an outage.
+	if ( false !== aafm_oauth_client_limit_reached() ) {
+		return aafm_oauth_rest_protocol_error(
+			'temporarily_unavailable',
+			__( 'Client registration is temporarily unavailable. Please try again later.', 'agent-abilities-for-mcp' ),
+			503
+		);
 	}
 
 	$params = aafm_oauth_rest_params( $request );
@@ -558,6 +548,32 @@ function aafm_oauth_rest_token( WP_REST_Request $request ) {
 }
 
 /**
+ * Refuse client authentication from an app that uses a web address: it signs in without a secret or a
+ * key (draft-ietf-oauth-client-id-metadata-document-03, 5). An empty field is no authentication.
+ * Called before a code or a refresh token is used up.
+ *
+ * @param \WP_REST_Request $request   The incoming request.
+ * @param string           $client_id The client ID of the request.
+ * @return \WP_REST_Response|null The refusal, or null to go on.
+ */
+function aafm_oauth_rest_refuse_client_auth( WP_REST_Request $request, string $client_id ): ?WP_REST_Response {
+	if ( ! aafm_oauth_is_cimd_id( $client_id ) ) {
+		return null;
+	}
+	$params = aafm_oauth_rest_params( $request );
+	$basic  = 0 === stripos( (string) $request->get_header( 'authorization' ), 'basic ' );
+	if ( ! $basic && '' === ( $params['client_secret'] ?? '' ) && '' === ( $params['client_assertion'] ?? '' ) && '' === ( $params['client_assertion_type'] ?? '' ) ) {
+		return null;
+	}
+	// RFC 6749 5.2: an attempt through the Authorization header is answered with 401 and the scheme.
+	$response = aafm_oauth_rest_protocol_error( 'invalid_client', __( 'This app must sign in without client authentication.', 'agent-abilities-for-mcp' ), $basic ? 401 : 400 );
+	if ( $basic ) {
+		$response->header( 'WWW-Authenticate', 'Basic realm="OAuth"' );
+	}
+	return $response;
+}
+
+/**
  * Handle the authorization_code grant on the token endpoint.
  *
  * @param \WP_REST_Request $request The incoming request.
@@ -593,6 +609,11 @@ function aafm_oauth_rest_token_authorization_code( WP_REST_Request $request ): W
 		return $invalid_grant;
 	}
 
+	$refused = aafm_oauth_rest_refuse_client_auth( $request, $client_id );
+	if ( null !== $refused ) {
+		return $refused;
+	}
+
 	// A deactivated client cannot redeem a code minted before it was disabled - is_active is
 	// only checked at authorize-time otherwise, so re-check it here.
 	$client_view = aafm_oauth_client_deactivation_view( $client_id );
@@ -609,6 +630,19 @@ function aafm_oauth_rest_token_authorization_code( WP_REST_Request $request ): W
 				500
 			);
 		}
+		return $invalid_grant;
+	}
+
+	// The tables ignore letter case and accents, so another spelling of the ID would find the same code.
+	$exact = aafm_oauth_client_id_is_exact( $client_id );
+	if ( null === $exact ) {
+		return aafm_oauth_rest_protocol_error(
+			'server_error',
+			__( 'The access token could not be issued.', 'agent-abilities-for-mcp' ),
+			500
+		);
+	}
+	if ( ! $exact ) {
 		return $invalid_grant;
 	}
 
@@ -790,12 +824,29 @@ function aafm_oauth_rest_token_refresh( WP_REST_Request $request ): WP_REST_Resp
 		);
 	}
 
+	$log_refusal = static function () use ( $client_id, $refresh_token ): void {
+		aafm_oauth_log_event(
+			'refresh',
+			'denied',
+			array(
+				'client_id'    => $client_id,
+				'token_client' => aafm_oauth_refresh_token_client( $refresh_token ),
+			)
+		);
+	};
+
+	$refused = aafm_oauth_rest_refuse_client_auth( $request, $client_id );
+	if ( null !== $refused ) {
+		$log_refusal();
+		return $refused;
+	}
+
 	// aafm_oauth_rotate_refresh() manages its own transaction - never wrap it.
 	$tokens = aafm_oauth_rotate_refresh( $refresh_token, $client_id );
 	if ( is_wp_error( $tokens ) ) {
 		// Audit the failed rotation. A rejected refresh includes the reuse-detection path (a
 		// replayed, already-consumed token), which is a compromise signal worth a trace row.
-		aafm_oauth_log_event( 'refresh', 'denied', array( 'client_id' => $client_id ) );
+		$log_refusal();
 
 		// aafm_oauth_rotate_refresh() returns 'invalid_grant' for every
 		// genuine grant-validity reason (unknown/expired/wrong-client/replayed token), but also

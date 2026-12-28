@@ -32,19 +32,20 @@ final class MetadataTest extends TestCase {
 		$this->assertSame( $this->plugin_headers()['Version'], AAFM_VERSION );
 	}
 
-	public function test_release_version_is_one_thirteen_two(): void {
-		$this->assertSame( '1.13.2', AAFM_VERSION );
+	public function test_release_version_is_one_fourteen_zero(): void {
+		$this->assertSame( '1.14.0', AAFM_VERSION );
 	}
 
 	/**
-	 * The website session's approved Avada Studio lines (2026-11-15) are in place word for word, and no readme line
+	 * The approved Avada Studio sentences are in place word for word, together with the text about
+	 * outside requests on the same lines, and no readme line
 	 * about Avada Studio still says it waits for the high-risk unlock.
 	 */
 	public function test_readme_carries_the_approved_studio_lines(): void {
 		$lines = array(
-			array( 'readme.txt', 136, 'e389b5b81c7a5a6b0eb3fc6ea2e2f5c86d39d18cfe98689c51e89d991633dffc' ),
-			array( 'README.md', 150, 'e3d24f907d2ffd6252f9bdf4dd43d9fbac7bf75ec7f994c140902f8e736c00a3' ),
-			array( 'readme.txt', 270, '38c3cb281414de5247b8938f9de82b3ae24bc8f7b8719cc4b761e1ea8c3bc77d' ),
+			array( 'readme.txt', 314, 'c0dfee3235fdfcc5f671bd3e9d3278177997cb7d8a1a62722aaaf926ee6a3d2d' ),
+			array( 'README.md', 156, '7825edfc9b476e20ec82eaf29c484ec1e9ffe5d4ba007c1bc6804162d0d260bf' ),
+			array( 'readme.txt', 274, '38c3cb281414de5247b8938f9de82b3ae24bc8f7b8719cc4b761e1ea8c3bc77d' ),
 		);
 		foreach ( $lines as list( $file, $line, $sha ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading the plugin's own readme.
@@ -278,7 +279,7 @@ final class MetadataTest extends TestCase {
 		$this->assertSame( 1, preg_match( '/^== Description ==\n(.+?)(?=^== )/ms', $readme, $description ) );
 		$this->assertSame( 1, preg_match( '/^== External Services ==\n(.+?)(?=^== )/ms', $readme, $external ) );
 		$words = count( preg_split( '/\s+/', trim( $description[1] . ' ' . $external[1] ) ) );
-		$this->assertLessThanOrEqual( 2449, $words, 'Description plus External Services is over the wordpress.org cap margin.' );
+		$this->assertLessThanOrEqual( 2490, $words, 'Description plus External Services is over the wordpress.org cap margin.' );
 	}
 
 	/**
@@ -291,6 +292,22 @@ final class MetadataTest extends TestCase {
 		$this->assertSame( 1, preg_match( '/^== Frequently Asked Questions ==\n(.+?)(?=^== )/ms', $readme, $faq ) );
 		$words = count( preg_split( '/\s+/', trim( $faq[1] ) ) );
 		$this->assertLessThanOrEqual( 4900, $words, 'The FAQ is within 100 words of the wordpress.org cap.' );
+	}
+
+	/**
+	 * Turning the web address setting off does not get an app past a firewall: the same app's
+	 * registration is refused too. The answer names every address the host has to allow.
+	 */
+	public function test_readmes_name_the_addresses_a_firewall_must_allow(): void {
+		foreach ( array( 'readme.txt', 'README.md' ) as $file ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$text = (string) file_get_contents( AAFM_PLUGIN_DIR . $file );
+			$this->assertSame( 1, preg_match( '/An app shows a 403 error before the approval page appears\.[^\n]*\n\n([^\n]+)/', $text, $answer ), $file );
+			foreach ( array( '/?aafm_oauth=authorize', '/wp-json/agent-abilities-for-mcp/', 'wp-login.php', 'allow a web address inside requests', 'keep the firewall\'s other rules on', 'it stops every connection until you resume' ) as $needle ) {
+				$this->assertStringContainsString( $needle, $answer[1], $file );
+			}
+			$this->assertStringNotContainsString( 'turn off', $answer[1], $file );
+		}
 	}
 
 	public function test_readme_ability_counts_are_not_drifted(): void {

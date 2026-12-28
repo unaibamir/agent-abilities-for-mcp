@@ -1896,6 +1896,31 @@ function aafm_acf_write_field( string $field_key, $value, $selector ): array {
 }
 
 /**
+ * Run an SEO plugin's save so that its own sanitize_text_field() leaves our percent codes alone.
+ *
+ * Yoast SEO and AIOSEO clean each text field again while saving and would cut %%category%% or 25%ca
+ * from it. Only text that aafm_sanitize_plain_text() would not change is kept; every other value gets
+ * the plugin's own cleaning.
+ *
+ * @param array<int|string,mixed> $values The values being saved.
+ * @param callable                $write  The save.
+ * @return mixed What the save returns.
+ */
+function aafm_with_percent_codes_kept( array $values, callable $write ) {
+	$kept = array_filter(
+		$values,
+		static fn( $value ): bool => is_string( $value ) && false !== strpos( $value, '%' ) && aafm_sanitize_plain_text( $value ) === $value
+	);
+	$keep = static fn( $filtered, $raw ) => in_array( $raw, $kept, true ) ? $raw : $filtered;
+	add_filter( 'sanitize_text_field', $keep, PHP_INT_MAX, 2 );
+	try {
+		return $write();
+	} finally {
+		remove_filter( 'sanitize_text_field', $keep, PHP_INT_MAX );
+	}
+}
+
+/**
  * Save a post's AIOSEO fields through AIOSEO's own Post::savePost() and log its outcome.
  *
  * A patch key outside the keys the aioseo-update-post ability builds refuses the call before
@@ -1922,7 +1947,7 @@ function aafm_aioseo_write( int $post_id, array $data ): array {
 	}
 
 	$class    = AAFM_AIOSEO_MODEL;
-	$returned = $class::savePost( $post_id, $data );
+	$returned = aafm_with_percent_codes_kept( $data, static fn() => $class::savePost( $post_id, $data ) );
 	$result   = array(
 		'status'   => null === $returned ? AAFM_WRITE_ACCEPTED : AAFM_WRITE_REFUSED,
 		'returned' => $returned,
@@ -1936,11 +1961,12 @@ function aafm_aioseo_write( int $post_id, array $data ): array {
  * outcome per field.
  *
  * A field outside the address fields, latitude and longitude refuses the whole call before any
- * save. geodir_save_post_meta() concatenates its value into raw SQL, so every address value is
- * sanitized and escaped here, and latitude and longitude are cast to floats. The function returns
- * nothing on the write path whether its query succeeded or not, and false only for a missing
- * column or table, so a field is accepted unless the call returned false. The ability's own
- * read-back still decides its response.
+ * save. Before 2.8.202 geodir_save_post_meta() joined its value into raw SQL, so there the address
+ * values are escaped here. That release prepares the value itself and brought
+ * geodir_save_post_meta_scalar(), which tells the two apart; a second escape would store O\'Brien.
+ * Latitude and longitude are cast to floats. The older function returns nothing on the write path
+ * whether its query succeeded or not, so a field is accepted unless the call returned false. The
+ * ability's own read-back still decides its response.
  *
  * @param int                 $post_id Listing post id.
  * @param array<string,mixed> $fields  Field => raw value, in write order.
@@ -1972,8 +1998,13 @@ function aafm_geodir_write( int $post_id, array $fields ): array {
 	$any_accepted = false;
 	$first_bad    = null;
 	foreach ( $fields as $field => $value ) {
-		$field    = (string) $field;
-		$prepared = in_array( $field, $address, true ) ? esc_sql( aafm_sanitize_plain_text( (string) $value ) ) : (float) $value;
+		$field = (string) $field;
+		if ( in_array( $field, $address, true ) ) {
+			$prepared = aafm_sanitize_plain_text( (string) $value );
+			$prepared = function_exists( 'geodir_save_post_meta_scalar' ) ? $prepared : esc_sql( $prepared );
+		} else {
+			$prepared = (float) $value;
+		}
 		$returned = geodir_save_post_meta( $post_id, $field, $prepared );
 		$entry    = array(
 			'status'   => false === $returned ? AAFM_WRITE_REFUSED : AAFM_WRITE_ACCEPTED,
@@ -2369,8 +2400,9 @@ function aafm_activity_log_write_outcome( array $result, array $target ): void {
 	// administrator-level agent when alerts fire. They hold no setting an owner chose; the
 	// aafm_notifications settings row is the one that stays logged. The first-call flag is the same
 	// kind of bookkeeping: set during an agent's first call or a Dashboard visit, it is not a setting
-	// the agent or the admin changed.
-	if ( 'option' === ( $target['kind'] ?? null ) && in_array( $target['key'] ?? null, array( 'aafm_notify_pending', 'aafm_notify_queue', 'aafm_first_call_recorded' ), true ) ) {
+	// the agent or the admin changed. So is the result of the check for outside addresses, which runs with
+	// every "Check my connection" and in the daily clean-up; a result that cannot be saved has its own row.
+	if ( 'option' === ( $target['kind'] ?? null ) && in_array( $target['key'] ?? null, array( 'aafm_notify_pending', 'aafm_notify_queue', 'aafm_first_call_recorded', 'aafm_oauth_cimd_health' ), true ) ) {
 		return;
 	}
 

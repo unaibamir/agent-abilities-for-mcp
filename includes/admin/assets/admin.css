@@ -20,6 +20,12 @@
 
 :root {
   --aafm-surface:#fff; --aafm-surface-2:#f6f7f7; --aafm-text:#1d2327;
+  /* Brand navy: headings, the page header and the wizard header. */
+  --aafm-heading:#10263a;
+  /* The chosen view: active tab, sub-tab and filter. An action button keeps the accent. */
+  --aafm-selected:var(--aafm-heading);
+  /* Light blue, for icons, lines and focus on navy. */
+  --aafm-accent-on-navy:#72aee6;
   --aafm-text-muted:#50575e; --aafm-text-subtle:#646970;
   --aafm-border:#dcdcde; --aafm-border-strong:#c3c4c7;
   --aafm-accent:#2271b1; --aafm-accent-hover:#135e96; --aafm-accent-tint:#f0f6fc;
@@ -61,6 +67,68 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
   --aafm-accent-text: var(--wp-admin-theme-color-darker-10, #135e96);
   --aafm-accent-active: var(--wp-admin-theme-color-darker-20, #0a4b78);
   --aafm-accent-rgb: var(--wp-admin-theme-color--rgb, 34, 113, 177);
+  --aafm-heading: var(--aafm-text);
+  --aafm-selected: var(--aafm-accent);
+  --aafm-accent-on-navy: var(--aafm-surface);
+}
+
+/* Beats core's bare h1 to h4 colour, and loses to any heading rule that sets its own. */
+.aafm-wrap :where(h1, h2, h3, h4):where(:not(.notice *, .updated *, .error *)) {
+	color: var(--aafm-heading);
+}
+
+/* Plain links take the plugin accent, not core's scheme blue. Loses to any link rule with a class,
+   and leaves other plugins' notices alone. */
+.aafm-wrap a:where(:not([class], .notice *, .updated *, .error *)) {
+	color: var(--aafm-accent-text);
+
+	&:hover,
+	&:focus { color: var(--aafm-accent-active); }
+}
+
+/* The page is two wrappers: the header, then the tabs. Notices from WordPress and other plugins
+   print between them, and core's script moves most of them to the top of the second one. Their
+   outer margins are set so they line up with the cards, and they keep core's own colours.
+   !important beats the inline margins some banners carry. admin.js marks a pop-up printed there
+   as .aafm-floating, which keeps its own place. The gaps collapse: 18px after the header and
+   before the tabs, 8px between. */
+body {
+	/* Core's own colours, kept from before .aafm-wrap re-points them, for the notices inside it. */
+	--aafm-core-theme: var(--wp-admin-theme-color);
+	--aafm-core-theme-10: var(--wp-admin-theme-color-darker-10);
+	--aafm-core-theme-20: var(--wp-admin-theme-color-darker-20);
+}
+.aafm-head-wrap {
+	margin-block-end: 18px;
+
+	~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {
+		margin-block: var(--aafm-space-2) !important;
+		margin-inline: 2px 20px !important;
+	}
+}
+.aafm-page-wrap {
+	margin-block-start: var(--aafm-space-2);
+
+	&.aafm-wrap > :is(.notice, .updated, .error) {
+		--wp-admin-theme-color: var(--aafm-core-theme);
+		--wp-admin-theme-color-darker-10: var(--aafm-core-theme-10);
+		--wp-admin-theme-color-darker-20: var(--aafm-core-theme-20);
+		margin-block: var(--aafm-space-2);
+		margin-inline: 0;
+		color: #3c434a;
+	}
+
+	/* Takes no room, so the gaps on both sides of it collapse. */
+	> .wp-header-end {
+		margin: 0;
+		border: 0;
+		overflow: visible;
+	}
+}
+@media screen and (max-width: 782px) {
+	.aafm-head-wrap ~ div:not(.wrap, .clear, .screen-reader-text, .aafm-floating) {
+		margin-inline: 0 12px !important;
+	}
 }
 
 /* Shared disclosure chevron: the solid-triangle affordance every <details>/<summary>
@@ -123,8 +191,17 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	.aafm-page-head {
 		display: flex;
 		align-items: flex-start;
-		gap: 16px;
-		margin-block-end: 4px;
+		gap: var(--aafm-space-4);
+		padding: var(--aafm-space-5) var(--aafm-space-6);
+		border-radius: var(--aafm-radius);
+		background: var(--aafm-heading);
+		--aafm-ring: 0 0 0 2px var(--aafm-accent-on-navy);
+
+		.aafm-page-head-logo {
+			flex: 0 0 auto;
+			inline-size: 44px;
+			block-size: 44px;
+		}
 
 		.title-wrap {
 			flex: 1 1 20rem;
@@ -137,10 +214,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			margin: 0 0 4px;
 			letter-spacing: -0.01em;
 			padding: 0;
+			color: var(--aafm-surface);
 		}
 
 		.aafm-page-lede {
-			color: var(--aafm-text-muted);
+			color: color-mix( in srgb, var(--aafm-surface) 80%, var(--aafm-heading) );
 			margin: 0;
 			max-inline-size: 70ch;
 		}
@@ -185,7 +263,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			gap: 6px;
 			max-inline-size: 100%;
 			padding-block: var(--aafm-space-1);
-			color: var(--aafm-text-muted);
+			color: color-mix( in srgb, var(--aafm-surface) 88%, var(--aafm-heading) );
 			text-decoration: none;
 			font-weight: 500;
 			font-size: var(--aafm-fs-base);
@@ -196,12 +274,13 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 				flex: 0 0 auto;
 				inline-size: 16px;
 				block-size: 16px;
-				opacity: 0.85;
+				color: var(--aafm-accent-on-navy);
 			}
 
 			&:hover,
 			&:focus {
-				color: var(--aafm-accent-text);
+				color: var(--aafm-surface);
+				text-decoration: underline;
 			}
 
 			&:focus-visible {
@@ -242,6 +321,12 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		&:focus-visible {
 			outline: none;
 			box-shadow: var(--aafm-ring);
+		}
+
+		/* Nothing to do yet, or waiting on its request. */
+		&[disabled] {
+			opacity: 0.5;
+			cursor: default;
 		}
 	}
 
@@ -351,16 +436,17 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		}
 	}
 
-	/* Disclosure summaries take the same focus ring as buttons and tabs, not the browser outline. */
-	summary:focus-visible {
+	/* Disclosure summaries and the panel of a tab take the same focus ring as buttons and tabs. */
+	summary:focus-visible,
+	.aafm-subject-panel:focus-visible {
 		outline: none;
 		box-shadow: var(--aafm-ring);
 	}
 
 	select {
 		font-family: inherit;
-		/* Room for core's chevron, as core's own select padding leaves. */
-		padding-inline-end: var(--aafm-space-6);
+		/* Room for core's chevron, so a long option never runs under it. */
+		padding-inline-end: calc( var(--aafm-space-6) + var(--aafm-space-2) );
 	}
 
 	/* Textareas size by rows, not the fixed control height; they still share the
@@ -497,6 +583,13 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		padding-block: 14px;
 		padding-inline: var(--aafm-space-5);
 		border-block-end: 1px solid var(--aafm-border);
+		border-start-start-radius: calc( var(--aafm-radius) - 1px );
+		border-start-end-radius: calc( var(--aafm-radius) - 1px );
+		background: var(--aafm-accent-tint);
+
+		/* The tint pill would vanish on the tinted head. */
+		> .aafm-pill-info,
+		> .aafm-pill-neutral { background: var(--aafm-surface); }
 
 		h2,
 		.aafm-card-head-title {
@@ -528,7 +621,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		.icon,
 		.aafm-card-head-ic {
 			display: flex;
-			color: var(--aafm-text-subtle);
+			color: var(--aafm-accent-text);
 
 			.dashicons,
 			svg {
@@ -595,7 +688,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 		.stat-ic {
 			display: flex;
-			color: var(--aafm-border-strong);
+			color: var(--aafm-accent-text);
 
 			.dashicons,
 			svg {
@@ -608,6 +701,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		.stat-value {
 			font-size: var(--aafm-stat-value-size);
 			font-weight: 600;
+			color: var(--aafm-heading);
 			letter-spacing: -0.02em;
 
 			small {
@@ -848,7 +942,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			margin: 0;
 			padding: 10px 14px;
 			border: 0;
-			border-block-end: 2px solid transparent;
+			border-block-end: 3px solid transparent;
 			background: transparent;
 			color: var(--aafm-text-muted);
 			text-decoration: none;
@@ -896,10 +990,14 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		.nav-tab-active,
 		.nav-tab-active:hover,
 		.nav-tab-active:focus {
-			color: var(--aafm-accent-text);
+			color: var(--aafm-selected);
 			border-block-end-color: var(--aafm-accent);
+			border-start-start-radius: var(--aafm-radius-sm);
+			border-start-end-radius: var(--aafm-radius-sm);
 			font-weight: 600;
-			background: transparent;
+			background: var(--aafm-surface);
+
+			svg { color: var(--aafm-accent-text); opacity: 1; }
 		}
 	}
 
@@ -947,11 +1045,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 			&.current,
 			&.is-active {
-				background: var(--aafm-accent);
-				border-color: var(--aafm-accent);
+				background: var(--aafm-selected);
+				border-color: var(--aafm-selected);
 				color: #fff;
 
-				.count { color: rgba(255, 255, 255, 0.85); }
+				.count { color: inherit; }
 			}
 		}
 	}
@@ -1197,7 +1295,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 		&:last-child { border-block-end: 0; }
 
-		&:hover { background: var(--aafm-surface-2); }
+		&:hover { background: var(--aafm-accent-tint); }
 
 		.aafm-switch { margin-block-start: 1px; }
 
@@ -1379,8 +1477,8 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			color: var(--aafm-text-subtle);
 
 			&.is-active {
-				background: var(--aafm-accent);
-				border-color: var(--aafm-accent);
+				background: var(--aafm-selected);
+				border-color: var(--aafm-selected);
 				color: #fff;
 			}
 		}
@@ -1423,6 +1521,9 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			display: flex;
 			flex-direction: column;
 			gap: 12px;
+
+			/* The gap is the only spacing between the cards. */
+			> .aafm-card { margin-block: 0; }
 		}
 
 		.aafm-integration-note {
@@ -1471,6 +1572,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 					margin-inline-start: 4px;
 				}
 
+				/* A closed card is a plain row; the tint marks an open one. */
+				details:not([open]) > & { background: none; border-block-end-color: transparent; }
+
+				details:not([open]) > & > .aafm-pill-neutral { background: var(--aafm-surface-2); }
+
 				/* The status pill follows the name; only the count takes the auto margin, so every
 				   row's pill sits the same gap after its name instead of splitting the free space. */
 				> .aafm-pill { margin-inline-start: 0; }
@@ -1490,9 +1596,6 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 				   interaction, rather than muting each control. The header (summary) stays at
 				   full strength so the plugin name, status, and counts read clearly, while
 				   everything the plugin would unlock stays legible underneath. */
-				/* Head pills only: a pill in the body is already under the body's 0.5. */
-				> summary .aafm-pill { opacity: 0.7; }
-
 				.aafm-integration-body {
 					opacity: 0.5;
 					pointer-events: none;
@@ -1537,6 +1640,15 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		   trap as .aafm-pager and the rest of this file: an author-stylesheet `display: flex`
 		   beats the user-agent's `[hidden] { display: none }` regardless of specificity. */
 		&[hidden] { display: none; }
+	}
+
+	/* The browser scrolls to a control that gets the focus: stop clear of the save bar and its ring. */
+	:is(a, button, input, select, textarea, summary) {
+		scroll-margin-block-end: 76px;
+	}
+
+	.aafm-savebar :is(a, button, input) {
+		scroll-margin-block-end: 0;
 	}
 
 	/* ---------- Settings rows ---------- */
@@ -1657,6 +1769,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		border-color: var(--aafm-red);
 
 		.aafm-card-head {
+			background: var(--aafm-red-tint);
 			border-block-end-color: color-mix( in srgb, var(--aafm-red) 25%, var(--aafm-border) );
 
 			.icon,
@@ -1696,6 +1809,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			padding-block: 14px;
 			padding-inline: var(--aafm-space-5);
 			border-block-end: 1px solid var(--aafm-border);
+			background: var(--aafm-accent-tint);
 			cursor: pointer;
 			list-style: none;
 			user-select: none;
@@ -1731,7 +1845,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			}
 		}
 
-		&:not([open]) .aafm-setup-top { border-block-end: 0; }
+		&:not([open]) .aafm-setup-top { border-block-end: 0; background: var(--aafm-surface); }
 
 		.aafm-setup-count {
 			color: var(--aafm-text-subtle);
@@ -1942,7 +2056,8 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			}
 		}
 
-		.aafm-log-summary-note {
+		/* Outranks the closing-note rule of .aafm-card-desc, which drops the gap below. */
+		.aafm-log-summary-note.aafm-card-desc:not(:first-child) {
 			margin-block-end: var(--aafm-space-4);
 		}
 
@@ -2074,11 +2189,6 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			.aafm-pager-status { margin-inline-end: auto; }
 
 			a.aafm-btn { text-decoration: none; }
-		}
-
-		.aafm-btn[disabled] {
-			opacity: 0.5;
-			cursor: default;
 		}
 	}
 
@@ -2329,10 +2439,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	.aafm-status {
 		font-weight: 600;
 
-		&.aafm-status-denied { color: #b32d2e; }
-		&.aafm-status-error { color: #8a6d00; }
-		&.aafm-status-success { color: #1a7f37; }
-		&.aafm-status-started { color: #646970; }
+		/* Inside a pill the pill's own colour says what happened. */
+		&:not(.aafm-pill).aafm-status-denied { color: var(--aafm-red-text); }
+		&:not(.aafm-pill).aafm-status-error { color: var(--aafm-amber-text); }
+		&:not(.aafm-pill).aafm-status-success { color: var(--aafm-green-text); }
+		&:not(.aafm-pill).aafm-status-started { color: var(--aafm-text-subtle); }
 	}
 
 	/* One save affordance across every form tab: whether the Save sits in the sticky
@@ -2591,13 +2702,43 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			gap: 10px;
 		}
 
+		/* The status filter of the log stays inside its card, and longer translations wrap. */
+		.aafm-activity-toolbar .aafm-seg {
+			flex-wrap: wrap;
+			block-size: auto;
+			max-inline-size: 100%;
+			min-block-size: var(--aafm-control-h);
+
+			.aafm-seg-btn {
+				min-block-size: 26px;
+				padding-inline: var(--aafm-space-2);
+			}
+		}
+
 		/* Phones: the head becomes a column (title, pills, links), so the pills and links go
 		   under the title instead of squeezing it. The tab strip needs nothing here: it is one
 		   scrolling row at every width. */
 		.aafm-page-head {
 			flex-direction: column;
+			position: relative;
+			padding: var(--aafm-space-4);
 
 			.title-wrap { flex-basis: auto; }
+
+			/* The logo sits on the title's line, so the header stays short. */
+			.aafm-page-head-logo {
+				position: absolute;
+				inset-block-start: var(--aafm-space-4);
+				inset-inline-start: var(--aafm-space-4);
+				inline-size: 32px;
+				block-size: 32px;
+			}
+
+			h1 {
+				padding-inline-start: 40px;
+				font-size: var(--aafm-fs-xl);
+				line-height: 32px;
+			}
 
 			.aafm-page-head-side { align-items: flex-start; }
 
@@ -2631,7 +2772,20 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	}
 
 	.aafm-table-wrap {
+		position: relative;
 		overflow-x: auto;
+	}
+
+	.widefat {
+		border-color: var(--aafm-border);
+
+		thead :is(th, td) {
+			/* An image, so the pinned column on phones keeps its solid colour underneath. */
+			background-image: linear-gradient( var(--aafm-accent-tint), var(--aafm-accent-tint) );
+			border-block-end-color: var(--aafm-border);
+			color: var(--aafm-heading);
+			font-weight: 600;
+		}
 	}
 
 	/* Activity log: fixed columns that share the viewport, long values (JSON detail, argument
@@ -2734,7 +2888,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		}
 
 		/* Transparent rather than removed, so a closed card's head keeps the same height. */
-		&:not([open]) > summary { border-block-end-color: transparent; }
+		&:not([open]) > summary { border-block-end-color: transparent; background: none; }
 
 		.aafm-section-body {
 			padding-block: 18px;
@@ -2838,8 +2992,17 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			color: var(--aafm-text-subtle);
 		}
 
-		/* The id is already shortened, so keep it on one line instead of letting it wrap per character. */
+		/* A long host name under an app's name breaks instead of widening the table past its card. */
+		.aafm-app-host {
+			overflow-wrap: anywhere;
+		}
+
+		/* The id is already shortened, so keep it on one line instead of letting it wrap per character.
+		   A host name can still be long; the title and the Copy button hold the full id. */
 		.aafm-client-id-cell code {
+			max-inline-size: 14em;
+			overflow: hidden;
+			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
 
@@ -2853,7 +3016,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 					position: sticky;
 					inset-inline-end: 0;
 					z-index: 1;
-					background: var(--aafm-surface);
+					background-color: var(--aafm-surface);
 					box-shadow: -1px 0 0 var(--aafm-border);
 				}
 
@@ -2887,12 +3050,6 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 		.aafm-playbook-actions {
 			white-space: nowrap;
-		}
-
-		/* A starter already added, or a button waiting on its request. */
-		.aafm-btn[disabled] {
-			opacity: 0.5;
-			cursor: default;
 		}
 
 		.aafm-table-wrap,
@@ -2960,7 +3117,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 					position: sticky;
 					inset-inline-end: 0;
 					z-index: 1;
-					background: var(--aafm-surface);
+					background-color: var(--aafm-surface);
 					box-shadow: -1px 0 0 var(--aafm-border);
 				}
 
@@ -3057,6 +3214,9 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	.aafm-allowlist-card {
 		.aafm-allowlist-table {
 			margin-block-end: 8px;
+
+			/* The whole ID of a removed app. */
+			code { overflow-wrap: anywhere; }
 		}
 
 		/* No-JS-yet fallback text (aafm_render_allowlist_section()'s data shell), replaced by
@@ -3152,6 +3312,12 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 			> .aafm-codeblock { margin-block-start: 8px; }
 		}
 
+		/* The picker labels stand clear of the control below and the one above. */
+		.aafm-stat-label {
+			margin-block: var(--aafm-space-3) var(--aafm-space-2);
+			font-weight: 600;
+		}
+
 		/* OAuth client picker (reuses .aafm-connect-controls layout) */
 		.aafm-oauth-picker {
 			margin-block: 12px 16px;
@@ -3226,9 +3392,10 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 
 /* ---- Header ---- */
 	& .aafm-qc-head {
+		--qc-on-navy-muted: color-mix( in srgb, var(--aafm-surface) 80%, var(--aafm-heading) );
+		--aafm-ring: 0 0 0 2px var(--aafm-accent-on-navy);
 		padding: 20px 24px 18px;
-		background: linear-gradient(180deg, var(--aafm-surface) 0%, var(--qc-surface-3) 100%);
-		border-bottom: 1px solid var(--aafm-border);
+		background: var(--aafm-heading);
 	}
 	& .aafm-qc-brandrow {
 		display: flex;
@@ -3237,27 +3404,19 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		margin-block-end: 14px;
 	}
 	& .aafm-qc-brandmark {
-		width: 34px;
-		height: 34px;
 		flex: 0 0 auto;
-		border-radius: 9px;
-		background: var(--qc-accent-tint);
-		border: 1px solid #cfe0f2;
-		display: grid;
-		place-items: center;
-		color: var(--aafm-accent-text);
 	}
-	& .aafm-qc-brandmark svg { width: 21px; height: 21px; display: block; }
+	& .aafm-qc-brandmark svg { width: 24px; height: 24px; display: block; }
 	& .aafm-qc-brandtext {
 		font-weight: 600;
 		font-size: 13.5px;
-		color: var(--aafm-text);
+		color: var(--aafm-surface);
 	}
 	& .aafm-qc-brandtext small {
 		display: block;
 		font-weight: 400;
 		font-size: 11.5px;
-		color: var(--aafm-text-subtle);
+		color: var(--qc-on-navy-muted);
 		margin-top: 1px;
 	}
 	& .aafm-qc-close {
@@ -3267,17 +3426,17 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		border-radius: 6px;
 		border: 1px solid transparent;
 		background: transparent;
-		color: var(--aafm-text-subtle);
+		color: var(--qc-on-navy-muted);
 		cursor: pointer;
 		display: grid;
 		place-items: center;
 		transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 	}
 	& .aafm-qc-close:hover {
-		background: var(--aafm-surface-2);
-		color: var(--aafm-text);
-		border-color: var(--aafm-border);
+		color: var(--aafm-surface);
+		border-color: currentColor;
 	}
+	& .aafm-qc-close:focus-visible { outline: none; box-shadow: var(--aafm-ring); }
 	& .aafm-qc-close svg { width: 16px; height: 16px; }
 
 	& .aafm-qc-head h1 {
@@ -3286,11 +3445,11 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		font-size: 21px;
 		line-height: 1.25;
 		font-weight: 600;
-		color: var(--aafm-text);
+		color: var(--aafm-surface);
 	}
 	& .aafm-qc-lede {
 		margin: 0;
-		color: var(--aafm-text-muted);
+		color: var(--qc-on-navy-muted);
 		font-size: 13.5px;
 		max-inline-size: 60ch;
 	}
@@ -3302,14 +3461,14 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		justify-content: space-between;
 		margin-block-end: 7px;
 	}
-	& .aafm-qc-count { font-size: 12px; font-weight: 600; color: var(--aafm-text-muted); }
-	& .aafm-qc-count b { color: var(--aafm-accent-text); font-variant-numeric: tabular-nums; }
+	& .aafm-qc-count { font-size: 12px; font-weight: 600; color: var(--qc-on-navy-muted); }
+	& .aafm-qc-count b { color: var(--aafm-accent-on-navy); font-variant-numeric: tabular-nums; }
 	& .aafm-qc-meter-track { display: flex; gap: 5px; }
 	& .aafm-qc-seg {
 		flex: 1;
 		height: 6px;
 		border-radius: var(--aafm-radius-pill);
-		background: var(--aafm-border);
+		background: color-mix( in srgb, var(--aafm-surface) 24%, var(--aafm-heading) );
 		overflow: hidden;
 		position: relative;
 	}
@@ -3318,7 +3477,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		position: absolute;
 		inset: 0;
 		border-radius: var(--aafm-radius-pill);
-		background: linear-gradient(90deg, var(--aafm-accent), var(--aafm-accent-hover));
+		background: var(--aafm-accent-on-navy);
 		transform: scaleX(0);
 		transform-origin: left;
 		transition: transform 0.4s var(--qc-ease);
@@ -3338,7 +3497,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	}
 	& .aafm-qc-job:last-child { margin-block-end: 0; }
 	& .aafm-qc-job.is-current { border-color: var(--aafm-accent); box-shadow: 0 0 0 1px var(--aafm-accent), var(--aafm-shadow-md); }
-	& .aafm-qc-job.is-todo { opacity: 0.62; }
+	& .aafm-qc-job.is-todo { background: var(--qc-surface-3); }
 	& .aafm-qc-job.is-done { background: var(--qc-surface-3); }
 
 	& .aafm-qc-job-head {
@@ -3669,15 +3828,15 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 /* ---- Success receipt ---- */
 	& .aafm-qc-success { display: none; padding: 38px 30px 34px; text-align: center; position: relative; }
 	& .aafm-qc-success.is-shown { display: block; animation: aafmQcFade 0.5s var(--qc-ease) both; }
-	& .aafm-qc-bigshield {
+	& .aafm-qc-biglogo {
 		display: block;
 		width: 74px;
 		height: 74px;
 		margin: 0 auto 6px;
-		animation: aafmQcShield 0.6s var(--qc-ease) both 0.05s;
+		animation: aafmQcLogo 0.6s var(--qc-ease) both 0.05s;
 	}
-	& .aafm-qc-bigshield svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgba(34, 113, 177, 0.32)); }
-	& .aafm-qc-success h2 { margin: 8px 0 6px; font-size: 23px; font-weight: 600; color: var(--aafm-text); }
+	& .aafm-qc-biglogo svg { width: 100%; height: 100%; }
+	& .aafm-qc-success h2 { margin: 8px 0 6px; font-size: 23px; font-weight: 600; color: var(--aafm-heading); }
 	& .aafm-qc-success > p { margin: 0 auto; color: var(--aafm-text-muted); max-inline-size: 44ch; font-size: 14px; }
 	& .aafm-qc-receipt {
 		margin: 20px auto 0;
@@ -3724,7 +3883,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	@media (prefers-reduced-motion: reduce) {
 		& .aafm-qc-modal,
 		& .aafm-qc-success.is-shown,
-		& .aafm-qc-bigshield { animation: none; }
+		& .aafm-qc-biglogo { animation: none; }
 		& .aafm-qc-confetti { display: none; }
 		& .aafm-qc-success.is-shown .aafm-qc-confetti-svg { display: block; }
 	}
@@ -3740,7 +3899,7 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 	to { opacity: 1; transform: none; }
 }
 
-@keyframes aafmQcShield {
+@keyframes aafmQcLogo {
 	0% { transform: scale(0.5); opacity: 0; }
 	60% { transform: scale(1.06); }
 	100% { transform: scale(1); opacity: 1; }
@@ -3777,9 +3936,35 @@ body:is(.admin-color-light, .admin-color-blue, .admin-color-coffee, .admin-color
 		outline-offset: -2px;
 	}
 
+	/* The navy headers lose their background here, so the light logo brings its own. */
+	.aafm-wrap .aafm-page-head-logo,
+	.aafm-qc-overlay .aafm-qc-brandmark svg {
+		forced-color-adjust: none;
+		background: var(--aafm-heading);
+		border-radius: var(--aafm-radius-sm);
+	}
+
+	/* A transparent border is painted here, which would underline every tab as if it were current. */
+	.aafm-wrap .nav-tab-wrapper .nav-tab:not(.nav-tab-active) {
+		border-block-end-color: Canvas;
+	}
+
+	/* What is chosen is told by its background elsewhere, and that is gone here. */
+	.aafm-wrap :is(.aafm-subject-tabs, .aafm-subtabs) :is(.is-active, .current),
+	.aafm-wrap .aafm-filter-btn.is-active,
 	.aafm-wrap .aafm-client.on,
 	.aafm-qc-overlay .aafm-client.on {
 		border-style: dashed;
+	}
+
+	.aafm-wrap .aafm-seg :is(.on, .is-active) {
+		outline: 1px dashed;
+		outline-offset: -2px;
+	}
+
+	/* A switch is painted with backgrounds only, so it keeps its own colours. */
+	.aafm-wrap .aafm-switch-track {
+		forced-color-adjust: none;
 	}
 
 	/* Every switch (including the wizard's, which is .aafm-switch--lg) hides its real

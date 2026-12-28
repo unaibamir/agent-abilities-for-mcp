@@ -74,8 +74,8 @@ class DirtyBaselineScriptTest extends TestCase {
 		$js = (string) file_get_contents( AAFM_PLUGIN_DIR . 'includes/admin/assets/admin.js' );
 
 		$this->assertDoesNotMatchRegularExpression( '/(siteBrief|allowlist)\.value\s*=\s*json/', $js, 'Settings must not assign a server value straight to the control.' );
-		$this->assertDoesNotMatchRegularExpression( '/dcr\.checked\s*=\s*Boolean/', $js, 'The lifetimes card must not assign the server value straight to the switch.' );
-		foreach ( array( 'siteBrief', 'allowlist', 'dcr' ) as $control ) {
+		$this->assertDoesNotMatchRegularExpression( '/(dcr|cimd)\.checked\s*=\s*Boolean/', $js, 'The lifetimes card must not assign the server value straight to the switch.' );
+		foreach ( array( 'siteBrief', 'allowlist', 'dcr', 'cimd' ) as $control ) {
 			$this->assertMatchesRegularExpression( '/this\.#applyServerValue\( sent, ' . $control . ',/', $js, "$control must apply the server value through the guard." );
 		}
 		$this->assertMatchesRegularExpression( '/#applyServerValue\( sent, control, value \) \{\s*if \( this\.#controlValue\( control \) === sent\.get\( control \) \) \{/', $js );

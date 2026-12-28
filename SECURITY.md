@@ -17,4 +17,11 @@ To make triage faster, include what you can: the affected version, what the issu
 
 You'll get an acknowledgement within a few days, then an assessment and coordination on a fix and a disclosure timeline. Reporters who want credit get it once the fix ships.
 
-The plugin has two outbound network paths and no telemetry: the Connection tab's reachability check against your own site, and the upload-media-from-url ability fetching a URL an agent supplies, which stays off until you enable it. It stores OAuth 2.1 credentials as SHA-256 hashes in its own tables. Reports most often land on capability checks, input handling, the OAuth flow, or the SSRF hardening around that URL fetch.
+The plugin has four outbound network paths and no telemetry:
+
+- The Connection tab's checks against your own site.
+- The upload-media-from-url ability, which fetches a URL an agent supplies. It stays off until you enable it.
+- With OAuth and "Let apps identify themselves with a web address" on, reading the public details of an app that uses a web address as its ID. This happens only when a signed-in user opens or approves that app's approval page.
+- With OAuth and "Let apps identify themselves with a web address" on, a request to api.wordpress.org that finds out whether the site can reach outside addresses.
+
+It stores OAuth 2.1 credentials as SHA-256 hashes in its own tables. Reports most often land on capability checks, input handling, the OAuth flow, or the SSRF hardening around the two fetches of an address someone else supplies: the agent's URL and the app's web address. Both refuse private and reserved addresses and follow no redirects.

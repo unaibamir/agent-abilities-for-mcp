@@ -126,6 +126,26 @@ final class UndoHonestyTest extends UndoTestCase {
 		$this->assertSame( 'new', get_post_meta( $post, 'aafm_note', true ) );
 	}
 
+	public function test_undo_brings_percent_codes_back_past_a_plugins_text_cleaning(): void {
+		$post = self::factory()->post->create();
+		add_post_meta( $post, 'aafm_note', '%%category%% 25%ca' );
+		// Yoast SEO attaches such a cleaner to each of its fields.
+		add_filter( 'sanitize_post_meta_aafm_note', 'sanitize_text_field' );
+		$change = $this->change_from(
+			'aafm/update-post-meta',
+			array(
+				'post_id'  => $post,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a test fixture query on a tiny table.
+				'meta_key' => 'aafm_note',
+				'value'    => 'new',
+			)
+		);
+		$result = aafm_undo_apply( $change, 'owner' );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( '%%category%% 25%ca', get_post_meta( $post, 'aafm_note', true ) );
+	}
+
 	public function test_a_plugin_rewriting_the_restored_row_as_it_is_added_is_never_reported_as_reverted(): void {
 		global $wpdb;
 		$post = self::factory()->post->create();

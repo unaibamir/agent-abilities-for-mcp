@@ -186,6 +186,14 @@ function aafm_oauth_connector_icon( string $client_name, string $redirect_host )
  * @param array<string,mixed> $view View data: client_name, user_login, site_name,
  *                                  action_url, nonce_field (pre-rendered hidden input),
  *                                  and hidden_inputs (string[] of pre-escaped inputs).
+ *                                  Optional: client_source ('registered', the default, or 'metadata'
+ *                                  for an app described by a document at its own address),
+ *                                  client_id_host (the host of that address), copy_used (bool, the
+ *                                  details come from the copy shipped with the plugin), loopback
+ *                                  (bool, the redirect address is on the user's own computer),
+ *                                  older_connection ('admin' or 'user' when the user already approved
+ *                                  an app of the same name, by who may revoke it) and repeat_label
+ *                                  (the access an earlier approval keeps, '' when there is none).
  * @return void
  */
 function aafm_oauth_render_consent_page( array $view ): void {
@@ -198,6 +206,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	$is_admin      = ! array_key_exists( 'is_administrator', $view ) || ! empty( $view['is_administrator'] );
 	$action_url    = isset( $view['action_url'] ) ? (string) $view['action_url'] : '';
 	$nonce_field   = isset( $view['nonce_field'] ) ? (string) $view['nonce_field'] : '';
+	$repeat_label  = isset( $view['repeat_label'] ) ? (string) $view['repeat_label'] : '';
 	$hidden_inputs = isset( $view['hidden_inputs'] ) && is_array( $view['hidden_inputs'] )
 		? $view['hidden_inputs']
 		: array();
@@ -225,19 +234,45 @@ function aafm_oauth_render_consent_page( array $view ): void {
 		'<span class="who">' . esc_html( $user_login ) . '</span>'
 	);
 
+	// Who vouches for the app: nobody. Where its name and address came from differs.
+	$unverified = 'metadata' === ( $view['client_source'] ?? '' )
+		? sprintf(
+			/* translators: %s: host name the app's details were read from, for example claude.ai. */
+			__( 'This app\'s details come from %s. This site has not reviewed it. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' ),
+			(string) ( $view['client_id_host'] ?? '' )
+		)
+		: __( 'This app registered itself and has not been reviewed by anyone. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' );
+
+	if ( 'metadata' === ( $view['client_source'] ?? '' ) ) {
+		if ( ! empty( $view['loopback'] ) ) {
+			$unverified .= ' ' . __( 'If you approve, access goes to a program on this computer.', 'agent-abilities-for-mcp' );
+		}
+		if ( ! empty( $view['copy_used'] ) ) {
+			$unverified .= ' ' . __( 'This site could not read the live details just now, so it used a copy that comes with the plugin and may be out of date.', 'agent-abilities-for-mcp' );
+		}
+	}
+
+	$older = (string) ( $view['older_connection'] ?? '' );
+	if ( 'admin' === $older ) {
+		/* translators: %s: app name. */
+		$older = __( 'You already have a connection called %s. This is a new, separate connection. The access level, limits, pause and allowed abilities set for the old one do not apply to this one. If you no longer need the old connection, revoke it on the Connection screen. Any app can use this name, so check where it is sending access.', 'agent-abilities-for-mcp' );
+	} elseif ( '' !== $older ) {
+		/* translators: %s: app name. */
+		$older = __( 'You already have a connection called %s. This is a new, separate connection. The access level, limits, pause and allowed abilities set for the old one do not apply to this one. If you no longer need the old connection, ask a site administrator to revoke it. Any app can use this name, so check where it is sending access.', 'agent-abilities-for-mcp' );
+	}
+
 	// The page's stylesheet lives in assets/consent.css and is linked below under the
 	// consent CSP (style-src 'self'). It is a plain file rather than inline CSS so the
 	// page passes the wp.org "enqueue your resources" check; the consent screen renders
 	// outside wp-admin (custom headers + exit), so admin.css is never enqueued. The token
 	// values in that file stay in lockstep with includes/admin/assets/admin.css (:root).
 
-	// Static inline SVG (no dynamic data). The mark is the plugin's real brand logo, matching the
-	// site favicon exactly (agentabilitieswp.com/favicon.svg): a white shield + check on a solid
-	// brand-blue rounded square. The .mark CSS supplies the sizing and drop shadow.
-	$mark_svg = '<svg class="mark" viewBox="0 0 32 32" role="img" aria-label="' . esc_attr__( 'Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '">'
-		. '<rect width="32" height="32" rx="7" fill="#2271b1"/>'
-		. '<path d="M16 5 7 8.4v6.9c0 5.4 3.7 9.6 9 11.2 5.3-1.6 9-5.8 9-11.2V8.4L16 5Z" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>'
-		. '<path d="m11.6 15.6 3 3 6-6.4" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+	// Static inline SVG (no dynamic data). The mark is the plugin's logo on its navy tile, the
+	// same shapes as the wordpress.org icon. The .mark CSS supplies the sizing.
+	$mark_svg = '<svg class="mark" viewBox="0 0 256 256" role="img" aria-label="' . esc_attr__( 'Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '">'
+		. '<rect width="256" height="256" rx="56" fill="#10263a"/>'
+		. '<path fill="#f0f6fc" d="M51 197.5C47.8 197.5 45.7 194.1 47.1 191.2L112.3 60.9C113.1 59.4 114.6 58.5 116.2 58.5L139.8 58.5C141.4 58.5 142.9 59.4 143.7 60.9L208.9 191.2C210.3 194.1 208.2 197.5 205 197.5L182.8 197.5C181.2 197.5 179.7 196.6 178.9 195.1L129.9 97.1C129.1 95.5 126.9 95.5 126.1 97.1L77.1 195.1C76.3 196.6 74.8 197.5 73.2 197.5Z"/>'
+		. '<path fill="#72aee6" d="M91.9 197.5C89.2 197.5 87.4 194.7 88.6 192.3L120.5 128.6C121.1 127.3 122.3 126.6 123.7 126.6L132.3 126.6C133.7 126.6 134.9 127.3 135.5 128.6L167.4 192.3C168.6 194.7 166.8 197.5 164.1 197.5L143.3 197.5C141.9 197.5 140.6 196.7 140 195.5L129.9 175.3C129.1 173.7 126.9 173.7 126.1 175.3L116 195.5C115.4 196.7 114.1 197.5 112.7 197.5Z"/>'
 		. '</svg>';
 
 	$client_glyph = aafm_oauth_connector_icon( $client_name, $redirect_host );
@@ -246,7 +281,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	$dest_icon    = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z" stroke="#8a2011" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 	$warn_icon    = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l9.5 17H2.5z" stroke="#8a2011" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.6v.1" stroke="#8a2011" stroke-width="1.9" stroke-linecap="round"/></svg>';
 	$tick_svg     = '<span class="tick"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="#00a32a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-	$shield_svg   = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5l8-3z" stroke="#787c82" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+	$foot_logo    = '<svg width="13" height="13" viewBox="0 0 256 256" fill="#787c82" aria-hidden="true"><path d="M20.1 224C16.4 224 14 220.1 15.6 216.8L106.6 34.8C107.5 33.1 109.2 32 111.1 32L144.9 32C146.8 32 148.5 33.1 149.4 34.8L240.4 216.8C242 220.1 239.6 224 235.9 224L205.1 224C203.2 224 201.5 222.9 200.6 221.2L129.8 79.6C129.1 78.1 126.9 78.1 126.2 79.6L55.4 221.2C54.5 222.9 52.8 224 50.9 224Z"/><path d="M84.5 224C81.5 224 79.6 220.9 80.9 218.2L120.9 138.2C121.6 136.9 123 136 124.5 136L131.5 136C133 136 134.4 136.9 135.1 138.2L175.1 218.2C176.4 220.9 174.5 224 171.5 224L147.5 224C146 224 144.6 223.1 143.9 221.8L129.8 193.6C129.1 192.1 126.9 192.1 126.2 193.6L112.1 221.8C111.4 223.1 110 224 108.5 224Z"/></svg>';
 
 	// Governance guarantees: each a bold lead + plain description, both translatable. The delete
 	// guarantee is the one that depends on configuration - thirteen native abilities and any
@@ -261,7 +296,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	);
 
 	echo '<!DOCTYPE html>';
-	echo '<html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '">';
+	echo '<html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '" dir="' . ( is_rtl() ? 'rtl' : 'ltr' ) . '">';
 	echo '<head>';
 	echo '<meta charset="utf-8">';
 	echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
@@ -307,11 +342,11 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	echo '</div>';
 
 	// Destination + unverified-app caution. The redirect host is the single most decision-relevant
-	// fact for the human - it says WHERE approving this sends account access - and the app was
-	// self-registered through public dynamic client registration, so it is flagged as unverified
-	// rather than presented as a vetted integration. Both are plain text (esc_html); the SVGs go
-	// through the SVG kses allowlist. This block is styled by assets/consent.css under the consent
-	// CSP, but the words alone convey the warning even if the stylesheet is blocked.
+	// fact for the human - it says WHERE approving this sends account access - and nobody has
+	// checked the app, whether it registered itself or published its own details, so it is flagged
+	// as unverified rather than presented as a vetted integration. Both are plain text (esc_html);
+	// the SVGs go through the SVG kses allowlist. This block is styled by assets/consent.css under
+	// the consent CSP, but the words alone convey the warning even if the stylesheet is blocked.
 	echo '<div class="destination">';
 	if ( '' !== $redirect_host ) {
 		echo '<div class="dest-line">';
@@ -321,9 +356,13 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	}
 	echo '<p class="unverified">';
 	echo '<span class="badge">' . wp_kses( $warn_icon, aafm_svg_allowed_html() ) . esc_html__( 'Unverified app', 'agent-abilities-for-mcp' ) . '</span> ';
-	echo esc_html__( 'This app registered itself and has not been reviewed by anyone. Approve it only if you started this connection and recognise where it is sending access.', 'agent-abilities-for-mcp' );
+	echo esc_html( $unverified );
 	echo '</p>';
 	echo '</div>';
+
+	if ( '' !== $older ) {
+		echo '<div class="acting">' . wp_kses( $acting_icon, aafm_svg_allowed_html() ) . '<p>' . esc_html( sprintf( $older, $client_name ) ) . '</p></div>';
+	}
 
 	// "Acting as" note.
 	echo wp_kses( '<div class="acting">' . $acting_icon . '<p>' . $acting . '</p></div>', aafm_admin_allowed_html() );
@@ -366,6 +405,9 @@ function aafm_oauth_render_consent_page( array $view ): void {
 	if ( ! empty( $view['renewing'] ) ) {
 		/* translators: %s: access preset name, for example "Read only". */
 		echo '<p class="presets-renew">' . esc_html( sprintf( __( 'This connection ended. Approving renews it with the same access: %s.', 'agent-abilities-for-mcp' ), (string) $view['current_label'] ) ) . '</p>';
+	} elseif ( '' !== $repeat_label ) {
+		/* translators: %s: access preset name, for example "Read only". */
+		echo '<p class="presets-renew">' . esc_html( sprintf( __( 'You approved this app before. It keeps the same access: %s.', 'agent-abilities-for-mcp' ), $repeat_label ) ) . '</p>';
 	} elseif ( ! empty( $view['presets'] ) && is_array( $view['presets'] ) ) {
 		echo '<fieldset class="presets"><legend>' . esc_html__( 'What may this app do?', 'agent-abilities-for-mcp' ) . '</legend>';
 		foreach ( $view['presets'] as $preset ) {
@@ -393,7 +435,7 @@ function aafm_oauth_render_consent_page( array $view ): void {
 
 	echo '</div>'; // .card
 
-	echo '<p class="foot">' . wp_kses( $shield_svg, aafm_svg_allowed_html() ) . esc_html__( 'Secured by Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '</p>';
+	echo '<p class="foot">' . wp_kses( $foot_logo, aafm_svg_allowed_html() ) . esc_html__( 'Secured by Agent Abilities for MCP', 'agent-abilities-for-mcp' ) . '</p>';
 
 	echo '</main>';
 	echo '</body>';

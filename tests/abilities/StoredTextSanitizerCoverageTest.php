@@ -172,12 +172,6 @@ final class StoredTextSanitizerCoverageTest extends TestCase {
 			),
 			'reason' => 'The order status. Both callers (create and update) refuse anything aafm_wc_order_status_valid() does not find in wc_get_order_statuses() before this line runs, so only a registered status slug can reach set_status().',
 		),
-		'includes/abilities/woocommerce/products.php::aafm_wc_attribute_shape::sanitize_text_field' => array(
-			'calls'  => array(
-				'array_map( \'sanitize_text_field\', array_map( \'strval\', $options ) )',
-			),
-			'reason' => 'A read-path shaper: it sanitizes attribute options on the way OUT, assembling the JSON response from an already-stored product. Nothing here writes.',
-		),
 		'includes/abilities/woocommerce/reports.php::aafm_exec_wc_get_sales_report::sanitize_text_field' => array(
 			'calls'  => array(
 				'sanitize_text_field( (string) ( $input[\'end_date\'] ?? gmdate( \'Y-m-d\' ) ) )',
@@ -287,6 +281,12 @@ final class StoredTextSanitizerCoverageTest extends TestCase {
 			),
 			'reason' => 'The eight OAuth authorize parameters. Each is compared rather than displayed: redirect_uri is exact-matched against the client\'s registered URIs, response_type/code_challenge_method/scope against fixed supported sets, client_id is a lookup key, and code_challenge is a PKCE digest that either verifies against the verifier or does not. None is stored prose a person reads.',
 		),
+		'includes/oauth/cimd.php::aafm_oauth_cimd_validate_id::sanitize_text_field' => array(
+			'calls'  => array(
+				'sanitize_text_field( $raw_client_id )',
+			),
+			'reason' => 'Compared with the value itself: a client address that sanitizing would change is refused. The result is never used.',
+		),
 		'includes/oauth/clients.php::aafm_oauth_register_client::sanitize_text_field' => array(
 			'calls'  => array(
 				'array_map( \'sanitize_text_field\', $req[\'grant_types\'] )',
@@ -313,11 +313,18 @@ final class StoredTextSanitizerCoverageTest extends TestCase {
 			),
 			'reason' => 'The multi-line helper\'s own implementation, same reason as its single-line sibling above.',
 		),
-		'includes/text.php::aafm_sanitize_plain_text::sanitize_text_field' => array(
+		'includes/text.php::aafm_sanitize_identifier::sanitize_text_field' => array(
 			'calls'  => array(
 				'sanitize_text_field( $value )',
 			),
-			'reason' => 'The helper\'s own implementation. This IS the chokepoint every stored write is required to route through; the WordPress sanitizer runs here and the invisible-character strip is applied to its result.',
+			'reason' => 'The identifier helper\'s own implementation, which aafm_sanitize_plain_text() is built on. This IS the chokepoint every stored write is required to route through; the WordPress sanitizer runs here and the invisible-character strip is applied to its result.',
+		),
+		'includes/write-contract.php::aafm_with_percent_codes_kept::sanitize_text_field' => array(
+			'calls'  => array(
+				'add_filter( \'sanitize_text_field\', $keep, PHP_INT_MAX, 2 )',
+				'remove_filter( \'sanitize_text_field\', $keep, PHP_INT_MAX )',
+			),
+			'reason' => 'The name of the WordPress filter, not a sanitizer call. It keeps text that aafm_sanitize_plain_text() has already cleaned while an SEO plugin saves it.',
 		),
 		'includes/abilities/site-cache.php::aafm_exec_site_cache_status::sanitize_text_field' => array(
 			'calls'  => array(

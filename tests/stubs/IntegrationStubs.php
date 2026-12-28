@@ -256,6 +256,10 @@ class Post {
 		foreach ( $data as $key => $value ) {
 			$column = $robots_columns[ $key ] ?? $key;
 			if ( property_exists( $model, $column ) ) {
+				// Post::applyPatchFields() (AIOSEO 5.0.7) runs each text field through sanitize_text_field().
+				if ( is_string( $value ) && '' !== $value && 1 !== preg_match( '/url/', $column ) ) {
+					$value = sanitize_text_field( $value );
+				}
 				$model->$column = $value;
 			}
 		}
@@ -1637,7 +1641,7 @@ class WC_Shipping_Zone {
 	}
 	public function get_zone_name() { return (string) ( $this->data['zone_name'] ?? '' ); }
 	public function get_zone_order() { return (int) ( $this->data['zone_order'] ?? 0 ); }
-	public function set_zone_name( $v ) { $this->data['zone_name'] = (string) $v; }
+	public function set_zone_name( $v ) { $this->data['zone_name'] = sanitize_text_field( (string) $v ); }
 	public function set_zone_order( $v ) { $this->data['zone_order'] = (int) $v; }
 	public function save() {
 		$id = \AAFM\Tests\WcShippingStubStore::save_zone( $this->data );
@@ -1965,6 +1969,7 @@ class WC_Tax {
 		if ( \AAFM\Tests\WcTaxStubStore::$force_save_failure ) {
 			return new \WP_Error( 'wc_tax', 'Tax class save failed.' );
 		}
+		$name = sanitize_text_field( $name ); // wc_clean() in the real class.
 		$slug = $slug ? $slug : sanitize_title( $name );
 		if ( \AAFM\Tests\WcTaxStubStore::$simulate_masked_insert_failure ) {
 			// Mirrors WC's real bug: a unique-index collision inside this function's own insert

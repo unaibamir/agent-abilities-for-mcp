@@ -660,4 +660,25 @@ final class YoastTest extends TestCase {
 		$this->assertSame( 'ok', $res['head_status'] );
 		$this->assertArrayNotHasKey( 'note', $res );
 	}
+
+	/**
+	 * Yoast cleans its meta a second time (WPSEO_Utils::sanitize_text_field()), which cuts a percent code
+	 * that is not at the start of a %%variable%%, and with it every variable that begins the same way.
+	 */
+	public function test_percent_codes_survive_yoasts_own_cleaning(): void {
+		$admin_id = $this->acting_as( 'administrator' );
+		$post_id  = (int) self::factory()->post->create( array( 'post_author' => $admin_id ) );
+		add_filter( 'sanitize_post_meta__yoast_wpseo_title', 'sanitize_text_field' );
+
+		$res = wp_get_ability( 'aafm/yoast-update-post' )->execute(
+			array(
+				'post_id' => $post_id,
+				'title'   => '%%category%% 25%ca',
+			)
+		);
+
+		$this->assertNotInstanceOf( WP_Error::class, $res );
+		$this->assertSame( '%%category%% 25%ca', get_post_meta( $post_id, '_yoast_wpseo_title', true ) );
+		$this->assertSame( 'a', sanitize_text_field( 'a%ca' ), 'WordPress cleans as usual after the save.' );
+	}
 }

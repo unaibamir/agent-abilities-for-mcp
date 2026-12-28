@@ -1156,8 +1156,12 @@ function aafm_undo_apply_claimed( array $row, string $source, string $claimed_at
 		if ( in_array( $field, array( 'term:name', 'term:description' ), true ) && is_string( $value ) && wp_unslash( sanitize_term_field( substr( $field, 5 ), wp_slash( $value ), $id, $d['taxonomy'], 'db' ) ) !== $value ) {
 			return $release( 'would_change' );
 		}
-		if ( 0 === strpos( (string) $field, 'meta:' ) && ! aafm_meta_restore_unfiltered( $type, substr( (string) $field, 5 ), (string) get_object_subtype( $type, $id ), array_map( 'strval', (array) $value ) ) ) {
-			return $release( 'meta_filtered' );
+		if ( 0 === strpos( (string) $field, 'meta:' ) ) {
+			$rows  = array_map( 'strval', (array) $value );
+			$exact = aafm_with_percent_codes_kept( $rows, static fn() => aafm_meta_restore_unfiltered( $type, substr( (string) $field, 5 ), (string) get_object_subtype( $type, $id ), $rows ) );
+			if ( ! $exact ) {
+				return $release( 'meta_filtered' );
+			}
 		}
 	}
 

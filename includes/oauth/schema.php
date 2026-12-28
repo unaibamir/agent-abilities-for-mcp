@@ -577,7 +577,8 @@ function aafm_truncate_oauth_tables(): bool {
 
 /**
  * Prune dead OAuth artifacts: expired authorization codes and inactive access
- * tokens whose refresh window has lapsed past a small grace period.
+ * tokens whose refresh window has lapsed past a small grace period. Also repeats the
+ * check for outside addresses (aafm_oauth_cimd_run_check()) when it is due.
  *
  * Run daily by the `aafm_oauth_cleanup` cron event. Two passes:
  *
@@ -636,6 +637,12 @@ function aafm_oauth_cleanup(): void {
 	// Third pass: reap abandoned Dynamic Client Registration rows so the public DCR
 	// endpoint cannot grow the clients table without bound.
 	aafm_oauth_reap_abandoned_clients();
+
+	// Can this site reach outside addresses? Once a week after a pass, daily otherwise.
+	$health = aafm_oauth_cimd_health();
+	if ( null === $health || ! $health['ok'] || $health['checked'] < time() - WEEK_IN_SECONDS ) {
+		aafm_oauth_cimd_run_check();
+	}
 }
 
 /**

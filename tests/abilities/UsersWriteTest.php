@@ -924,4 +924,26 @@ final class UsersWriteTest extends TestCase {
 		$this->assertSame( 'aafm_error', $res->get_error_code() );
 		$this->assertFalse( username_exists( $login ), 'no user may be created.' );
 	}
+
+	/** WordPress drops percent codes from a display name, so its own fallback for an empty one must still apply. */
+	public function test_a_display_name_that_is_only_a_percent_code_falls_back_to_the_login(): void {
+		$this->acting_as( 'administrator' );
+		$made = aafm_exec_create_user(
+			array(
+				'username'     => 'percentname',
+				'email'        => 'percentname@example.org',
+				'display_name' => '%ca',
+			)
+		);
+		$this->assertNotInstanceOf( \WP_Error::class, $made );
+		$this->assertSame( 'percentname', $made['user']['display_name'] );
+
+		$changed = aafm_exec_update_user(
+			array(
+				'user_id'      => $made['user']['id'],
+				'display_name' => '%ca',
+			)
+		);
+		$this->assertSame( 'percentname', $changed['user']['display_name'] );
+	}
 }

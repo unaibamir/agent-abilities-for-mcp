@@ -111,7 +111,7 @@ function aafm_mcp_origin_error( string $header, $request = null ): ?WP_Error {
 		return null;
 	}
 	$host = wp_parse_url( $header, PHP_URL_HOST );
-	$host = substr( aafm_sanitize_plain_text( is_string( $host ) ? $host : $header ), 0, 100 );
+	$host = substr( aafm_sanitize_identifier( is_string( $host ) ? $host : $header ), 0, 100 );
 	aafm_log_transport_denial( 'org', 'origin_not_allowed', '', $request, 'origin:' . $host );
 	return new WP_Error( 'aafm_origin_not_allowed', __( 'This site does not accept MCP requests from that web page.', 'agent-abilities-for-mcp' ), array( 'status' => 403 ) );
 }

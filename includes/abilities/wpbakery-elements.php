@@ -360,7 +360,7 @@ function aafm_wpbakery_setting_error( string $code, string $name ): WP_Error {
  * @return string
  */
 function aafm_builder_shown_key( string $key ): string {
-	return mb_substr( aafm_sanitize_plain_text( $key ), 0, 100 );
+	return mb_substr( aafm_sanitize_identifier( $key ), 0, 100 );
 }
 
 /**
@@ -620,7 +620,8 @@ function aafm_wpbakery_plain_text( $value, bool $multiline = false ): ?string {
 		return null;
 	}
 	if ( ! $multiline ) {
-		return aafm_wpbakery_editor_entities( wp_kses_normalize_entities( aafm_sanitize_plain_text( $text ) ) );
+		// Without percent codes: WPBakery decodes some settings, and %5B would come back as a shortcode bracket.
+		return aafm_wpbakery_editor_entities( wp_kses_normalize_entities( aafm_sanitize_identifier( $text ) ) );
 	}
 	// The editor's form post stores each line break as CRLF.
 	$clean = aafm_sanitize_multiline_text( str_replace( array( "\r\n", "\r" ), "\n", $text ) );
@@ -702,7 +703,7 @@ function aafm_wpbakery_encode_link( $value, bool $href ): ?string {
 		if ( 'url' === $key ) {
 			$part = aafm_wpbakery_link_url( $part );
 		} elseif ( 'title' === $key ) {
-			$part = 1 === preg_match( '/[\r\n]/', $part ) ? null : wp_kses_normalize_entities( aafm_sanitize_plain_text( $part ) );
+			$part = 1 === preg_match( '/[\r\n]/', $part ) ? null : wp_kses_normalize_entities( aafm_sanitize_identifier( $part ) );
 		} elseif ( 'target' === $key ) {
 			$part = in_array( $part, array( '', '_self', '_blank' ), true ) ? $part : null;
 		} else {

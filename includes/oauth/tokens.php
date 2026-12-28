@@ -311,6 +311,12 @@ function aafm_oauth_rotate_refresh( string $raw, string $client_id ) {
 		);
 	}
 
+	// The ID equals the one on the token (above), so this fails only when the client row carries another
+	// spelling or could not be read. Neither says anything about the token.
+	if ( ! aafm_oauth_client_id_is_exact( $client_id ) ) {
+		return new WP_Error( 'server_error', __( 'The client could not be checked.', 'agent-abilities-for-mcp' ) );
+	}
+
 	// A grant past its end date cannot roll its tokens forward. A paused grant can: Resume must not need a new sign-in.
 	$gate = aafm_oauth_grant_gate( (int) $row['wp_user_id'], $client_id );
 	if ( 'unknown' === $gate ) {
@@ -451,6 +457,17 @@ function aafm_oauth_rotate_refresh( string $raw, string $client_id ) {
 	}
 
 	return $new;
+}
+
+/**
+ * The app a refresh token was issued to, used up or not. For the log only.
+ *
+ * @param string $raw The raw refresh token.
+ * @return string Client ID, or '' when no stored token matches or the read failed.
+ */
+function aafm_oauth_refresh_token_client( string $raw ): string {
+	global $wpdb;
+	return (string) aafm_wpdb_scalar( $wpdb->prepare( 'SELECT client_id FROM %i WHERE refresh_hash = %s', $wpdb->prefix . 'aafm_oauth_access_tokens', hash( 'sha256', $raw ) ) )['value'];
 }
 
 /**

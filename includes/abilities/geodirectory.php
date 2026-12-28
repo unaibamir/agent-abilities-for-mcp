@@ -23,12 +23,9 @@
  * 2026-09-05) - the plan's own placeholder guess of an `address` column was WRONG; the real
  * columns are `street`/`street2`, not `address`.
  *
- * geodir_save_post_meta() (includes/post-functions.php:106) concatenates its own $meta_value
- * argument directly into a raw SQL string rather than passing it through $wpdb->prepare() - only
- * the post_id parameter is prepared. This is a genuine SQL-injection surface in GeoDirectory's OWN
- * code, not something this plugin can fix by editing vendor files, so every value handed to it
- * below is escaped with esc_sql() first (strings) or cast to a float (lat/lng, which can carry no
- * quote character at all) - never a raw caller-supplied string.
+ * Before 2.8.202 geodir_save_post_meta() (includes/post-functions.php) joined its $meta_value
+ * argument into a raw SQL string; from that release on it prepares the value. aafm_geodir_write()
+ * escapes strings for the older one only, and casts lat/lng to a float for both.
  *
  * @package AgentAbilitiesForMCP
  */
@@ -204,11 +201,10 @@ function aafm_geodirectory_shape_row( $info ): array {
 }
 
 /**
- * Write the documented address/lat/lng subset through aafm_geodir_write(), which escapes every
- * value before geodir_save_post_meta() concatenates it into raw SQL (see this file's own
- * docblock), so this plugin never hands that function a raw string.
+ * Write the documented address/lat/lng subset through aafm_geodir_write(), which escapes the
+ * strings where GeoDirectory does not prepare them itself (see this file's own docblock).
  *
- * Note: geodir_save_post_meta() returns false only when the detail table or
+ * Note: before 2.8.202 geodir_save_post_meta() returns false only when the detail table or
  * column is missing; on the actual write path it runs $wpdb->query() and returns nothing at all,
  * regardless of whether that query succeeded. This plugin has no way to see a failed
  * UPDATE/INSERT through its return value, so the only way to know a supplied field actually

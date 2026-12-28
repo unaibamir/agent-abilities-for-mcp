@@ -160,9 +160,10 @@ final class HelpTabTest extends TestCase {
 		$this->assertStringContainsString( 'Add custom MCP server', $html );
 		$this->assertStringNotContainsString( 'turn on Developer mode', $html );
 		$this->assertStringContainsString( 'Customize, then Connectors', $html );
-		// The Gemini app line states only what was checked: no way found to add a custom MCP server.
+		// The Gemini app line gives the steps and Google's own limit on who can use them.
 		// It never blames the transport, which is the same one ChatGPT and Claude use.
-		$this->assertStringContainsString( 'We have not found a way to add a custom MCP server in the Gemini app', $html );
+		$this->assertStringContainsString( 'In Gemini on the web, open Settings, then Connected Apps. Under Custom apps, paste the endpoint URL, choose Next, and approve the sign-in. Google limits custom apps to adults in the US with a personal Google account.', $html );
+		$this->assertStringContainsString( '(ChatGPT, Claude, the Gemini app, and Manus)', $html );
 		$this->assertStringNotContainsString( 'streamable HTTP', $html );
 		$this->assertStringContainsString( 'Gemini CLI', $html );
 	}
@@ -176,6 +177,9 @@ final class HelpTabTest extends TestCase {
 
 		// The plain-language security model accordion (the differentiator).
 		$this->assertStringContainsString( 'No phoning home', $html );
+		// Tool results do reach the AI client, and both requests of the web address setting stop with it.
+		$this->assertStringContainsString( 'Your AI client receives what its tool calls return.', $html );
+		$this->assertStringContainsString( 'Turning that setting off stops both.', $html );
 		$this->assertStringContainsString( 'dedicated low-privilege user', $html );
 		$this->assertStringContainsString( 'Two locks on every ability', $html );
 		// The trash-vs-delete distinction: trash is recoverable, delete (and every media/user
